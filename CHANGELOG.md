@@ -78,6 +78,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Added `dmr_check_breaking` management command
   and `dmr.openapi.breaking.find_breaking_changes` to find OpenAPI schema
   changes that break existing API clients, #912
+- Invalid `x_extensions` keys now raise `EndpointMetadataError`
+  at import time, #1840
 
 ### Bugfixes
 
