@@ -47,7 +47,9 @@ def get_example_providers(
     }
 
 
-def _as_date(bound: int | float | Decimal | dt.date | None) -> dt.date | None:
+def _as_date(
+    bound: int | float | Decimal | dt.date | None,
+) -> dt.date | None:
     """Return the bound if it is a date, else ``None``."""
     return bound if isinstance(bound, dt.date) else None
 

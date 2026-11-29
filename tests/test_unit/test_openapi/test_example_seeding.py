@@ -305,7 +305,7 @@ def test_top_level_date_uses_fixed_bounds(
         Router('api/v1/', [path('after/', _AfterController.as_view())]),
     ).convert()
     operation = schema['paths']['/api/v1/after/']['get']
-    content = operation['responses']['200']['content']['application/json']
-    example = content['schema']['examples'][0]
+    media_type = operation['responses']['200']['content']['application/json']
+    example = media_type['schema']['examples'][0]
 
     assert '2000-01-01' <= example <= '2025-12-31'
