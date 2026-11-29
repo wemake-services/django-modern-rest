@@ -35,6 +35,7 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 ### Bugfixes
 
 - Fixed preserving existing examples in schemas with `polyfactory`, #1816
+- Fixed seeded OpenAPI examples of pydantic date types and constrained dates changing with the current time, #1638
 
 
 ## 0.17.0 (2026-11-01)

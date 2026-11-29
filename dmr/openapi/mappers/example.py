@@ -1,4 +1,5 @@
 import datetime as dt
+import sys
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Final
 
@@ -57,6 +58,24 @@ else:
     _MAX_TIMEDELTA_SECONDS: Final = 7 * 24 * 60 * 60  # a week
     _EPOCH: Final = dt.datetime.fromisoformat('1970-01-01T00:00')
 
+    def _pydantic_example_providers(
+        random_datetime: Callable[[], dt.datetime],
+    ) -> dict[Any, Callable[[], Any]]:
+        """
+        Providers for pydantic date types, empty when ``pydantic`` is missing.
+
+        ``dmr.openapi`` cannot import ``pydantic``, so the providers
+        live in the plugin and are imported lazily, only when it is installed.
+        """
+        if 'pydantic' not in sys.modules:  # pragma: no cover
+            return {}
+        # Local import, `dmr.openapi` cannot import `pydantic`:
+        from dmr.plugins.pydantic.example import (  # noqa: PLC0415
+            get_example_providers,
+        )
+
+        return get_example_providers(random_datetime)
+
     class _ExampleFactory(DataclassFactory[Example]):
         # NOTE: don't set `__random_seed__` here, it only seeds the factory
         # once, when this class is created. `seed_examples` does the seeding,
@@ -73,6 +92,9 @@ else:
 
             Factories that are created for nested models
             get these providers too.
+
+            Pydantic date types get their providers from the plugin,
+            because ``dmr.openapi`` cannot import ``pydantic``.
             """
             return {
                 **super().get_provider_map(),
@@ -82,6 +104,7 @@ else:
                 dt.timedelta: lambda: dt.timedelta(
                     seconds=cls.__faker__.random_int(0, _MAX_TIMEDELTA_SECONDS),
                 ),
+                **_pydantic_example_providers(cls._random_datetime),
             }
 
         @classmethod
