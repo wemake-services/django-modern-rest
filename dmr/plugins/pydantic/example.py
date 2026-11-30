@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Callable
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, final
 
 import pydantic
 from polyfactory.factories.pydantic_factory import ModelFactory
@@ -110,6 +110,7 @@ def _fixed_date_bounds(
     return lower, upper
 
 
+@final
 class _PydanticExampleFactory(ModelFactory[Any]):  # pyright: ignore[reportUnusedClass]
     """
     Base factory for pydantic models with fixed bounds for constrained dates.

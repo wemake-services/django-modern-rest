@@ -1,5 +1,4 @@
 import datetime as dt
-import sys
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Final
 
@@ -67,13 +66,13 @@ else:
         ``dmr.openapi`` cannot import ``pydantic``, so the providers
         live in the plugin and are imported lazily, only when it is installed.
         """
-        if 'pydantic' not in sys.modules:  # pragma: no cover
+        try:  # noqa: WPS505
+            # Local import, `dmr.openapi` cannot import `pydantic`:
+            from dmr.plugins.pydantic.example import (  # noqa: PLC0415
+                get_example_providers,
+            )
+        except ImportError:  # pragma: no cover
             return {}
-        # Local import, `dmr.openapi` cannot import `pydantic`:
-        from dmr.plugins.pydantic.example import (  # noqa: PLC0415
-            get_example_providers,
-        )
-
         return get_example_providers(random_datetime)
 
     class _ExampleFactory(DataclassFactory[Example]):
