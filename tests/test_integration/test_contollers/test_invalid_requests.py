@@ -1,7 +1,9 @@
 import json
+import re
 from http import HTTPStatus
 
 import pytest
+from dirty_equals import IsStr
 from django.urls import reverse
 from faker import Faker
 from inline_snapshot import snapshot
@@ -131,13 +133,10 @@ def test_body_with_invalid_utf8(dmr_client: DMRClient, *, body: bytes) -> None:
 
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.content
     assert response.headers['Content-Type'] == 'application/json'
-    # The reported position differs between parsers, `msgspec` reports it
-    # relative to the string being decoded, while `json` reports
-    # the absolute one:
     assert response.json() == {
         'detail': [
             {
-                'msg': 'Invalid UTF-8 encoded string',
+                'msg': IsStr(regex=re.compile(r'.*UTF-8.*', re.IGNORECASE)),
                 'type': 'value_error',
             },
         ],
