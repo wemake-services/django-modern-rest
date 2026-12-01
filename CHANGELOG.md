@@ -31,8 +31,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 ### Features
 
 - Added `django-allauth>=65.22` support, #1834
-- Added `msgspec@0.23.0` official support,
-- Added `ty@1.0` official support,
+- Added `msgspec@0.23.0` official support, #1882
+- Added `ty@1.0` official support, #1882
 
 ### Bugfixes
 
