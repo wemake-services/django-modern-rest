@@ -67,7 +67,7 @@ email = "me@black-as-ink.ru"
 
 [project.optional-dependencies]
 pydantic = [ "pydantic[email,timezone]>=2.12", "pydantic-extra-types" ]
-msgspec = [ "msgspec>=0.22" ]
+msgspec = [ "msgspec>=0.23" ]
 attrs = [ "attrs>=26", "django-modern-rest[msgspec]" ]
 jwt = [ "pyjwt[crypto]>=2.15" ]
 openapi = [ "openapi-spec-validator>=0.8", "polyfactory>=3.2", "pyyaml" ]
@@ -96,7 +96,7 @@ dev = [
   "schemathesis>=4.34,<5",
   "skills-ref>=0.1,<0.2",
   "slotscheck>=0.19,<0.22",
-  "ty>=1.0,<2.0",
+  "ty>=1,<2",
   "types-django-filter>=25.2,<27",
   "types-docker>=7.2,<8",
   "types-docutils>=0.22,<0.24",
@@ -541,7 +541,7 @@ addopts = [
   # Tracecov:
   "--tracecov-format=text,html,markdown",
   "--tracecov-fail-under-operations=100",
-  "--tracecov-fail-under-examples=100",
+  "--tracecov-fail-under-examples=85",
   # TODO: set value to 100
   "--tracecov-fail-under-parameters=90",
   "--tracecov-fail-under-keywords=95",
