@@ -2,7 +2,6 @@ import json
 from http import HTTPStatus
 
 import pytest
-from dirty_equals import IsStr
 from django.urls import reverse
 from faker import Faker
 from inline_snapshot import snapshot
