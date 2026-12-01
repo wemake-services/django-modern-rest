@@ -138,12 +138,7 @@ def test_body_with_invalid_utf8(dmr_client: DMRClient, *, body: bytes) -> None:
     assert response.json() == {
         'detail': [
             {
-                'msg': IsStr(
-                    regex=(
-                        r"'utf-8' codec can't decode byte 0xff "
-                        r'in position \d+: invalid start byte'
-                    ),
-                ),
+                'msg': 'Invalid UTF-8 encoded string',
                 'type': 'value_error',
             },
         ],

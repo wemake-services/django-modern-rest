@@ -130,10 +130,7 @@ def test_msgpack_invalid_utf8(
     assert msgspec.msgpack.decode(response.content) == snapshot({
         'detail': [
             {
-                'msg': (
-                    "'utf-8' codec can't decode byte 0xff "
-                    'in position 0: invalid start byte'
-                ),
+                'msg': 'Invalid UTF-8 encoded string',
                 'type': 'value_error',
             },
         ],
