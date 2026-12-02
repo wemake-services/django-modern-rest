@@ -1,5 +1,6 @@
 import abc
 import dataclasses
+import datetime as dt
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Final, TypeAlias, final
 
@@ -186,6 +187,11 @@ class BaseSerializer:  # noqa: WPS214
             Type that pre-compiles / creates / caches models in import time.
             Required to be set in subclasses.
         schema_generator: Generates schema and schema names for the OpenAPI.
+        examples_hook: Callable that provides extra example providers
+            for OpenAPI example generation. It receives a callable that
+            returns random datetimes in fixed bounds and returns a mapping
+            of types to no-argument callables that generate example values
+            of these types. `None` by default, meaning no extra providers.
 
     """
 
@@ -195,6 +201,12 @@ class BaseSerializer:  # noqa: WPS214
     validation_error: ClassVar[type[Exception]]
     optimizer: ClassVar[type[BaseEndpointOptimizer]]
     schema_generator: ClassVar[type[BaseSchemaGenerator]]
+
+    # Optional API, `None` by default:
+    examples_hook: ClassVar[
+        Callable[[Callable[[], dt.datetime]], dict[Any, Callable[[], Any]]]
+        | None
+    ] = None
 
     @classmethod
     @abc.abstractmethod

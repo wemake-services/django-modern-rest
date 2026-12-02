@@ -1,4 +1,5 @@
 import dataclasses
+import datetime as dt
 from collections.abc import Callable, Mapping
 from functools import lru_cache
 from typing import (
@@ -27,6 +28,7 @@ from dmr.exceptions import (
 )
 from dmr.internal.json import NativeJson, json_loads
 from dmr.parsers import Parser, Raw
+from dmr.plugins.pydantic.example import get_example_providers
 from dmr.plugins.pydantic.schema import PydanticSchemaGenerator
 from dmr.renderers import Renderer
 from dmr.serializer import (
@@ -119,6 +121,8 @@ class PydanticSerializer(BaseSerializer):
             to model serialization callbacks.
         to_model_kwargs: Dictionary of kwargs that will be passed
             to model deserialization callbacks.
+        examples_hook: Provides example providers for pydantic date types,
+            so their seeded examples stay in fixed bounds.
 
     """
 
@@ -137,6 +141,11 @@ class PydanticSerializer(BaseSerializer):
     to_model_kwargs: ClassVar[ToModelKwargs] = {
         'by_alias': True,
     }
+
+    examples_hook: ClassVar[
+        Callable[[Callable[[], dt.datetime]], dict[Any, Callable[[], Any]]]
+        | None
+    ] = get_example_providers
 
     @override
     @classmethod

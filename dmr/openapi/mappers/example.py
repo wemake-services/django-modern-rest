@@ -1,6 +1,6 @@
 import datetime as dt
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from typing_extensions import TypeForm, override
 
@@ -57,24 +57,6 @@ else:
     _MAX_TIMEDELTA_SECONDS: Final = 7 * 24 * 60 * 60  # a week
     _EPOCH: Final = dt.datetime.fromisoformat('1970-01-01T00:00')
 
-    def _pydantic_example_providers(
-        random_datetime: Callable[[], dt.datetime],
-    ) -> dict[Any, Callable[[], Any]]:
-        """
-        Providers for pydantic date types, empty when ``pydantic`` is missing.
-
-        ``dmr.openapi`` cannot import ``pydantic``, so the providers
-        live in the plugin and are imported lazily, only when it is installed.
-        """
-        try:  # noqa: WPS505
-            # Local import, `dmr.openapi` cannot import `pydantic`:
-            from dmr.plugins.pydantic.example import (  # noqa: PLC0415
-                get_example_providers,
-            )
-        except ImportError:  # pragma: no cover
-            return {}
-        return get_example_providers(random_datetime)
-
     class _ExampleFactory(DataclassFactory[Example]):
         # NOTE: don't set `__random_seed__` here, it only seeds the factory
         # once, when this class is created. `seed_examples` does the seeding,
@@ -82,6 +64,17 @@ else:
         __model__ = Example
         __check_model__ = True
         __use_examples__ = True
+
+        # Hook of the serializer in use, set by `generate_example`
+        # before building and reset right after. `None` means
+        # the serializer provides no extra providers.
+        _examples_hook: ClassVar[
+            Callable[
+                [Callable[[], dt.datetime]],
+                dict[Any, Callable[[], Any]],
+            ]
+            | None
+        ] = None
 
         @override
         @classmethod
@@ -92,10 +85,11 @@ else:
             Factories that are created for nested models
             get these providers too.
 
-            Pydantic date types get their providers from the plugin,
-            because ``dmr.openapi`` cannot import ``pydantic``.
+            The serializer in use can provide extra providers
+            through its ``examples_hook``, for example for types
+            ``dmr.openapi`` cannot import, like pydantic's.
             """
-            return {
+            providers = {
                 **super().get_provider_map(),
                 dt.datetime: cls._random_datetime,
                 dt.date: lambda: cls._random_datetime().date(),
@@ -103,8 +97,10 @@ else:
                 dt.timedelta: lambda: dt.timedelta(
                     seconds=cls.__faker__.random_int(0, _MAX_TIMEDELTA_SECONDS),
                 ),
-                **_pydantic_example_providers(cls._random_datetime),
             }
+            if cls._examples_hook is not None:
+                providers.update(cls._examples_hook(cls._random_datetime))
+            return providers
 
         @classmethod
         def _random_datetime(cls) -> dt.datetime:
@@ -168,6 +164,10 @@ else:
             # Example generation is disabled in settings.
             return EMPTY
 
+        # The factory is shared state, like the seed above:
+        # the hook only applies to this build, nested factories
+        # get its providers through `_extra_providers`.
+        _ExampleFactory._examples_hook = serializer.examples_hook  # pyright: ignore[reportPrivateUsage]  # noqa: SLF001
         try:  # noqa: WPS505
             return serializer.to_python(
                 _ExampleFactory.get_field_value(
@@ -176,3 +176,5 @@ else:
             )
         except Exception:  # pragma: no cover
             return EMPTY
+        finally:
+            _ExampleFactory._examples_hook = None  # pyright: ignore[reportPrivateUsage]  # noqa: SLF001

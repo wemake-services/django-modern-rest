@@ -1,4 +1,5 @@
 import datetime as dt
+from collections.abc import Callable
 from typing import Annotated, Any
 
 import pydantic
@@ -309,3 +310,35 @@ def test_top_level_date_uses_fixed_bounds(
     example = media_type['schema']['examples'][0]
 
     assert '2000-01-01' <= example <= '2025-12-31'
+
+
+def _hooked_providers(
+    random_datetime: Callable[[], dt.datetime],
+) -> dict[Any, Callable[[], Any]]:
+    return {str: lambda: 'from-hook'}
+
+
+class _HookSerializer(PydanticSerializer):
+    examples_hook = _hooked_providers
+
+
+class _Hooked(pydantic.BaseModel):
+    name: str
+
+
+class _HookController(Controller[_HookSerializer]):
+    def get(self) -> _Hooked:
+        raise NotImplementedError
+
+
+def test_examples_hook_is_used(settings: LazySettings) -> None:
+    """Ensure that a serializer's `examples_hook` provides extra providers."""
+    settings.DMR_SETTINGS = {Settings.openapi_examples_seed: 5}
+
+    schema = build_schema(
+        Router('api/v1/', [path('hooked/', _HookController.as_view())]),
+    ).convert()
+
+    assert schema['components']['schemas']['_Hooked']['examples'] == [
+        {'name': 'from-hook'},
+    ]
