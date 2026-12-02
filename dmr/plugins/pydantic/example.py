@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Callable
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Final, final
 
@@ -17,6 +16,8 @@ if TYPE_CHECKING:
     from polyfactory.factories.base import BuildContext
     from polyfactory.field_meta import Constraints, FieldMeta
 
+    from dmr.types import ExampleProviders, RandomDatetimeFactory
+
 #: How far a missing bound of a constrained date is derived from
 #: the given one. polyfactory uses today ± 100 days instead,
 #: which makes seeded examples change with the clock.
@@ -24,12 +25,12 @@ _CONSTRAINED_DATE_RANGE: Final = dt.timedelta(days=100)
 
 
 def get_example_providers(
-    random_datetime: Callable[[], dt.datetime],
-) -> dict[Any, Callable[[], Any]]:
+    factory: type[RandomDatetimeFactory],
+) -> ExampleProviders:
     """
     Providers for pydantic date types, generating values in fixed bounds.
 
-    ``random_datetime`` must return datetimes in fixed bounds,
+    ``factory.random_datetime`` must return datetimes in fixed bounds,
     like the one used for plain ``datetime`` examples.
     All values below stay in the past, so they stay valid examples.
 
@@ -38,12 +39,12 @@ def get_example_providers(
     Their examples still change with time, see ``openapi_examples_seed`` docs.
     """
     return {
-        pydantic.PastDate: lambda: random_datetime().date(),
-        pydantic.PastDatetime: random_datetime,
-        pydantic.AwareDatetime: lambda: random_datetime().replace(
+        pydantic.PastDate: lambda: factory.random_datetime().date(),
+        pydantic.PastDatetime: factory.random_datetime,
+        pydantic.AwareDatetime: lambda: factory.random_datetime().replace(
             tzinfo=dt.UTC,
         ),
-        pydantic.NaiveDatetime: random_datetime,
+        pydantic.NaiveDatetime: factory.random_datetime,
     }
 
 

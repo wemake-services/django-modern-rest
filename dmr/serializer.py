@@ -1,6 +1,5 @@
 import abc
 import dataclasses
-import datetime as dt
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Final, TypeAlias, final
 
@@ -16,6 +15,7 @@ from dmr.exceptions import (
 from dmr.internal.types import EMPTY
 from dmr.parsers import Parser, Raw
 from dmr.renderers import Renderer
+from dmr.types import ExamplesHook
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -188,9 +188,10 @@ class BaseSerializer:  # noqa: WPS214
             Required to be set in subclasses.
         schema_generator: Generates schema and schema names for the OpenAPI.
         examples_hook: Callable that provides extra example providers
-            for OpenAPI example generation. It receives a callable that
-            returns random datetimes in fixed bounds and returns a mapping
-            of types to no-argument callables that generate example values
+            for OpenAPI example generation. It receives the example
+            factory class, whose ``random_datetime`` returns random
+            datetimes in fixed bounds, and returns a mapping of types
+            to no-argument callables that generate example values
             of these types. `None` by default, meaning no extra providers.
 
     """
@@ -203,10 +204,7 @@ class BaseSerializer:  # noqa: WPS214
     schema_generator: ClassVar[type[BaseSchemaGenerator]]
 
     # Optional API, `None` by default:
-    examples_hook: ClassVar[
-        Callable[[Callable[[], dt.datetime]], dict[Any, Callable[[], Any]]]
-        | None
-    ] = None
+    examples_hook: ClassVar[ExamplesHook | None] = None
 
     @classmethod
     @abc.abstractmethod

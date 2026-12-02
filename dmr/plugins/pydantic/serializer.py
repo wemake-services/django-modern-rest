@@ -1,5 +1,4 @@
 import dataclasses
-import datetime as dt
 from collections.abc import Callable, Mapping
 from functools import lru_cache
 from typing import (
@@ -38,7 +37,7 @@ from dmr.serializer import (
     ContextModel,
     context_field_tuples,
 )
-from dmr.types import EMPTY
+from dmr.types import EMPTY, ExamplesHook
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -142,10 +141,7 @@ class PydanticSerializer(BaseSerializer):
         'by_alias': True,
     }
 
-    examples_hook: ClassVar[
-        Callable[[Callable[[], dt.datetime]], dict[Any, Callable[[], Any]]]
-        | None
-    ] = get_example_providers
+    examples_hook: ClassVar[ExamplesHook | None] = get_example_providers
 
     @override
     @classmethod

@@ -1,5 +1,4 @@
 import datetime as dt
-from collections.abc import Callable
 from typing import Annotated, Any
 
 import pydantic
@@ -13,7 +12,7 @@ from dmr.openapi.mappers.example import generate_example
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.routing import Router
 from dmr.settings import Settings
-from dmr.types import EMPTY
+from dmr.types import EMPTY, ExampleProviders, RandomDatetimeFactory
 
 
 class _SeveralStrings(pydantic.BaseModel):
@@ -313,8 +312,8 @@ def test_top_level_date_uses_fixed_bounds(
 
 
 def _hooked_providers(
-    random_datetime: Callable[[], dt.datetime],
-) -> dict[Any, Callable[[], Any]]:
+    factory: type[RandomDatetimeFactory],
+) -> ExampleProviders:
     return {str: lambda: 'from-hook'}
 
 

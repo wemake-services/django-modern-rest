@@ -6,6 +6,7 @@ from typing_extensions import TypeForm, override
 
 from dmr.internal.types import EMPTY
 from dmr.openapi.objects import Example, Schema
+from dmr.types import ExamplesHook
 
 if TYPE_CHECKING:
     from dmr.serializer import BaseSerializer
@@ -65,16 +66,10 @@ else:
         __check_model__ = True
         __use_examples__ = True
 
-        # Hook of the serializer in use, set by `generate_example`
-        # before building and reset right after. `None` means
-        # the serializer provides no extra providers.
-        _examples_hook: ClassVar[
-            Callable[
-                [Callable[[], dt.datetime]],
-                dict[Any, Callable[[], Any]],
-            ]
-            | None
-        ] = None
+        # Hook of the serializer in use, carried by a factory
+        # created for a single build by `generate_example`.
+        # `None` means the serializer provides no extra providers.
+        _examples_hook: ClassVar[ExamplesHook | None] = None
 
         @override
         @classmethod
@@ -91,19 +86,19 @@ else:
             """
             providers = {
                 **super().get_provider_map(),
-                dt.datetime: cls._random_datetime,
-                dt.date: lambda: cls._random_datetime().date(),
-                dt.time: lambda: cls._random_datetime().time(),
+                dt.datetime: cls.random_datetime,
+                dt.date: lambda: cls.random_datetime().date(),
+                dt.time: lambda: cls.random_datetime().time(),
                 dt.timedelta: lambda: dt.timedelta(
                     seconds=cls.__faker__.random_int(0, _MAX_TIMEDELTA_SECONDS),
                 ),
             }
             if cls._examples_hook is not None:
-                providers.update(cls._examples_hook(cls._random_datetime))
+                providers.update(cls._examples_hook(cls))
             return providers
 
         @classmethod
-        def _random_datetime(cls) -> dt.datetime:
+        def random_datetime(cls) -> dt.datetime:
             # We don't use Faker's date and time providers: on Windows
             # they only have second precision and they use the local timezone,
             # so the same seed gives different examples on different platforms.
@@ -164,17 +159,18 @@ else:
             # Example generation is disabled in settings.
             return EMPTY
 
-        # The factory is shared state, like the seed above:
-        # the hook only applies to this build, nested factories
-        # get its providers through `_extra_providers`.
-        _ExampleFactory._examples_hook = serializer.examples_hook  # pyright: ignore[reportPrivateUsage]  # noqa: SLF001
+        # A factory for this build only, carrying the serializer's hook:
+        # nested factories get its providers through `_extra_providers`,
+        # so no shared state is mutated. The seed above is shared state,
+        # the hook is not.
+        factory = _ExampleFactory.create_factory(
+            _examples_hook=serializer.examples_hook,
+        )
         try:  # noqa: WPS505
             return serializer.to_python(
-                _ExampleFactory.get_field_value(
+                factory.get_field_value(
                     FieldMeta.from_type(annotation=annotation),
                 ),
             )
         except Exception:  # pragma: no cover
             return EMPTY
-        finally:
-            _ExampleFactory._examples_hook = None  # pyright: ignore[reportPrivateUsage]  # noqa: SLF001
