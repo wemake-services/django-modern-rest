@@ -36,8 +36,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   instead of `serializer: BaseSerializer`, #1130
 - Changed `dmr.streaming.StreamingValidator`
   to be generic on the event type, #1130
-- Replaced `dmr.exception.ValidationError` with 
-  `RequestValidationError` and `ResponseValidationError`, 
+- Replaced `dmr.exception.ValidationError` with
+  `RequestValidationError` and `ResponseValidationError`,
   which gives a better metadata over where the error happened, #1130
 
 ### Features
