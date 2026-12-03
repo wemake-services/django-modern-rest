@@ -501,7 +501,7 @@ class Endpoint:  # noqa: WPS214
             if authed_by is not None:
                 controller.request.__dmr_auth__ = authed_by  # type: ignore[attr-defined]
                 return
-        raise controller.resolve_error(NotAuthenticatedError)
+        raise NotAuthenticatedError
 
     def _run_throttle_after(
         self,
@@ -559,7 +559,7 @@ class Endpoint:  # noqa: WPS214
             if authed_by is not None:
                 controller.request.__dmr_auth__ = authed_by  # type: ignore[attr-defined]
                 return
-        raise controller.resolve_error(NotAuthenticatedError)
+        raise NotAuthenticatedError
 
     async def _run_async_throttle_after(
         self,
