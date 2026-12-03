@@ -102,7 +102,7 @@ class DjangoSessionSyncController(
             **self.convert_auth_payload(parsed_body),
         )
         if user is None:
-            raise self.resolve_error(NotAuthenticatedError)
+            raise NotAuthenticatedError
         login(self.request, user)
         return self.make_api_response()
 
@@ -186,7 +186,7 @@ class DjangoSessionAsyncController(
             **(await self.convert_auth_payload(parsed_body)),
         )
         if user is None:
-            raise self.resolve_error(NotAuthenticatedError)
+            raise NotAuthenticatedError
         await alogin(self.request, user)
         return await self.make_api_response()
 
