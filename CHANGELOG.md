@@ -28,11 +28,25 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 ## WIP
 
+### Breaking changes
+
+- Changed `validation_pipeline` callbacks signature,
+  now it requires the third parameter
+  to be `controller: StreamingController[BaseSerializer]`
+  instead of `serializer: BaseSerializer`, #1130
+- Changed `dmr.streaming.StreamingValidator`
+  to be generic on the event type, #1130
+- Replaced `dmr.exception.ValidationError` with
+  `RequestValidationError` and `ResponseValidationError`,
+  which gives a better metadata over where the error happened, #1130
+
 ### Features
 
 - Added `django-allauth>=65.22` support, #1834
 - Added `msgspec@0.23.0` official support, #1882
 - Added `ty@1.0` official support, #1882
+- Added a way to customize all default status codes and exception messages
+  with overriding default exception context, #1130
 
 ### Bugfixes
 

@@ -1,10 +1,9 @@
-from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, TypeAlias, TypeVar
 
 from typing_extensions import TypeForm, override
 
 from dmr.components import BodyComponent
-from dmr.exceptions import EndpointMetadataError, ValidationError
+from dmr.exceptions import EndpointMetadataError, RequestValidationError
 from dmr.plugins.msgspec.serializer import MsgspecSerializer
 from dmr.types import EMPTY
 
@@ -93,9 +92,8 @@ class BodyMsgspecComponent(BodyComponent):
             assert self.pass_model  # noqa: S101
             # Only happens in fast mode, other components
             # are not validated at all in this case:
-            raise ValidationError(
+            raise RequestValidationError(
                 serializer.serialize_validation_error(exc),
-                status_code=HTTPStatus.BAD_REQUEST,
             ) from None
 
 

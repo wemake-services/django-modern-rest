@@ -7,16 +7,17 @@ from dmr.streaming.validation import StreamingValidator, validate_event_type
 
 if TYPE_CHECKING:
     from dmr.serializer import BaseSerializer
+    from dmr.streaming.controller import StreamingController
     from dmr.streaming.jsonl import Json
 
 
 JsonLinesPipeline: TypeAlias = Callable[
-    ['Json', TypeForm[Any], type['BaseSerializer']],
+    ['Json', TypeForm[Any], 'StreamingController[BaseSerializer]'],
     'Json',
 ]
 
 
-class JsonLinesStreamingValidator(StreamingValidator):
+class JsonLinesStreamingValidator(StreamingValidator['Json']):
     """Injects itself into the stream of json lines to validate the events."""
 
     __slots__ = ()

@@ -4,6 +4,9 @@ Error handling
 Exceptions
 ----------
 
+Regular errors
+~~~~~~~~~~~~~~
+
 .. autoexception:: dmr.exceptions.UnsolvableAnnotationsError
   :members:
   :show-inheritance:
@@ -16,6 +19,13 @@ Exceptions
   :members:
   :show-inheritance:
 
+HTTP Errors
+~~~~~~~~~~~
+
+.. autoexception:: dmr.exceptions.BaseHttpError
+  :members:
+  :show-inheritance:
+
 .. autoexception:: dmr.exceptions.RequestSerializationError
   :members:
   :show-inheritance:
@@ -24,7 +34,15 @@ Exceptions
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.ValidationError
+.. autoexception:: dmr.exceptions.BaseValidationError
+  :members:
+  :show-inheritance:
+
+.. autoexception:: dmr.exceptions.RequestValidationError
+  :members:
+  :show-inheritance:
+
+.. autoexception:: dmr.exceptions.ResponseValidationError
   :members:
   :show-inheritance:
 
@@ -60,7 +78,6 @@ Exceptions
   :show-inheritance:
 
 .. autofunction:: dmr.errors.format_error
-
 
 Problem Details API
 ~~~~~~~~~~~~~~~~~~~

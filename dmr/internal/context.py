@@ -1,11 +1,10 @@
 from collections import defaultdict
 from collections.abc import Callable
-from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 from dmr.compiled import empty_serializer_context
 from dmr.components import ComponentParser, ComponentParserBuilder
-from dmr.exceptions import ValidationError
+from dmr.exceptions import RequestValidationError
 from dmr.serializer import ContextField, ContextModel
 
 if TYPE_CHECKING:
@@ -248,9 +247,8 @@ class SerializerContext:  # noqa: WPS214
                 strict=self.strict_validation,
             )
         except serializer.validation_error as exc:
-            raise ValidationError(
+            raise RequestValidationError(
                 serializer.serialize_validation_error(exc),
-                status_code=HTTPStatus.BAD_REQUEST,
             ) from None
         if context_model.to_kwargs is None:  # pyright: ignore[reportUnknownMemberType]
             return parsed  # type: ignore[no-any-return]

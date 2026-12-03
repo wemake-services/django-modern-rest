@@ -111,7 +111,7 @@ class StreamingController(Controller[_SerializerT_co]):
         cookies: Mapping[str, NewCookie] | None = None,
         regular_renderer: Renderer | None = None,
         streaming_renderer: StreamingRenderer | None = None,
-        streaming_validator: StreamingValidator | None = None,
+        streaming_validator: StreamingValidator[Any] | None = None,
     ) -> StreamingResponse:
         """
         Convert streaming content to a streaming response.

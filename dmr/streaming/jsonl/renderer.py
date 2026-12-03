@@ -11,6 +11,7 @@ from dmr.streaming.renderer import StreamingRenderer
 if TYPE_CHECKING:
     from dmr.serializer import BaseSerializer
     from dmr.streaming.validation import StreamingValidator
+    from dmr.types import Json
 
 _DEFAULT_SEPARATOR: Final = b'\n'
 
@@ -30,7 +31,7 @@ class JsonLinesRenderer(StreamingRenderer):
         self,
         serializer: type['BaseSerializer'],
         regular_renderer: Renderer,
-        streaming_validator_cls: type['StreamingValidator'],
+        streaming_validator_cls: type['StreamingValidator[Json]'],
         *,
         sep: bytes = _DEFAULT_SEPARATOR,
     ) -> None:
