@@ -191,6 +191,7 @@ nitpick_ignore = [
     (_PY_CLASS, 'dmr.pagination.cursor._DjangoModel'),
     (_PY_CLASS, 'dmr.controller._SerializerT_co'),
     (_PY_OBJ, 'dmr.controller._SerializerT_co'),
+    (_PY_CLASS, 'dmr.streaming.validation._EventT'),
     (_PY_CLASS, 'dmr.streaming.controller._SerializerT_co'),
     (_PY_OBJ, 'dmr.streaming.controller._SerializerT_co'),
     (_PY_OBJ, 'dmr.streaming.sse.controller._SerializerT_co'),
@@ -205,6 +206,8 @@ nitpick_ignore = [
     # Unsolvable imports:
     (_PY_CLASS, 'AbstractBaseUser'),
     (_PY_CLASS, 'Raw'),
+    (_PY_CLASS, 'Json'),
+    (_PY_CLASS, 'SSE'),
     # Undocumented in Django:
     (_PY_CLASS, 'django.urls.resolvers.URLPattern'),
     (_PY_CLASS, 'django.urls.resolvers.URLResolver'),
