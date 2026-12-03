@@ -30,10 +30,6 @@ HTTP Errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestSerializationError
-  :members:
-  :show-inheritance:
-
 .. autoexception:: dmr.exceptions.ResponseSchemaError
   :members:
   :show-inheritance:
