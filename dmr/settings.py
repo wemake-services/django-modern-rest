@@ -72,6 +72,7 @@ class Settings(enum.StrEnum):
     validate_events = 'validate_events'
     responses = 'responses'
     global_error_handler = 'global_error_handler'
+    global_error_context = 'global_error_context'
     openapi_config = 'openapi_config'
     openapi_examples_seed = 'openapi_examples_seed'
     openapi_static_cdn = 'openapi_static_cdn'
@@ -149,6 +150,7 @@ class SettingsDict(TypedDict, total=False):
     validate_events: bool | EMPTY
     responses: Sequence['ResponseSpec']
     global_error_handler: Callable[[Any, Any, Any], Any] | str
+    global_error_context: Mapping[type[Exception], type[Exception]]
     openapi_config: OpenAPIConfig
     openapi_examples_seed: int | EMPTY
     openapi_static_cdn: Mapping[str, str]
@@ -201,6 +203,7 @@ _DEFAULTS: Final[Mapping[str, Any]] = {  # noqa: WPS407
     Settings.validate_events: EMPTY,
     Settings.responses: [],  # global responses, for response validation
     Settings.global_error_handler: 'dmr.errors.global_error_handler',
+    Settings.global_error_context: {},
     # Settings for middleware:
     Settings.django_treat_as_post: frozenset(('PUT', 'PATCH')),
 }

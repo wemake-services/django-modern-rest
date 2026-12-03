@@ -44,14 +44,12 @@ class BaseHttpError(Exception):
     status_code: ClassVar[HTTPStatus]
 
 
-@final
 class DataRenderingError(BaseHttpError):
     """Raised when output data cannot be properly renderer."""
 
     status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 
 
-@final
 class InternalServerError(BaseHttpError):
     """
     Indicates that something is broken on our side.
@@ -87,7 +85,6 @@ class BaseValidationError(BaseHttpError):
         self.payload = payload
 
 
-@final
 class RequestValidationError(BaseValidationError):
     """
     Raised when we cannot properly validate response model.
@@ -104,7 +101,6 @@ class RequestValidationError(BaseValidationError):
     status_code = HTTPStatus.BAD_REQUEST
 
 
-@final
 class ResponseValidationError(BaseValidationError):
     """
     Raised when we cannot properly validate response model.
@@ -121,14 +117,12 @@ class ResponseValidationError(BaseValidationError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-@final
 class RequestSerializationError(BaseHttpError):
     """Raised when we fail to parse some request part."""
 
     status_code = HTTPStatus.BAD_REQUEST
 
 
-@final
 class ResponseSchemaError(BaseHttpError):
     """
     Raised when we fail to validate some response part.
@@ -140,14 +134,12 @@ class ResponseSchemaError(BaseHttpError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-@final
 class NotAcceptableError(BaseHttpError):
     """Raised when client provides wrong ``Accept`` header."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
 
 
-@final
 class NotAuthenticatedError(BaseHttpError):
     """Raised when we fail to authenticate a user."""
 
@@ -175,7 +167,6 @@ class NotAuthenticatedError(BaseHttpError):
         self.error_type = error_type or ErrorType.security
 
 
-@final
 class TooManyRequestsError(BaseHttpError):
     """Raised when user fails the throttling check."""
 

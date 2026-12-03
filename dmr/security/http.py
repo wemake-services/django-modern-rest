@@ -140,7 +140,7 @@ class _HttpBasicAuth:  # noqa: WPS214
         try:
             username, password = b64decode(encoded).decode().split(':', 1)
         except Exception:
-            raise NotAuthenticatedError from None
+            raise controller.resolve_error(NotAuthenticatedError) from None
         return username, password
 
     def _split_encoded_credentials(self, header: str) -> str | None:

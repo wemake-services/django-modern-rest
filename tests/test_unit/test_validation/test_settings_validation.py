@@ -56,6 +56,7 @@ def _reset_settings_validation(
         {'semantic_schema_providers': [None]},
         {'openapi_config': []},
         {'global_error_handler': None},
+        {'global_error_context': []},
         {'exclude_semantic_responses': 1},
         {'exclude_validate_responses': 1},
     ],
@@ -94,6 +95,7 @@ def test_wrong_settings_validation(
         {'exclude_validate_responses': frozenset()},
         {'exclude_semantic_auth': set()},
         {'exclude_semantic_auth': frozenset()},
+        {'global_error_context': {}},
     ],
 )
 @pytest.mark.parametrize('serializer', serializers)

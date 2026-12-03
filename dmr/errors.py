@@ -8,6 +8,7 @@ from typing import (
     Final,
     NotRequired,
     TypeAlias,
+    TypeVar,
     final,
     overload,
 )
@@ -27,6 +28,7 @@ from dmr.exceptions import (
     TooManyRequestsError,
 )
 from dmr.security.base import add_www_authenticate
+from dmr.settings import Settings, resolve_setting
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -324,3 +326,17 @@ def global_error_handler(
             renderer=getattr(exc, 'renderer', None),
         )
     raise  # noqa: PLE0704
+
+
+_ExceptionT = TypeVar('_ExceptionT')
+
+
+def global_resolve_error(exc: type[_ExceptionT]) -> type[_ExceptionT]:
+    """
+    Resolves exception type from the global settings.
+
+    .. versionchanged:: 0.18.0
+    """
+    return resolve_setting(  # type: ignore[no-any-return]
+        Settings.global_error_context,
+    ).get(exc, exc)

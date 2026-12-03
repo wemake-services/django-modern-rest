@@ -12,7 +12,7 @@ from typing_extensions import deprecated as typing_deprecated
 from dmr import throttling as dmr_throttling
 from dmr.cookies import NewCookie
 from dmr.endpoint import Endpoint, Extras
-from dmr.errors import ErrorModel, ErrorType, format_error
+from dmr.errors import ErrorModel, ErrorType, format_error, global_resolve_error
 from dmr.exceptions import EndpointMetadataError, UnsolvableAnnotationsError
 from dmr.internal.docstrings import resolve_summary_and_description
 from dmr.internal.io import identity
@@ -53,6 +53,7 @@ _SerializerT_co = TypeVar(
 )
 
 _ResponseT = TypeVar('_ResponseT', bound=HttpResponse)
+_ExceptionT = TypeVar('_ExceptionT', bound=Exception)
 
 
 class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
@@ -500,6 +501,21 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
 
         """
         return format_error(error, loc=loc, error_type=error_type)
+
+    @classmethod
+    def resolve_error(cls, exc: type[_ExceptionT]) -> type[_ExceptionT]:
+        """
+        Resolves error class.
+
+        This method can be redefined to change the status code,
+        behavior, description, or any other property.
+
+        It is important to return the same subclass or protocol-compatiible
+        type instead of the original one.
+
+        .. versionadded:: 0.18.0
+        """
+        return global_resolve_error(exc)
 
     def handle_error(
         self,
