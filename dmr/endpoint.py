@@ -3,16 +3,17 @@ import inspect
 import threading
 from collections.abc import Awaitable, Callable
 from functools import wraps
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 from django.http import HttpResponse, HttpResponseBase
 
 from dmr.exceptions import (
+    BaseHttpError,
     DataRenderingError,
     InternalServerError,
     NotAuthenticatedError,
     ResponseSchemaError,
-    ValidationError,
+    ResponseValidationError,
 )
 from dmr.internal.context import SerializerContext as SerializerContext
 from dmr.internal.empty import EMPTY
@@ -50,6 +51,8 @@ if TYPE_CHECKING:
     from dmr.openapi.core.context import OpenAPIContext
     from dmr.routing import Router
 
+_HttpExceptions: TypeAlias = tuple[type[BaseHttpError], ...]
+
 
 class Endpoint:  # noqa: WPS214
     """
@@ -62,6 +65,10 @@ class Endpoint:  # noqa: WPS214
         Endpoint no longer creates ``HttpResponseBase`` objects
         from modifications, now ``ResponseValidator`` returns full responses.
         ``func`` is now public, but ``__call__`` is removed.
+
+    .. versionchanged:: 0.18.0
+        Added ``response_validation_errors`` to handle other errors
+        in the response validation pert.
 
     """
 
@@ -105,6 +112,12 @@ class Endpoint:  # noqa: WPS214
         ResponseValidator
     )
     payload_builder_cls: ClassVar[type[PayloadBuilder]] = PayloadBuilder
+    response_validation_errors: ClassVar[_HttpExceptions] = (
+        ResponseSchemaError,
+        ResponseValidationError,
+        DataRenderingError,
+        InternalServerError,
+    )
 
     def __init__(
         self,
@@ -572,12 +585,7 @@ class Endpoint:  # noqa: WPS214
         """
         try:
             return self._validate_response(controller, raw_data)
-        except (  # noqa: WPS239
-            ResponseSchemaError,
-            ValidationError,
-            DataRenderingError,
-            InternalServerError,
-        ) as exc:
+        except self.response_validation_errors as exc:
             # We can't call `self.handle_error` or `self.handle_async_error`
             # in exception handlers here,
             # because it is too late. Since `ResponseSchemaError`

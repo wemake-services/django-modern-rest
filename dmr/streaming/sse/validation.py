@@ -4,18 +4,19 @@ from typing import TYPE_CHECKING, Any, Final, TypeAlias, get_args
 from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorDetail, ErrorType
-from dmr.exceptions import ValidationError
+from dmr.exceptions import ResponseValidationError
 from dmr.streaming.validation import StreamingValidator, validate_event_type
 
 if TYPE_CHECKING:
     from dmr.serializer import BaseSerializer
+    from dmr.streaming.controller import StreamingController
     from dmr.streaming.sse.metadata import SSE
 
 
 def validate_event_data(
-    event: Any,
+    event: 'SSE',
     model: TypeForm[Any],
-    serializer: type['BaseSerializer'],
+    controller: 'StreamingController[BaseSerializer]',
 ) -> Any:
     """Validates ``SSEvent.data`` to be of the given type arg."""
     from dmr.streaming.sse.metadata import SSEvent  # noqa: PLC0415
@@ -29,6 +30,7 @@ def validate_event_data(
         # Might be a custom alias, or missing item:
         return event  # pyright: ignore[reportUnknownVariableType]
 
+    serializer = controller.serializer
     try:
         serializer.from_python(
             event.data,  # pyright: ignore[reportUnknownMemberType]
@@ -36,7 +38,7 @@ def validate_event_data(
             strict=True,
         )
     except serializer.validation_error as exc:
-        raise ValidationError(
+        raise ResponseValidationError(
             serializer.serialize_validation_error(exc),
         ) from None
     return event  # pyright: ignore[reportUnknownVariableType]
@@ -56,13 +58,14 @@ def check_event_field(event_field: Any, field_name: str) -> None:
     Only ``str`` fields are checked, any other type is left as is.
 
     Raises:
-        ValidationError: When the field contains a null byte or a line break.
+        ResponseValidationError: When the field contains
+            a null byte or a line break.
 
     """
     if not isinstance(event_field, str):
         return
     if _NULL_CHAR in event_field:
-        raise ValidationError([
+        raise ResponseValidationError([
             ErrorDetail(
                 msg=rf'Event {field_name} must not contain null byte "\x00"',
                 type=ErrorType.streaming,
@@ -70,7 +73,7 @@ def check_event_field(event_field: Any, field_name: str) -> None:
             ),
         ])
     if _LR in event_field or _NL in event_field:
-        raise ValidationError([
+        raise ResponseValidationError([
             ErrorDetail(
                 msg=f'Event {field_name} must not contain line breaks',
                 type=ErrorType.streaming,
@@ -82,7 +85,7 @@ def check_event_field(event_field: Any, field_name: str) -> None:
 def validate_event_fields(
     event: 'SSE',
     model: TypeForm[Any],
-    serializer: type['BaseSerializer'],
+    controller: 'StreamingController[BaseSerializer]',
 ) -> 'SSE':
     """
     Validates that ``id`` and ``event`` fields can be safely rendered.
@@ -102,12 +105,12 @@ def validate_event_fields(
 
 
 SSEPipeline: TypeAlias = Callable[
-    ['SSE', TypeForm[Any], type['BaseSerializer']],
+    ['SSE', TypeForm[Any], 'StreamingController[BaseSerializer]'],
     'SSE',
 ]
 
 
-class SSEStreamingValidator(StreamingValidator):
+class SSEStreamingValidator(StreamingValidator['SSE']):
     """Injects itself into the stream of SSE to validate the events."""
 
     __slots__ = ()

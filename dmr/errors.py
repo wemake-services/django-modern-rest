@@ -17,6 +17,7 @@ from django.utils.encoding import force_str
 from typing_extensions import TypedDict
 
 from dmr.exceptions import (
+    BaseValidationError,
     DataRenderingError,
     InternalServerError,
     NotAcceptableError,
@@ -24,7 +25,6 @@ from dmr.exceptions import (
     RequestSerializationError,
     ResponseSchemaError,
     TooManyRequestsError,
-    ValidationError,
 )
 from dmr.security.base import add_www_authenticate
 
@@ -112,7 +112,7 @@ def format_error(  # noqa: C901, WPS231
     # NOTE: keep this function in sync with `_default_handled_excs`
     from django.conf import settings  # noqa: PLC0415
 
-    if isinstance(error, ValidationError):
+    if isinstance(error, BaseValidationError):
         return {'detail': error.payload}
 
     if isinstance(
@@ -236,7 +236,7 @@ _default_handled_excs: Final = (
     ResponseSchemaError,  # can only happen if validation is enabled
     NotAuthenticatedError,
     NotAcceptableError,
-    ValidationError,
+    BaseValidationError,
     InternalServerError,
     DataRenderingError,
     TooManyRequestsError,

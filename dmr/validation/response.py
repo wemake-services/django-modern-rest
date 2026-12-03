@@ -7,7 +7,7 @@ from django.http import FileResponse, HttpResponse, HttpResponseBase
 from dmr.exceptions import (
     InternalServerError,
     ResponseSchemaError,
-    ValidationError,
+    ResponseValidationError,
 )
 from dmr.files import FileBody
 from dmr.internal.enums import stringify
@@ -269,7 +269,7 @@ class ResponseValidator:  # noqa: WPS214
         try:
             self.serializer.from_python(structured, model, strict=strict)
         except self.serializer.validation_error as exc:
-            raise ValidationError(
+            raise ResponseValidationError(
                 self.serializer.serialize_validation_error(exc),
             ) from None
 
