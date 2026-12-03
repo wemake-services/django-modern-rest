@@ -31,6 +31,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 ### Features
 
 - Added `django-allauth>=65.22` support, #1834
+- Added `BaseSerializer.examples_hook` to provide custom example providers
+  for OpenAPI example generation, #1638
 
 ### Bugfixes
 

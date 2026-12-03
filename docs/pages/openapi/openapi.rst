@@ -706,6 +706,27 @@ but sometimes it is better than nothing.
   See :data:`~dmr.settings.Settings.openapi_examples_seed` for the reasoning.
 
 
+Custom example providers
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+A serializer can provide its own example providers for types
+the example factory cannot generate on its own
+(for example, your own classes or types from optional dependencies),
+or when you want specific example values instead of random ones.
+Set :attr:`dmr.serializer.BaseSerializer.examples_hook` on your serializer:
+it receives the example factory class (see :class:`dmr.serializer.ExampleFactory`)
+and returns a mapping of types to no-argument callables
+that generate example values of these types.
+The factory class also exposes the seeded ``__faker__`` and ``__random__``
+instances, so providers that use them stay reproducible
+with the same seed.
+
+.. literalinclude:: /examples/openapi/example_custom_providers.py
+  :caption: views.py
+  :language: python
+  :linenos:
+
+
 Top level API
 -------------
 

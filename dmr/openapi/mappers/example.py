@@ -6,10 +6,9 @@ from typing_extensions import TypeForm, override
 
 from dmr.internal.types import EMPTY
 from dmr.openapi.objects import Example, Schema
-from dmr.types import ExamplesHook
 
 if TYPE_CHECKING:
-    from dmr.serializer import BaseSerializer
+    from dmr.serializer import BaseSerializer, ExamplesHook
 
 
 def set_generated_example(schema: Schema, example: Any) -> Schema:
@@ -64,12 +63,12 @@ else:
         # because the seed comes from settings.
         __model__ = Example
         __check_model__ = True
-        __use_examples__ = True
+        __use_examples__: ClassVar[bool] = True
 
         # Hook of the serializer in use, carried by a factory
         # created for a single build by `generate_example`.
         # `None` means the serializer provides no extra providers.
-        _examples_hook: ClassVar[ExamplesHook | None] = None
+        _examples_hook: ClassVar['ExamplesHook | None'] = None
 
         @override
         @classmethod

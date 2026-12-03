@@ -11,8 +11,9 @@ from dmr.openapi import build_schema
 from dmr.openapi.mappers.example import generate_example
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.routing import Router
+from dmr.serializer import ExampleFactory, ExampleProviders
 from dmr.settings import Settings
-from dmr.types import EMPTY, ExampleProviders, RandomDatetimeFactory
+from dmr.types import EMPTY
 
 
 class _SeveralStrings(pydantic.BaseModel):
@@ -312,7 +313,7 @@ def test_top_level_date_uses_fixed_bounds(
 
 
 def _hooked_providers(
-    factory: type[RandomDatetimeFactory],
+    factory: type[ExampleFactory],
 ) -> ExampleProviders:
     return {str: lambda: 'from-hook'}
 
@@ -341,3 +342,54 @@ def test_examples_hook_is_used(settings: LazySettings) -> None:
     assert schema['components']['schemas']['_Hooked']['examples'] == [
         {'name': 'from-hook'},
     ]
+
+
+def _faker_random_providers(
+    factory: type[ExampleFactory],
+) -> ExampleProviders:
+    return {
+        str: factory.__faker__.word,
+        int: lambda: factory.__random__.randint(1, 100),
+    }
+
+
+class _FakerRandomSerializer(PydanticSerializer):
+    examples_hook = _faker_random_providers
+
+
+class _FakerRandom(pydantic.BaseModel):
+    word: str
+    number: int
+
+
+class _FakerRandomController(Controller[_FakerRandomSerializer]):
+    def get(self) -> _FakerRandom:
+        raise NotImplementedError
+
+
+def _build_faker_random_example() -> Any:
+    schema = build_schema(
+        Router(
+            'api/v1/',
+            [path('faker-random/', _FakerRandomController.as_view())],
+        ),
+    ).convert()
+    schemas = schema['components']['schemas']
+    return schemas['_FakerRandom']['examples'][0]
+
+
+def test_examples_hook_can_use_faker_and_random(
+    settings: LazySettings,
+) -> None:
+    """Ensure that a hook can use the factory's `__faker__` and `__random__`."""
+    settings.DMR_SETTINGS = {Settings.openapi_examples_seed: 5}
+
+    first = _build_faker_random_example()
+    second = _build_faker_random_example()
+
+    # Seeded, so both builds generate the same values:
+    assert first == second
+    assert isinstance(first['word'], str)
+    assert first['word']
+    assert isinstance(first['number'], int)
+    assert 1 <= first['number'] <= 100

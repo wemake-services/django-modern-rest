@@ -1,4 +1,3 @@
-import datetime as dt
 import inspect
 import sys
 from collections.abc import Callable, Iterator, Mapping
@@ -7,7 +6,6 @@ from typing import (
     Any,
     ClassVar,
     Generic,
-    Protocol,
     TypeAlias,
     TypeVar,
     get_origin,
@@ -55,43 +53,6 @@ else:
     We don't recommend using it for anything serious,
     it is better to define real models instead.
     """
-
-
-class RandomDatetimeFactory(Protocol):
-    """
-    Factory class that provides random datetimes in fixed bounds.
-
-    An ``examples_hook`` receives the example factory class,
-    so it can generate values that stay in the same fixed bounds
-    as the plain ``datetime`` examples.
-    """
-
-    @classmethod
-    def random_datetime(cls) -> dt.datetime:
-        """Return a random datetime within fixed bounds."""
-        ...
-
-
-ExampleProviders: TypeAlias = dict[Any, Callable[[], Any]]
-"""
-Mapping of types to no-argument callables generating example values.
-
-Used by ``examples_hook`` to provide extra example providers
-for types the OpenAPI example factory cannot provide itself
-(e.g. types from optional dependencies it must not import).
-"""
-
-ExamplesHook: TypeAlias = Callable[
-    [type[RandomDatetimeFactory]],
-    ExampleProviders,
-]
-"""
-Hook that provides extra example providers for a serializer.
-
-Receives the example factory class and returns a mapping
-of types to no-argument callables that generate example values
-of these types. ``None`` by default, meaning no extra providers.
-"""
 
 
 def safe_typevar(

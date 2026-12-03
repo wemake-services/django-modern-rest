@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from polyfactory.factories.base import BuildContext
     from polyfactory.field_meta import Constraints, FieldMeta
 
-    from dmr.types import ExampleProviders, RandomDatetimeFactory
+    from dmr.serializer import ExampleFactory, ExampleProviders
 
 #: How far a missing bound of a constrained date is derived from
 #: the given one. polyfactory uses today ± 100 days instead,
@@ -25,7 +25,7 @@ _CONSTRAINED_DATE_RANGE: Final = dt.timedelta(days=100)
 
 
 def get_example_providers(
-    factory: type[RandomDatetimeFactory],
+    factory: type[ExampleFactory],
 ) -> ExampleProviders:
     """
     Providers for pydantic date types, generating values in fixed bounds.

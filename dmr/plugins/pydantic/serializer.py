@@ -35,9 +35,10 @@ from dmr.serializer import (
     BaseSerializer,
     ContextField,
     ContextModel,
+    ExamplesHook,
     context_field_tuples,
 )
-from dmr.types import EMPTY, ExamplesHook
+from dmr.types import EMPTY
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
