@@ -131,8 +131,6 @@ def infer_type_args(
         ...     PydanticSerializer,
         ... )
 
-    Will return ``(MyModel, )`` for ``Query`` as *given_type*.
-
     .. versionchanged:: 0.16.0
 
         Bases without explicit type args now contribute
