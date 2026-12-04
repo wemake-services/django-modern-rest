@@ -30,7 +30,6 @@ layers =
   headers | cookies
   types
   settings
-  exceptions
   envs
 
 ignore_imports =

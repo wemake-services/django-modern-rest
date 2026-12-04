@@ -4,7 +4,7 @@ import pytest
 from django.conf import LazySettings
 
 from dmr import Controller
-from dmr.exceptions import EndpointMetadataError
+from dmr.exceptions import EndpointMetadataError, RequestError
 from dmr.plugins.pydantic import PydanticFastSerializer, PydanticSerializer
 from dmr.serializer import BaseSerializer
 from dmr.types import EMPTY
@@ -50,12 +50,16 @@ def _reset_settings_validation(
         {'exclude_semantic_auth': frozenset((1, 2))},
         {'openapi_examples_seed': 'abc'},
         {'openapi_examples_seed': None},
+        {'auth': 1},
         {'auth': ['auth']},
         {'throttling': ['throttling']},
         {'responses': [{}]},
         {'semantic_schema_providers': [None]},
         {'openapi_config': []},
         {'global_error_handler': None},
+        {'global_error_context': []},
+        {'global_error_context': {ValueError: RequestError}},
+        {'global_error_context': {RequestError: ValueError}},
         {'exclude_semantic_responses': 1},
         {'exclude_validate_responses': 1},
     ],
@@ -94,6 +98,8 @@ def test_wrong_settings_validation(
         {'exclude_validate_responses': frozenset()},
         {'exclude_semantic_auth': set()},
         {'exclude_semantic_auth': frozenset()},
+        {'global_error_context': {}},
+        {'global_error_context': {RequestError: RequestError}},
     ],
 )
 @pytest.mark.parametrize('serializer', serializers)

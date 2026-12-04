@@ -8,6 +8,7 @@ from typing import (
     Final,
     NotRequired,
     TypeAlias,
+    TypeVar,
     final,
     overload,
 )
@@ -17,13 +18,12 @@ from django.utils.encoding import force_str
 from typing_extensions import TypedDict
 
 from dmr.exceptions import (
+    BaseHttpError,
     BaseValidationError,
     DataRenderingError,
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
-    RequestSerializationError,
-    ResponseSchemaError,
     TooManyRequestsError,
 )
 from dmr.security.base import add_www_authenticate
@@ -118,8 +118,6 @@ def format_error(  # noqa: C901, WPS231
     if isinstance(
         error,
         (
-            RequestSerializationError,
-            ResponseSchemaError,
             NotAcceptableError,
             NotAuthenticatedError,
             TooManyRequestsError,
@@ -142,7 +140,7 @@ def format_error(  # noqa: C901, WPS231
                 {
                     'msg': str(error)
                     if settings.DEBUG
-                    else force_str(InternalServerError.default_message),
+                    else force_str(error.default_message),
                 },
             ],
         }
@@ -232,8 +230,6 @@ def wrap_handler(
 
 # NOTE: keep this tuple in sync with `format_error()`
 _default_handled_excs: Final = (
-    RequestSerializationError,
-    ResponseSchemaError,  # can only happen if validation is enabled
     NotAuthenticatedError,
     NotAcceptableError,
     BaseValidationError,
@@ -324,3 +320,47 @@ def global_error_handler(
             renderer=getattr(exc, 'renderer', None),
         )
     raise  # noqa: PLE0704
+
+
+_HttpErrorT = TypeVar('_HttpErrorT', bound=BaseHttpError)
+
+
+def global_resolve_error(exc: type[_HttpErrorT]) -> type[_HttpErrorT]:
+    """
+    Resolves exception type from the global settings.
+
+    .. versionadded:: 0.18.0
+    """
+    # circular import:
+    from dmr.settings import Settings, resolve_setting  # noqa: PLC0415
+
+    return resolve_setting(  # type: ignore[no-any-return]
+        Settings.global_error_context,
+    ).get(exc, exc)
+
+
+_ExceptionT = TypeVar('_ExceptionT', bound=Exception)
+
+
+def maybe_replace_error_from_context(
+    controller: 'Controller[BaseSerializer]',
+    exc: _ExceptionT,
+) -> _ExceptionT:
+    """
+    Maybe changes the error type and copies all other parts to the new type.
+
+    .. important::
+
+        All subclasses of :exc:`dmr.exceptions.BaseHttpError` must accept
+        and store the same :attr:`~BaseException.args`, which we use
+        to send to the exception constructor to change the type.
+
+    .. versionadded:: 0.18.0
+    """
+    exc_type = type(exc)
+    if not issubclass(exc_type, BaseHttpError):
+        return exc  # not something we can change and handle
+    new_exc_type = controller.resolve_error(exc_type)
+    if exc_type is new_exc_type:
+        return exc  # was not changed
+    return new_exc_type(*exc.args)  # pyrefly: ignore[bad-return]

@@ -6,7 +6,7 @@ import pytest
 from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorDetail, ErrorType
-from dmr.exceptions import RequestValidationError, ResponseValidationError
+from dmr.exceptions import RequestError, ResponseError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.serializer import BaseSerializer
 from dmr.streaming import StreamingController, StreamingResponse
@@ -35,7 +35,7 @@ class _PositiveStreamingValidator(JsonLinesStreamingValidator):
         controller: StreamingController[BaseSerializer],
     ) -> Any:
         if isinstance(event, int) and event < 0:
-            raise ResponseValidationError([
+            raise ResponseError([
                 ErrorDetail(
                     msg=f'Negative number found: {event}',
                     type=ErrorType.streaming,
@@ -134,7 +134,7 @@ class _WrongRequestValidator(JsonLinesStreamingValidator):
         controller: StreamingController[BaseSerializer],
     ) -> Any:
         if isinstance(event, int) and event < 0:
-            raise RequestValidationError(
+            raise RequestError(
                 [ErrorDetail(msg=f'Negative number found: {event}')],
             )
         return event
@@ -165,5 +165,5 @@ async def test_jsonl_validation_bubbles_wrong(
     assert isinstance(response, StreamingResponse)
     assert response.streaming
     assert response.status_code == HTTPStatus.OK
-    with pytest.raises(RequestValidationError, match='Negative'):
+    with pytest.raises(RequestError, match='Negative'):
         await get_streaming_content(response)

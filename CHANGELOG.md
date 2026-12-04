@@ -26,7 +26,7 @@ Prompts of the three latest breaking releases also live in the
 ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 
-## WIP
+## 0.18.0 WIP
 
 ### Breaking changes
 
@@ -37,8 +37,14 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Changed `dmr.streaming.StreamingValidator`
   to be generic on the event type, #1130
 - Replaced `dmr.exception.ValidationError` with
-  `RequestValidationError` and `ResponseValidationError`,
+  `RequestError` and `ResponseError`,
   which gives a better metadata over where the error happened, #1130
+- Removed `RequestSerializationError` exception,
+  use `RequestError` instead (with `.from_msg` method helper), #1130
+- Removed `ResponseSchemaError` exception,
+  use `ResponseError` instead (with `.from_msg` method helper), #1130
+- Removed `DataParsingError` exception,
+  use `RequestError` instead (with `.from_msg` method helper), #1130
 
 ### Features
 

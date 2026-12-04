@@ -6,7 +6,7 @@ import xmltodict_rs as xmltodict
 from django.http import HttpRequest
 from typing_extensions import override
 
-from dmr.exceptions import DataRenderingError, RequestSerializationError
+from dmr.exceptions import DataRenderingError, RequestError
 from dmr.negotiation import ContentType
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.renderers import Renderer
@@ -36,7 +36,7 @@ class XmlParser(Parser):
                 force_list={'detail', 'loc'},
             )
         except expat.ExpatError as exc:
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
         return parsed[next(iter(parsed.keys()))]
 
     def _postprocessor(

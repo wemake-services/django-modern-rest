@@ -219,7 +219,7 @@ def test_pydantic_arbitrary_types(
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.headers == {'Content-Type': 'application/json'}
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Response data rendering failed'}],
     })
 
 
@@ -267,7 +267,7 @@ def test_complex_pydantic_out_object(
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Response data rendering failed'}],
     })
 
 

@@ -59,8 +59,8 @@ the error handling pipeline. For example:
 - It is handled in a custom endpoint-level handler,
   which raises ``YourIntermediateError`` instead
 - Custom controller-level handler catches it and raises
-  :exc:`~dmr.exceptions.ResponseValidationError` instead
-- ``ResponseValidationError`` is handled by the default
+  :exc:`~dmr.exceptions.ResponseError` instead
+- ``ResponseError`` is handled by the default
   :func:`~dmr.errors.global_error_handler` and returns an expected response
 
 
@@ -139,7 +139,8 @@ The same error handling logic can be represented as a diagram:
 
   graph TB
       Start[Request] --> Error{Error?};
-      Error -->|Yes| Endpoint[Endpoint-level handler];
+      Error -->|Yes| ErrorContext[Do we need to change the error type?]
+      ErrorContext --> Endpoint[Endpoint-level handler];
       Endpoint --> EndpointHandler{Raises or returns response?};
       EndpointHandler -->|response| Failure[Error response];
       EndpointHandler -->|raises| Controller[Controller-level handler];
@@ -155,6 +156,9 @@ The same error handling logic can be represented as a diagram:
 
   If :ref:`handler500` is configured, it will catch all unhandled errors
   in the provided scope and return ``500`` errors with the correct payload.
+
+See :ref:`error-context` to learn more how
+to change the error type declaretively.
 
 
 .. _error-responses-validation:
@@ -501,5 +505,81 @@ since they might contain sensitive data.
 .. seealso::
 
   See :ref:`handler500` if you want to change the ``500`` error rendering.
+
+
+.. _error-context:
+
+Changing error context
+----------------------
+
+We allow changing error types per-controller and per-settings.
+What does it mean? It means that you can customize
+how our internal exceptions work.
+
+For example: user wants to use ``407 / PROXY_AUTHENTICATION_REQUIRED``
+status for failed auth. Yes, it is possible to do with customizing specific
+auth types, but it is a hard way.
+It would be much easier to just map the exceptions instead.
+
+.. tabs::
+
+  .. tab:: per-controller
+
+    It is possible to change this context per-controller
+    via :attr:`~dmr.controller.Controller.error_context` attribute.
+
+    .. literalinclude:: /examples/error_handling/error_context.py
+      :caption: views.py
+      :language: python
+      :linenos:
+
+  .. tab:: per-settings
+
+    It is also possible to override this exception for all controllers
+    via :data:`dmr.settings.Settings.global_error_context`.
+
+    .. code-block:: python
+       :caption: settings.py
+
+       >>> from http import HTTPStatus
+       >>> from dmr.exceptions import NotAuthenticatedError
+       >>> from dmr.settings import Settings
+
+       >>> class CustomAuthError(NotAuthenticatedError):
+       ...     status_code = HTTPStatus.PROXY_AUTHENTICATION_REQUIRED
+
+       >>> DMR_SETTINGS = {
+       ...     Settings.global_error_context: {
+       ...         NotAuthenticatedError: CustomAuthError,
+       ...     },
+       ... }
+
+What happens is that we actually change both the spec and runtime behaviour
+in this case. We start to change the error type when
+we try to handle this error. This is the first thing
+that we do in the error handling logic. So, all further places
+will receive an instance of ``CustomAuthError``,
+not just ``NotAuthenticatedError``.
+
+This is why it is important to have ``CustomAuthError``
+compatible with the original type. In most cases it must be its subtype
+for everything to work properly. ``CustomAuthError`` must also
+have a compatible constructor, so all ``NotAuthenticatedError.args``
+will be accepted by it.
+
+.. important::
+
+  You can only customize :exc:`~dmr.exceptions.BaseHttpError` subtypes.
+  Other exceptions can't be customized via a context.
+
+.. note::
+
+  This settings follows the regular rules of all settings in the project.
+  If controller does not define ``error_context`` attribute (it is ``EMPTY``),
+  then we use the settings one. If it defined, settings are not used at all.
+
+
+API Reference
+-------------
 
 See :doc:`API reference </pages/api-reference/errors>`.

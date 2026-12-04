@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-06-23 12:00+0300\n"
 "Last-Translator: \n"
 "Language-Team: Turkish <tr@li.org>\n"
@@ -36,18 +36,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "{method} metoduna izin verilmiyor, izin verilenler: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "Sunucu iç hatası"
+
 msgid "Not authenticated"
 msgstr "Kimlik doğrulaması yapılmadı"
 
 msgid "Too many requests"
 msgstr "Çok fazla istek"
-
-msgid "Internal server error"
-msgstr "Sunucu iç hatası"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF doğrulaması başarısız oldu: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -82,6 +81,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Geçersiz imleç"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF doğrulaması başarısız oldu: {reason}"
+
+msgid "CSRF Failed."
+msgstr "CSRF doğrulaması başarısız oldu."
 
 msgid "BlocklistedJWToken"
 msgstr "Engellenen JWT Belirteci"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-03-22 12:40-0300\n"
 "Last-Translator: Pablo Henrique Aguilar\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -37,18 +37,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Método {method} não é permitido, permitidos: {allowed}"
 
-msgid "Not authenticated"
-msgstr "Não autenticado"
-
-msgid "Too many requests"
+msgid "Response data rendering failed"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "Erro interno do servidor"
 
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "Falha no CSRF: {reason}"
+msgid "Not authenticated"
+msgstr "Não autenticado"
+
+msgid "Too many requests"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -81,6 +80,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Cursor inválido"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "Falha no CSRF: {reason}"
+
+msgid "CSRF Failed."
+msgstr "Falha no CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "Token JWT Bloqueado"

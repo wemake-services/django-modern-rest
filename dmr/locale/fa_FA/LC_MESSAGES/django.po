@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-07-29 01:21+0330\n"
 "Last-Translator: Sadra Aghajanloo aghajanlo.sadra@gmail.com>\n"
 "Language-Team: Persian <fa@li.org>\n"
@@ -36,18 +36,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "متد {method} مجاز نیست، متدهای مجاز: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "خطای داخلی سرور"
+
 msgid "Not authenticated"
 msgstr "احراز هویت نشده است"
 
 msgid "Too many requests"
 msgstr "تعداد درخواست‌ها بیش از حد مجاز است"
-
-msgid "Internal server error"
-msgstr "خطای داخلی سرور"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "خطای CSRF: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -82,6 +81,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "کرسر نامعتبر"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "خطای CSRF: {reason}"
+
+msgid "CSRF Failed."
+msgstr "خطای CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "توکن JWT مسدودشده"

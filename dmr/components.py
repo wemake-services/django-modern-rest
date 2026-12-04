@@ -19,9 +19,8 @@ from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm, override
 
 from dmr.exceptions import (
-    DataParsingError,
     EndpointMetadataError,
-    RequestSerializationError,
+    RequestError,
     UnsolvableAnnotationsError,
 )
 from dmr.internal.django import (
@@ -330,7 +329,10 @@ class ComponentParser(ResponseSpecProvider):
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=RequestSerializationError.status_code,
+                status_code=(
+                    controller_cls.resolve_error(RequestError).status_code
+                ),
+                # TODO: attach descriptions to exception types and i18n them
                 description='Raised when request components cannot be parsed',
             ),
             existing_responses,
@@ -561,20 +563,19 @@ class BodyComponent(ComponentParser):
                 split_commas=split_commas,
             )
 
-        try:
-            return controller.serializer.deserialize(
-                controller.request.body,
-                parser=parser,
-                request=controller.request,
-                # Regular bodies are decoded into simple python objects,
-                # which are validated later together with all other
-                # components, passing the real model here would raise
-                # errors for some valid cases that we handle later.
-                # Fast bodies are decoded and validated right here:
-                model=field_model if self.pass_model else Any,
-            )
-        except DataParsingError as exc:
-            raise RequestSerializationError(str(exc)) from None
+        # If something fails inside, we raise
+        # `RequestError` which is handled globally:
+        return controller.serializer.deserialize(
+            controller.request.body,
+            parser=parser,
+            request=controller.request,
+            # Regular bodies are decoded into simple python objects,
+            # which are validated later together with all other
+            # components, passing the real model here would raise
+            # errors for some valid cases that we handle later.
+            # Fast bodies are decoded and validated right here:
+            model=field_model if self.pass_model else Any,
+        )
 
     @override
     def conditional_types(
@@ -825,7 +826,7 @@ class PathComponent(ComponentParser):
         default: Any = EMPTY,
     ) -> Any:
         if controller.args:
-            raise RequestSerializationError(
+            raise RequestError.from_msg(
                 _UNNAMED_PATH_PARAMS_MSG.format(
                     cls=type(controller),
                     field_model=repr(field_model),
@@ -1022,7 +1023,7 @@ class FileMetadataComponent(ComponentParser):
 
         parser = endpoint.request_negotiator(controller.request)
         if not isinstance(parser, SupportsFileParsing):
-            raise RequestSerializationError(
+            raise RequestError.from_msg(
                 _UNSUPPORTED_FILE_PARSER_MSG.format(
                     parser_name=repr(type(parser).__name__),
                 ),

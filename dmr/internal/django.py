@@ -43,7 +43,7 @@ from django.http.request import HttpRequest, QueryDict
 from django.utils.datastructures import CaseInsensitiveMapping, MultiValueDict
 from django.utils.translation import gettext_lazy as _
 
-from dmr.exceptions import RequestSerializationError
+from dmr.exceptions import RequestError
 
 _UTF8_REQUIRED_MSG: Final = _(
     'HTTP requests with the'
@@ -179,7 +179,7 @@ def parse_as_post(request: HttpRequest) -> None:
             # self.POST, set self._post and self._file to prevent
             # attempts to parse POST data again.
             request._mark_post_parse_error()  # type: ignore[attr-defined]
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
         else:
             request._post = post  # type: ignore[attr-defined]
             request._files = files  # type: ignore[attr-defined]
@@ -194,7 +194,7 @@ def parse_as_post(request: HttpRequest) -> None:
     # content type does not have a charset and should always be treated
     # as UTF-8.
     if request.encoding is not None and request.encoding.lower() != 'utf-8':
-        raise RequestSerializationError(_UTF8_REQUIRED_MSG)
+        raise RequestError.from_msg(_UTF8_REQUIRED_MSG)
     request._post = QueryDict(request.body, encoding='utf-8')  # type: ignore[attr-defined]
     request._files = MultiValueDict()  # type: ignore[attr-defined]
 

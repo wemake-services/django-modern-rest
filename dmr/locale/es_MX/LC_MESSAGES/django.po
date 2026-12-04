@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-06-27 20:47-0700\n"
 "Last-Translator: George Alvarado-Salinas <georgepitcher11@gmail.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,18 +37,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "El método {method} no está permitido, permitidos: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "Error interno del servidor"
+
 msgid "Not authenticated"
 msgstr "No autenticado"
 
 msgid "Too many requests"
 msgstr "Demasiadas solicitudes"
-
-msgid "Internal server error"
-msgstr "Error interno del servidor"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "Fallo de CSRF: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -83,6 +82,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Cursor inválido"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "Fallo de CSRF: {reason}"
+
+msgid "CSRF Failed."
+msgstr "Fallo de CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "JWToken en lista de bloqueo"

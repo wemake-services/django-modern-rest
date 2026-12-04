@@ -7,7 +7,7 @@ from django.http.request import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
 from dmr.envs import MAX_CACHE_SIZE
-from dmr.exceptions import EndpointMetadataError, RequestSerializationError
+from dmr.exceptions import EndpointMetadataError, RequestError
 from dmr.internal.media_compat import media_by_precedence
 from dmr.internal.negotiation import ConditionalType as _ConditionalType
 from dmr.internal.negotiation import find_parser as _find_parser
@@ -115,8 +115,7 @@ class RequestNegotiator:
             Parser class for this request.
 
         Raises:
-            RequestSerializationError: when ``Content-Type`` request
-                header is not supported.
+            RequestError: when ``Content-Type`` request header is not supported.
 
         """
         parser = request_parser(request)  # Does it already exist?
@@ -129,7 +128,7 @@ class RequestNegotiator:
         if parser is None:
             # We only memoize the decision, never the error itself,
             # because exceptions keep their tracebacks alive:
-            raise RequestSerializationError(
+            raise RequestError.from_msg(
                 _CANNOT_PARSE_MSG.format(
                     content_type=repr(request.content_type),
                     expected=repr(list(self._parsers)),

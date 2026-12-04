@@ -9,10 +9,8 @@ from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
-    RequestSerializationError,
-    RequestValidationError,
-    ResponseSchemaError,
-    ResponseValidationError,
+    RequestError,
+    ResponseError,
 )
 
 
@@ -51,15 +49,9 @@ from dmr.exceptions import (
             {'detail': [{'msg': 'oops', 'type': 'custom_type'}]},
         ),
         (
-            ((RequestSerializationError('cannot parse body'),), {}),
-            {
-                'detail': [{'msg': 'cannot parse body', 'type': 'value_error'}],
-            },
-        ),
-        (
             (
                 (
-                    RequestValidationError(
+                    RequestError(
                         [
                             {
                                 'msg': 'too short',
@@ -84,7 +76,7 @@ from dmr.exceptions import (
         (
             (
                 (
-                    ResponseValidationError(
+                    ResponseError(
                         [
                             {
                                 'msg': 'too short',
@@ -104,12 +96,6 @@ from dmr.exceptions import (
                         'type': 'value_error',
                     },
                 ],
-            },
-        ),
-        (
-            ((ResponseSchemaError('schema mismatch'),), {}),
-            {
-                'detail': [{'msg': 'schema mismatch', 'type': 'value_error'}],
             },
         ),
         (
@@ -152,7 +138,7 @@ def test_format_error_from_ise_debug(
 
     formatted = format_error(exc)
 
-    assert formatted == {'detail': [{'msg': 'database is down'}]}
+    assert formatted == {'detail': [{'msg': exc.args[0]}]}
 
 
 def test_format_error_from_ise_no_debug(

@@ -15,10 +15,6 @@ Regular errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.DataParsingError
-  :members:
-  :show-inheritance:
-
 HTTP Errors
 ~~~~~~~~~~~
 
@@ -26,23 +22,15 @@ HTTP Errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestSerializationError
-  :members:
-  :show-inheritance:
-
-.. autoexception:: dmr.exceptions.ResponseSchemaError
-  :members:
-  :show-inheritance:
-
 .. autoexception:: dmr.exceptions.BaseValidationError
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestValidationError
+.. autoexception:: dmr.exceptions.RequestError
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.ResponseValidationError
+.. autoexception:: dmr.exceptions.ResponseError
   :members:
   :show-inheritance:
 
@@ -78,6 +66,10 @@ HTTP Errors
   :show-inheritance:
 
 .. autofunction:: dmr.errors.format_error
+
+.. autofunction:: dmr.errors.maybe_replace_error_from_context
+
+.. autofunction:: dmr.errors.global_resolve_error
 
 Problem Details API
 ~~~~~~~~~~~~~~~~~~~

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 from django.http import HttpResponseBase
 from typing_extensions import TypeForm, override
 
-from dmr.exceptions import EndpointMetadataError, ResponseValidationError
+from dmr.exceptions import EndpointMetadataError, ResponseError
 from dmr.metadata import EndpointMetadata, ResponseModification
 from dmr.streaming.endpoint import Streaming
 from dmr.validation.response import ResponseValidator
@@ -40,7 +40,7 @@ def validate_event_type(
             strict=True,
         )
     except serializer.validation_error as exc:
-        raise ResponseValidationError(
+        raise ResponseError(
             serializer.serialize_validation_error(exc),
         ) from None
     return event

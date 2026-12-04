@@ -6,7 +6,7 @@ import pytest
 from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorDetail, ErrorType
-from dmr.exceptions import ResponseValidationError
+from dmr.exceptions import ResponseError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.serializer import BaseSerializer
 from dmr.streaming import StreamingController, StreamingResponse
@@ -31,7 +31,7 @@ class _PositiveStreamingValidator(SSEStreamingValidator):
         controller: StreamingController[BaseSerializer],
     ) -> SSE:
         if isinstance(event.data, int) and event.data < 0:
-            raise ResponseValidationError([
+            raise ResponseError([
                 ErrorDetail(
                     msg=f'Negative number found: {event.data}',
                     type=ErrorType.streaming,

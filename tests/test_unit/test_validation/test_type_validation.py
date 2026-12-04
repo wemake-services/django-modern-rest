@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from typing_extensions import TypedDict
 
 from dmr import Controller, ResponseSpec, validate
-from dmr.exceptions import ResponseValidationError
+from dmr.exceptions import ResponseError
 from dmr.plugins.pydantic import PydanticFastSerializer, PydanticSerializer
 from dmr.serializer import BaseSerializer
 
@@ -152,7 +152,7 @@ def test_invalid_data(
     validator = endpoint.response_validator
 
     assert HTTPStatus.OK in endpoint.metadata.responses
-    with pytest.raises(ResponseValidationError, match='type'):
+    with pytest.raises(ResponseError, match='type'):
         validator._validate_body(
             raw_data,
             endpoint.metadata.responses[HTTPStatus.OK],

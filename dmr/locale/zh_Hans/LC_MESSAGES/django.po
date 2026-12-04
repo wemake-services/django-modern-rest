@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-06-23 10:00-0500\n"
 "Last-Translator: Maier Yan <cozysweets101@gmail.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,18 +34,17 @@ msgstr "尝试使用不支持 SupportsFileParsing 协议的 {parser_name} 解析
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "不允许使用 {method} 方法，允许的方法：{allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "服务器内部错误"
+
 msgid "Not authenticated"
 msgstr "未通过身份验证"
 
 msgid "Too many requests"
 msgstr "请求过多"
-
-msgid "Internal server error"
-msgstr "服务器内部错误"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF 验证失败：{reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -76,6 +75,13 @@ msgstr "无法使用内容类型 {content_type} 解析请求体，期望类型={
 
 msgid "Invalid cursor"
 msgstr "无效的光标"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF 验证失败：{reason}"
+
+msgid "CSRF Failed."
+msgstr "CSRF 验证失败."
 
 msgid "BlocklistedJWToken"
 msgstr "已加入黑名单的 JWT 令牌"

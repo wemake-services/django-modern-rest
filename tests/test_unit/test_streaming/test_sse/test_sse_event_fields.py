@@ -5,7 +5,7 @@ from typing import Any, Final, TypeAlias
 import pydantic
 import pytest
 
-from dmr.exceptions import ResponseValidationError
+from dmr.exceptions import ResponseError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.serializer import BaseSerializer
 from dmr.streaming import Streaming, StreamingResponse
@@ -65,7 +65,7 @@ def test_check_event_field_wrong_chars(
     field_name: str,
 ) -> None:
     """Ensures that wrong chars are reported as validation errors."""
-    with pytest.raises(ResponseValidationError) as exc_info:
+    with pytest.raises(ResponseError) as exc_info:
         check_event_field(f'prefix{char}suffix', field_name=field_name)
 
     assert exc_info.value.payload[0].get('loc') == [field_name]

@@ -121,6 +121,8 @@ nitpick_ignore = [
     # internal type helpers
     (_PY_CLASS, 'FromJson'),
     (_PY_CLASS, 'dmr.endpoint._ResponseT'),
+    (_PY_CLASS, 'dmr.errors._ExceptionT'),
+    (_PY_CLASS, 'dmr.errors._HttpErrorT'),
     (_PY_CLASS, 'dmr.metadata._ExtrasT'),
     (_PY_CLASS, 'dmr.internal.endpoint._ExtrasT'),
     (_PY_CLASS, '_BuiltExtrasT_co'),
@@ -190,6 +192,7 @@ nitpick_ignore = [
     (_PY_CLASS, 'dmr.pagination.cursor._ModelT'),
     (_PY_CLASS, 'dmr.pagination.cursor._DjangoModel'),
     (_PY_CLASS, 'dmr.controller._SerializerT_co'),
+    (_PY_CLASS, 'dmr.controller._HttpErrorT'),
     (_PY_OBJ, 'dmr.controller._SerializerT_co'),
     (_PY_CLASS, 'dmr.streaming.validation._EventT'),
     (_PY_CLASS, 'dmr.streaming.controller._SerializerT_co'),

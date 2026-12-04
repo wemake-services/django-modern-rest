@@ -21,9 +21,9 @@ from typing_extensions import TypedDict, TypeForm, override
 from dmr.envs import MAX_CACHE_SIZE
 from dmr.errors import ErrorDetail, ErrorType
 from dmr.exceptions import (
-    DataParsingError,
     DataRenderingError,
     EndpointMetadataError,
+    RequestError,
 )
 from dmr.internal.json import NativeJson, json_loads
 from dmr.parsers import Parser, Raw
@@ -403,18 +403,18 @@ class PydanticFastSerializer(PydanticSerializer):
         """
         try:
             return _json_loads(buffer)
-        except pydantic_core.ValidationError as exc:
+        except Exception as exc:
             # Corner case: an empty body is `None` for us,
             # just like `JsonParser` treats it. Happens for `204` responses.
             # We do this here, because we don't want
             # a penalty for all positive cases.
             if buffer == b'':
                 return None
-            raise DataParsingError(exc.errors()[0]['msg']) from exc
-        except Exception as exc:  # which can be raise for non-pydantic loads
-            if buffer == b'':
-                return None
-            raise DataParsingError(str(exc)) from exc
+            if isinstance(exc, pydantic_core.ValidationError):
+                raise RequestError(
+                    cls.serialize_validation_error(exc),
+                ) from None
+            raise RequestError.from_msg(str(exc)) from None
 
     @classmethod
     @override

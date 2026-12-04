@@ -226,7 +226,11 @@ class _BaseThrottle(ResponseSpecProvider, Generic[_BackendT]):
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=TooManyRequestsError.status_code,
+                status_code=(
+                    controller_cls.resolve_error(
+                        TooManyRequestsError,
+                    ).status_code
+                ),
                 headers=self._headers_spec(),
                 description='Raised when throttling rate was hit',
             ),

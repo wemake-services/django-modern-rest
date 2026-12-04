@@ -2,13 +2,11 @@
 # Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-04-17 01:15+0400\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Azerbaijani <az@li.org>\n"
@@ -37,18 +35,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "{method} metoduna icazə verilmir, icazə verilən: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "Daxili server xətası"
+
 msgid "Not authenticated"
 msgstr "Autentifikasiya olunmayıb"
 
 msgid "Too many requests"
 msgstr "Çox sayda sorğu göndərilib"
-
-msgid "Internal server error"
-msgstr "Daxili server xətası"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF xətası: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -83,6 +80,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Etibarsız imleç"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF xətası: {reason}"
+
+msgid "CSRF Failed."
+msgstr "CSRF xətası."
 
 msgid "BlocklistedJWToken"
 msgstr "Bloklanmış JWT Token"

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, Final, TypeAlias, get_args
 from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorDetail, ErrorType
-from dmr.exceptions import ResponseValidationError
+from dmr.exceptions import ResponseError
 from dmr.streaming.validation import StreamingValidator, validate_event_type
 
 if TYPE_CHECKING:
@@ -38,7 +38,7 @@ def validate_event_data(
             strict=True,
         )
     except serializer.validation_error as exc:
-        raise ResponseValidationError(
+        raise ResponseError(
             serializer.serialize_validation_error(exc),
         ) from None
     return event  # pyright: ignore[reportUnknownVariableType]
@@ -58,14 +58,14 @@ def check_event_field(event_field: Any, field_name: str) -> None:
     Only ``str`` fields are checked, any other type is left as is.
 
     Raises:
-        ResponseValidationError: When the field contains
+        ResponseError: When the field contains
             a null byte or a line break.
 
     """
     if not isinstance(event_field, str):
         return
     if _NULL_CHAR in event_field:
-        raise ResponseValidationError([
+        raise ResponseError([
             ErrorDetail(
                 msg=rf'Event {field_name} must not contain null byte "\x00"',
                 type=ErrorType.streaming,
@@ -73,7 +73,7 @@ def check_event_field(event_field: Any, field_name: str) -> None:
             ),
         ])
     if _LR in event_field or _NL in event_field:
-        raise ResponseValidationError([
+        raise ResponseError([
             ErrorDetail(
                 msg=f'Event {field_name} must not contain line breaks',
                 type=ErrorType.streaming,

@@ -68,7 +68,11 @@ def unauth_response_spec(
     )
     return ResponseSpec(
         controller_cls.error_model,
-        status_code=NotAuthenticatedError.status_code,
+        status_code=(
+            controller_cls.resolve_error(
+                NotAuthenticatedError,
+            ).status_code
+        ),
         description='Raised when auth was not successful',
         headers=(
             {_WWW_AUTHENTICATE: _WWW_AUTHENTICATE_SPEC}

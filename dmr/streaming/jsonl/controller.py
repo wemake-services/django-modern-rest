@@ -3,7 +3,7 @@ from typing import Any, ClassVar, TypeVar
 from typing_extensions import override
 
 from dmr.errors import ErrorType
-from dmr.exceptions import ResponseValidationError
+from dmr.exceptions import ResponseError
 from dmr.renderers import Renderer
 from dmr.serializer import BaseSerializer
 from dmr.settings import default_renderer
@@ -66,6 +66,6 @@ class JsonLinesController(StreamingController[_SerializerT_co]):
         Return alternative event that will indicate what error has happened.
         By default does nothing and just reraises the exception.
         """
-        if isinstance(exc, ResponseValidationError):
+        if isinstance(exc, ResponseError):
             return self.format_error(exc, error_type=ErrorType.streaming)
         return await super().handle_event_error(exc)

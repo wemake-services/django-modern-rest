@@ -109,6 +109,7 @@ def test_invalid_json_native(
         'detail': [
             {
                 'msg': 'Invalid JSON: key must be a string at line 1 column 2',
+                'loc': [],
                 'type': 'value_error',
             },
         ],
@@ -154,7 +155,7 @@ def test_unserializable_error(dmr_rf: DMRRequestFactory) -> None:
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Response data rendering failed'}],
     })
 
 

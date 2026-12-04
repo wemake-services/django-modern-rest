@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 from dmr.compiled import empty_serializer_context
 from dmr.components import ComponentParser, ComponentParserBuilder
-from dmr.exceptions import RequestValidationError
+from dmr.exceptions import RequestError
 from dmr.serializer import ContextField, ContextModel
 
 if TYPE_CHECKING:
@@ -247,7 +247,7 @@ class SerializerContext:  # noqa: WPS214
                 strict=self.strict_validation,
             )
         except serializer.validation_error as exc:
-            raise RequestValidationError(
+            raise RequestError(
                 serializer.serialize_validation_error(exc),
             ) from None
         if context_model.to_kwargs is None:  # pyright: ignore[reportUnknownMemberType]

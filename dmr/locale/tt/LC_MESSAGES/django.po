@@ -1,13 +1,11 @@
 # django-modern-rest.
 # Copyright (C) 2026, wemake.services
 # This file is distributed under the same license as the PACKAGE package.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,18 +35,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Ысул {method} тыелган, рөхсәт ителгәннәр ысуллар: {allowed}"
 
-msgid "Not authenticated"
-msgstr "Аутентификация ясылмаган"
-
-msgid "Too many requests"
+msgid "Response data rendering failed"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "Эчке сервер хатасы"
 
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF уңышсыз: {reason}"
+msgid "Not authenticated"
+msgstr "Аутентификация ясылмаган"
+
+msgid "Too many requests"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -81,6 +78,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Дөрес булмаган курсор"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF уңышсыз: {reason}"
+
+msgid "CSRF Failed."
+msgstr "CSRF уңышсыз."
 
 msgid "BlocklistedJWToken"
 msgstr ""

@@ -1,13 +1,11 @@
 # django-modern-rest.
 # Copyright (C) 2026, wemake.services
 # This file is distributed under the same license as the PACKAGE package.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-03-22 13:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -38,18 +36,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Метод {method} не разрешён, разрешённые: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr "Ошибка во время рендеринга данных ответа"
+
+msgid "Internal server error"
+msgstr "Внутренняя ошибка сервера"
+
 msgid "Not authenticated"
 msgstr "Не аутентифицирован"
 
 msgid "Too many requests"
 msgstr "Слишком много запросов"
-
-msgid "Internal server error"
-msgstr "Внутренняя ошибка сервера"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "Проверка CSRF не пройдена: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -82,6 +79,13 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Некорректный курсор"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "Проверка CSRF не пройдена: {reason}"
+
+msgid "CSRF Failed."
+msgstr "Проверка CSRF не пройдена."
 
 msgid "BlocklistedJWToken"
 msgstr "Заблокированный JWT токен"

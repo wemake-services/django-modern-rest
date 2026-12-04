@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from typing_extensions import TypeForm, override
 
 from dmr.envs import MAX_CACHE_SIZE
-from dmr.exceptions import DataParsingError
+from dmr.exceptions import RequestError
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.renderers import Renderer
 
@@ -46,7 +46,7 @@ class MsgpackParser(Parser):
             Simple python object with primitive parts.
 
         Raises:
-            DataParsingError: If error decoding ``obj``.
+            RequestError: If error decoding ``obj``.
             msgspec.ValidationError: When *model* is not ``Any``
                 and validation fails, like with
                 :data:`~dmr.plugins.msgspec.BodyMsgspec`.
@@ -77,7 +77,7 @@ class MsgpackParser(Parser):
             # a penalty for all positive cases.
             if to_deserialize == b'':
                 return decoder.decode(b'\xc0')
-            raise DataParsingError(str(exc)) from exc
+            raise RequestError.from_msg(str(exc)) from None
 
 
 class MsgpackRenderer(Renderer):

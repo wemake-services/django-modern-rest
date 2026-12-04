@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, Self, final
 
 from django.utils.translation import gettext_lazy as _
 
@@ -26,11 +26,6 @@ class EndpointMetadataError(Exception):
     """Raised when user didn't specify some required endpoint metadata."""
 
 
-@final
-class DataParsingError(Exception):
-    """Raised when input data cannot be parsed."""
-
-
 # HTTP errors:
 
 
@@ -38,20 +33,27 @@ class BaseHttpError(Exception):
     """
     Base class for all exceptions that we handle to be HTTP responses.
 
+    .. important::
+
+        Make sure that constructor parameters and :attr:`~BaseException.args`
+        do match. Because we use them to change the type
+        if :data:`dmr.settings.Settings.global_error_context` is configured.
+
     .. versionadded:: 0.18.0
     """
 
     status_code: ClassVar[HTTPStatus]
 
 
-@final
 class DataRenderingError(BaseHttpError):
     """Raised when output data cannot be properly renderer."""
 
+    default_message: ClassVar[StrOrPromise] = _(
+        'Response data rendering failed',
+    )
     status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 
 
-@final
 class InternalServerError(BaseHttpError):
     """
     Indicates that something is broken on our side.
@@ -70,8 +72,8 @@ class BaseValidationError(BaseHttpError):
 
     .. versionchanged:: 0.18.0
         It use to be named ``ValidationError`` before.
-        It is not split into :exc:`RequestValidationError`
-        and :exc:`ResponseValidationError`.
+        It is not split into :exc:`RequestError`
+        and :exc:`ResponseError`.
         Can no longer customize the status code on the instance.
 
     """
@@ -83,12 +85,23 @@ class BaseValidationError(BaseHttpError):
         """Set required status code attribute."""
         # No empty items are allowed:
         assert payload  # noqa: S101
-        super().__init__(payload)
         self.payload = payload
+        super().__init__(self.payload)
+
+    @classmethod
+    def from_msg(cls, msg: StrOrPromise) -> Self:
+        """
+        Create a validation error from a single :class:`str` message.
+
+        .. versionadded:: 0.18.0
+        """
+        # circular import:
+        from dmr.errors import ErrorDetail, ErrorType  # noqa: PLC0415
+
+        return cls([ErrorDetail(msg=str(msg), type=ErrorType.value_error)])
 
 
-@final
-class RequestValidationError(BaseValidationError):
+class RequestError(BaseValidationError):
     """
     Raised when we cannot properly validate response model.
 
@@ -104,8 +117,7 @@ class RequestValidationError(BaseValidationError):
     status_code = HTTPStatus.BAD_REQUEST
 
 
-@final
-class ResponseValidationError(BaseValidationError):
+class ResponseError(BaseValidationError):
     """
     Raised when we cannot properly validate response model.
 
@@ -121,33 +133,12 @@ class ResponseValidationError(BaseValidationError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-@final
-class RequestSerializationError(BaseHttpError):
-    """Raised when we fail to parse some request part."""
-
-    status_code = HTTPStatus.BAD_REQUEST
-
-
-@final
-class ResponseSchemaError(BaseHttpError):
-    """
-    Raised when we fail to validate some response part.
-
-    Can only happen when response validation is enabled.
-    Does not show up in the response schema if validation is disabled.
-    """
-
-    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
-
-
-@final
 class NotAcceptableError(BaseHttpError):
     """Raised when client provides wrong ``Accept`` header."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
 
 
-@final
 class NotAuthenticatedError(BaseHttpError):
     """Raised when we fail to authenticate a user."""
 
@@ -157,7 +148,6 @@ class NotAuthenticatedError(BaseHttpError):
     def __init__(
         self,
         msg: StrOrPromise | None = None,
-        *,
         headers: dict[str, str] | None = None,
         error_type: 'ErrorType | None' = None,
     ) -> None:
@@ -170,12 +160,16 @@ class NotAuthenticatedError(BaseHttpError):
         # Circular import:
         from dmr.errors import ErrorType  # noqa: PLC0415
 
-        super().__init__(msg or self.default_message)
+        self.msg = msg or self.default_message
         self.headers = headers
         self.error_type = error_type or ErrorType.security
+        super().__init__(
+            self.msg,
+            self.headers,
+            self.error_type,
+        )
 
 
-@final
 class TooManyRequestsError(BaseHttpError):
     """Raised when user fails the throttling check."""
 
@@ -185,7 +179,6 @@ class TooManyRequestsError(BaseHttpError):
     def __init__(
         self,
         msg: StrOrPromise | None = None,
-        *,
         headers: dict[str, str] | None = None,
         error_type: 'ErrorType | None' = None,
     ) -> None:
@@ -193,6 +186,11 @@ class TooManyRequestsError(BaseHttpError):
         # Circular import:
         from dmr.errors import ErrorType  # noqa: PLC0415
 
-        super().__init__(msg or self.default_message)
+        self.msg = msg or self.default_message
         self.headers = headers
         self.error_type = error_type or ErrorType.ratelimit
+        super().__init__(
+            self.msg,
+            self.headers,
+            self.error_type,
+        )
