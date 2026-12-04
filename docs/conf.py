@@ -122,6 +122,7 @@ nitpick_ignore = [
     (_PY_CLASS, 'FromJson'),
     (_PY_CLASS, 'dmr.endpoint._ResponseT'),
     (_PY_CLASS, 'dmr.errors._ExceptionT'),
+    (_PY_CLASS, 'dmr.errors._HttpErrorT'),
     (_PY_CLASS, 'dmr.metadata._ExtrasT'),
     (_PY_CLASS, 'dmr.internal.endpoint._ExtrasT'),
     (_PY_CLASS, '_BuiltExtrasT_co'),
