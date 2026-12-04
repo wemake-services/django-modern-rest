@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:52+0300\n"
+"POT-Creation-Date: 2026-12-04 22:32+0300\n"
 "PO-Revision-Date: 2026-06-23 12:00+0300\n"
 "Last-Translator: \n"
 "Language-Team: Turkish <tr@li.org>\n"
@@ -42,11 +42,26 @@ msgstr ""
 msgid "Internal server error"
 msgstr "Sunucu iç hatası"
 
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
+msgstr ""
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "Kimlik doğrulaması yapılmadı"
 
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Too many requests"
 msgstr "Çok fazla istek"
+
+msgid "Raised when throttling rate was hit"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "

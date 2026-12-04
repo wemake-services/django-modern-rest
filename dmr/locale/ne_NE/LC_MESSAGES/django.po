@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:52+0300\n"
+"POT-Creation-Date: 2026-12-04 22:31+0300\n"
 "PO-Revision-Date: 2026-03-22 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Nepali\n"
@@ -42,10 +42,25 @@ msgstr ""
 msgid "Internal server error"
 msgstr "आन्तरिक सर्भर त्रुटि"
 
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
+msgstr ""
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "प्रमाणीकरण भएको छैन"
 
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Too many requests"
+msgstr ""
+
+msgid "Raised when throttling rate was hit"
 msgstr ""
 
 msgid ""

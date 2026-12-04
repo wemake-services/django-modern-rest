@@ -62,18 +62,15 @@ def unauth_response_spec(
     When *metadata* is passed and its auth chain can produce
     a ``WWW-Authenticate`` challenge, we also document that header.
     """
+    error_cls = controller_cls.resolve_error(NotAuthenticatedError)
     has_challenge = (
         metadata is not None
         and _combined_www_authenticate(metadata.auth) is not None
     )
     return ResponseSpec(
         controller_cls.error_model,
-        status_code=(
-            controller_cls.resolve_error(
-                NotAuthenticatedError,
-            ).status_code
-        ),
-        description='Raised when auth was not successful',
+        status_code=error_cls.status_code,
+        description=error_cls.description,
         headers=(
             {_WWW_AUTHENTICATE: _WWW_AUTHENTICATE_SPEC}
             if has_challenge

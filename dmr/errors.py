@@ -138,9 +138,12 @@ def format_error(  # noqa: C901, WPS231
         return {
             'detail': [
                 {
-                    'msg': str(error)
-                    if settings.DEBUG
-                    else force_str(error.default_message),
+                    'msg': (
+                        str(error)
+                        if settings.DEBUG
+                        else force_str(error.default_message)
+                    ),
+                    # TODO: use `internal_error` as a type?
                 },
             ],
         }

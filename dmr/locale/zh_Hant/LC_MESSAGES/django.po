@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:52+0300\n"
+"POT-Creation-Date: 2026-12-04 22:31+0300\n"
 "PO-Revision-Date: 2026-06-24 11:00-0500\n"
 "Last-Translator: Maier Yan <cozysweets101@gmail.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -40,11 +40,26 @@ msgstr ""
 msgid "Internal server error"
 msgstr "伺服器內部錯誤"
 
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
+msgstr ""
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "未通過身分驗證"
 
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Too many requests"
 msgstr "請求過多"
+
+msgid "Raised when throttling rate was hit"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "

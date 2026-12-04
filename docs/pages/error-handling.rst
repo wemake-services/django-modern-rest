@@ -578,6 +578,9 @@ will be accepted by it.
   If controller does not define ``error_context`` attribute (it is ``EMPTY``),
   then we use the settings one. If it defined, settings are not used at all.
 
+This setting can't be configured per-endpoint,
+because it uses per-controller ``error_model`` setting inside.
+
 
 API Reference
 -------------

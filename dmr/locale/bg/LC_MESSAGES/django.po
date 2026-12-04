@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:52+0300\n"
+"POT-Creation-Date: 2026-12-04 22:31+0300\n"
 "PO-Revision-Date: 2026-04-08 12:00+0000\n"
 "Last-Translator: Nikolay Chillev\n"
 "Language-Team: Bulgarian\n"
@@ -41,10 +41,25 @@ msgstr ""
 msgid "Internal server error"
 msgstr "Вътрешна грешка на сървъра"
 
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
+msgstr ""
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "Не сте автентикирани"
 
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Too many requests"
+msgstr ""
+
+msgid "Raised when throttling rate was hit"
 msgstr ""
 
 msgid ""

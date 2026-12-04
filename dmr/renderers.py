@@ -80,16 +80,13 @@ class Renderer(ResponseSpecProvider):
         existing_responses: Mapping[HTTPStatus, ResponseSpec],
     ) -> list[ResponseSpec]:
         """Provides responses that can happen when data can't be rendered."""
+        error_cls = controller_cls.resolve_error(NotAcceptableError)
         return self._add_new_response(
             # When we face wrong `Accept` header, we raise 406 error:
             ResponseSpec(
                 return_type=controller_cls.error_model,
-                status_code=(
-                    controller_cls.resolve_error(NotAcceptableError).status_code
-                ),
-                description=(
-                    'Raised when provided `Accept` header cannot be satisfied'
-                ),
+                status_code=error_cls.status_code,
+                description=error_cls.description,
             ),
             existing_responses,
         )

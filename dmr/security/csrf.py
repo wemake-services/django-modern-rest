@@ -201,6 +201,7 @@ class CSRFAuthMixin(ResponseSpecProvider, SecurityProvider):  # noqa: WPS214
         return [
             *auth_response,
             *self._add_new_response(
+                # TODO: custom CSRF exception?
                 csrf_response_spec(return_type=controller_cls.error_model),
                 existing_responses,
             ),

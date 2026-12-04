@@ -223,16 +223,13 @@ class _BaseThrottle(ResponseSpecProvider, Generic[_BackendT]):
         existing_responses: Mapping[HTTPStatus, ResponseSpec],
     ) -> list[ResponseSpec]:
         """Provides responses that can happen when throttle triggers."""
+        error_cls = controller_cls.resolve_error(TooManyRequestsError)
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=(
-                    controller_cls.resolve_error(
-                        TooManyRequestsError,
-                    ).status_code
-                ),
+                status_code=error_cls.status_code,
                 headers=self._headers_spec(),
-                description='Raised when throttling rate was hit',
+                description=error_cls.description,
             ),
             existing_responses,
         )
