@@ -1,10 +1,12 @@
+import datetime as dt
 import json
 from http import HTTPStatus
-from typing import Any, ClassVar, Final, Self, final
+from typing import Any, ClassVar, Final, final
 
 import pydantic
 import pytest
 from django.conf import LazySettings
+from django.contrib.auth.models import User
 from django.http import HttpResponse
 from freezegun.api import FrozenDateTimeFactory
 from typing_extensions import override
@@ -28,7 +30,7 @@ from dmr.exceptions import (  # noqa: WPS235
     TooManyRequestsError,
 )
 from dmr.plugins.pydantic import PydanticSerializer
-from dmr.security.http import HttpBasicAsyncAuth, HttpBasicSyncAuth
+from dmr.security.jwt import HeaderJWTAsyncAuth, HeaderJWTSyncAuth, JWToken
 from dmr.serializer import BaseSerializer
 from dmr.settings import Settings
 from dmr.test import DMRAsyncRequestFactory, DMRRequestFactory
@@ -103,45 +105,6 @@ class _CustomValueError(Exception):
 
 
 @final
-class _AllowAllSyncAuth(HttpBasicSyncAuth):
-    @override
-    def authenticate(
-        self,
-        endpoint: Endpoint,
-        controller: Controller[BaseSerializer],
-        username: str,
-        password: str,
-    ) -> Self | None:
-        return self
-
-
-@final
-class _DenyAllSyncAuth(HttpBasicSyncAuth):
-    @override
-    def authenticate(  # noqa: WPS324
-        self,
-        endpoint: Endpoint,
-        controller: Controller[BaseSerializer],
-        username: str,
-        password: str,
-    ) -> Self | None:
-        return None  # noqa: WPS324
-
-
-@final
-class _DenyAllAsyncAuth(HttpBasicAsyncAuth):
-    @override
-    async def authenticate(  # noqa: WPS324
-        self,
-        endpoint: Endpoint,
-        controller: Controller[BaseSerializer],
-        username: str,
-        password: str,
-    ) -> Self | None:
-        return None  # noqa: WPS324
-
-
-@final
 class _BodyModel(pydantic.BaseModel):
     age: int
 
@@ -155,7 +118,6 @@ _FULL_ERROR_CONTEXT: Final[ErrorContext] = {  # noqa: WPS407
     InternalServerError: _CustomInternalError,
     DataRenderingError: _CustomRenderingError,
 }
-_BASIC_CREDENTIALS: Final = 'Basic dTpw'
 
 
 def _full_controller(
@@ -165,7 +127,7 @@ def _full_controller(
 
     class _Controller(Controller[PydanticSerializer]):
         error_context: ClassVar[Any] = context
-        auth = (_DenyAllSyncAuth(),)
+        auth = (HeaderJWTSyncAuth(),)
         throttling = (
             SyncThrottle(
                 1,
@@ -435,7 +397,7 @@ def test_all_levels_receive_customized_error(
         error_context = {
             NotAuthenticatedError: _CustomAuthError,
         }
-        auth = (_DenyAllSyncAuth(),)
+        auth = (HeaderJWTSyncAuth(),)
 
         def endpoint_handler(
             self,
@@ -495,7 +457,7 @@ async def test_async_levels_receive_customized_error(
         error_context = {
             NotAuthenticatedError: _CustomAuthError,
         }
-        auth = (_DenyAllAsyncAuth(),)
+        auth = (HeaderJWTAsyncAuth(),)
 
         async def endpoint_handler(
             self,
@@ -538,7 +500,7 @@ def test_runtime_auth_error_is_customized(dmr_rf: DMRRequestFactory) -> None:
         error_context = {
             NotAuthenticatedError: _CustomAuthError,
         }
-        auth = (_DenyAllSyncAuth(),)
+        auth = (HeaderJWTSyncAuth(),)
 
         def get(self) -> str:
             return 'ok'
@@ -557,6 +519,8 @@ def test_runtime_auth_error_is_customized(dmr_rf: DMRRequestFactory) -> None:
 def test_runtime_throttling_error_is_customized(
     dmr_rf: DMRRequestFactory,
     freezer: FrozenDateTimeFactory,
+    admin_user: User,
+    settings: LazySettings,
 ) -> None:
     """Ensures that `TooManyRequestsError` is replaced in runtime."""
 
@@ -564,7 +528,7 @@ def test_runtime_throttling_error_is_customized(
         error_context = {
             TooManyRequestsError: _CustomThrottlingError,
         }
-        auth = (_AllowAllSyncAuth(),)
+        auth = (HeaderJWTSyncAuth(),)
         throttling = (
             SyncThrottle(
                 1,
@@ -576,9 +540,14 @@ def test_runtime_throttling_error_is_customized(
         def get(self) -> str:
             return 'ok'
 
+    token = JWToken(
+        exp=dt.datetime.now(dt.UTC) + dt.timedelta(days=1),
+        sub=str(admin_user.pk),
+        extras={'type': 'access'},
+    ).encode(secret=settings.SECRET_KEY, algorithm='HS256')
     request = dmr_rf.get(
         '/whatever/',
-        headers={'Authorization': _BASIC_CREDENTIALS},
+        headers={'Authorization': f'Bearer {token}'},
     )
     first_response = _Controller.as_view()(request)
     assert isinstance(first_response, HttpResponse)
@@ -678,7 +647,7 @@ def test_runtime_settings_error_context(
     }
 
     class _Controller(Controller[PydanticSerializer]):
-        auth = (_DenyAllSyncAuth(),)
+        auth = (HeaderJWTSyncAuth(),)
 
         def get(self) -> str:
             return 'ok'

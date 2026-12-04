@@ -9,7 +9,7 @@ from dmr.security.jwt import HeaderJWTSyncAuth
 
 
 class CustomAuthError(NotAuthenticatedError):
-    status_code = HTTPStatus.IM_A_TEAPOT
+    status_code = HTTPStatus.PROXY_AUTHENTICATION_REQUIRED
 
 
 class ApiController(Controller[PydanticFastSerializer]):

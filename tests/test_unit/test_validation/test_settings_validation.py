@@ -4,7 +4,7 @@ import pytest
 from django.conf import LazySettings
 
 from dmr import Controller
-from dmr.exceptions import EndpointMetadataError
+from dmr.exceptions import EndpointMetadataError, RequestError
 from dmr.plugins.pydantic import PydanticFastSerializer, PydanticSerializer
 from dmr.serializer import BaseSerializer
 from dmr.types import EMPTY
@@ -58,6 +58,8 @@ def _reset_settings_validation(
         {'openapi_config': []},
         {'global_error_handler': None},
         {'global_error_context': []},
+        {'global_error_context': {ValueError: RequestError}},
+        {'global_error_context': {RequestError: ValueError}},
         {'exclude_semantic_responses': 1},
         {'exclude_validate_responses': 1},
     ],

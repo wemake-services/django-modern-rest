@@ -516,8 +516,8 @@ We allow changing error types per-controller and per-settings.
 What does it mean? It means that you can customize
 how our internal exceptions work.
 
-For example: user wants to use ``418 / IM_A_TEAPOT`` status for failed auth.
-Yes, it is possible to do with customizing specific
+For example: user wants to use ``407 / PROXY_AUTHENTICATION_REQUIRED``
+status for failed auth. Yes, it is possible to do with customizing specific
 auth types, but it is a hard way.
 It would be much easier to just map the exceptions instead.
 
@@ -546,7 +546,7 @@ It would be much easier to just map the exceptions instead.
        >>> from dmr.settings import Settings
 
        >>> class CustomAuthError(NotAuthenticatedError):
-       ...     status_code = HTTPStatus.IM_A_TEAPOT
+       ...     status_code = HTTPStatus.PROXY_AUTHENTICATION_REQUIRED
 
        >>> DMR_SETTINGS = {
        ...     Settings.global_error_context: {
