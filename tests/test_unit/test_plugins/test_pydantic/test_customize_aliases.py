@@ -4,6 +4,8 @@ from typing import Any, ClassVar, final
 
 import pydantic
 import pytest
+from dirty_equals import IsStr
+from django.conf import LazySettings
 from django.http import HttpResponse
 from faker import Faker
 from inline_snapshot import snapshot
@@ -178,5 +180,28 @@ def test_not_serializable_response(dmr_rf: DMRRequestFactory) -> None:
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.headers == {'Content-Type': 'application/json'}
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Response data rendering failed'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
+    })
+
+
+def test_not_serializable_response_debug(
+    dmr_rf: DMRRequestFactory,
+    settings: LazySettings,
+) -> None:
+    """Ensures in custom type aliases do not work."""
+    settings.DEBUG = True
+    request = dmr_rf.post('/whatever/', data={})
+
+    response = _UnserializableController.as_view()(request)
+
+    assert isinstance(response, HttpResponse)
+    assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert response.headers == {'Content-Type': 'application/json'}
+    assert json.loads(response.content) == snapshot({
+        'detail': [
+            {
+                'msg': IsStr(regex='Value .* is not supported'),
+                'type': 'internal_error',
+            },
+        ],
     })

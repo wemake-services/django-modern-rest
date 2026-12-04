@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from typing_extensions import override
 
-from dmr.exceptions import DataRenderingError
+from dmr.exceptions import InternalServerError
 from dmr.negotiation import ContentType
 from dmr.renderers import Renderer
 from dmr.streaming.renderer import StreamingRenderer
@@ -71,7 +71,7 @@ class SSERenderer(StreamingRenderer):
         try:
             return self._render_event(to_serialize)
         except AttributeError:
-            raise DataRenderingError(
+            raise InternalServerError(
                 'SSERenderer can only render SSE protocol instances, '
                 f'got {type(to_serialize)}',
             ) from None

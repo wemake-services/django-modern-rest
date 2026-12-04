@@ -9,7 +9,7 @@ from django.http import HttpRequest, HttpResponse
 from typing_extensions import override
 
 from dmr import Body, Controller, ResponseSpec, validate
-from dmr.exceptions import DataRenderingError, RequestError
+from dmr.exceptions import InternalServerError, RequestError
 from dmr.negotiation import ContentType, conditional_type
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.plugins.pydantic import PydanticSerializer
@@ -91,7 +91,7 @@ class XmlRenderer(Renderer):
         def factory(xml_key: str, xml_value: Any) -> tuple[str, Any]:
             try:  # noqa: SIM105
                 xml_value = serializer_hook(xml_value)
-            except DataRenderingError:
+            except InternalServerError:
                 pass  # noqa: WPS420
             return xml_key, xml_value
 

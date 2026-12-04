@@ -45,6 +45,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   use `ResponseError` instead (with `.from_msg` method helper), #1130
 - Removed `DataParsingError` exception,
   use `RequestError` instead (with `.from_msg` method helper), #1130
+- Removed `DataRenderingError` exception,
+  use `InternalServerError` instead, #1890
 
 ### Features
 
@@ -57,6 +59,7 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   and translate them in the OpenAPI spec, #1887
 - Added `BaseSerializer.examples_hook` to provide custom example providers
   for OpenAPI example generation, #1638
+- Added `{"type": "internal_error"}` to all `500` responses by default, #1890
 
 ### Bugfixes
 

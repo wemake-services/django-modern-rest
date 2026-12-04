@@ -21,8 +21,8 @@ from typing_extensions import TypedDict, TypeForm, override
 from dmr.envs import MAX_CACHE_SIZE
 from dmr.errors import ErrorDetail, ErrorType
 from dmr.exceptions import (
-    DataRenderingError,
     EndpointMetadataError,
+    InternalServerError,
     RequestError,
 )
 from dmr.internal.json import NativeJson, json_loads
@@ -157,7 +157,7 @@ class PydanticSerializer(BaseSerializer):
                 cls.serialize_hook,
             )
         except pydantic_core.PydanticSerializationError as exc:
-            raise DataRenderingError(str(exc)) from None
+            raise InternalServerError(str(exc)) from None
 
     @override
     @classmethod
@@ -384,7 +384,7 @@ class PydanticFastSerializer(PydanticSerializer):
                 **cls.to_json_kwargs,  # type: ignore[misc]
             )
         except pydantic_core.PydanticSerializationError as exc:
-            raise DataRenderingError(str(exc)) from exc
+            raise InternalServerError(str(exc)) from exc
 
     @classmethod
     @override

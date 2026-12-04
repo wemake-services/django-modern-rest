@@ -62,7 +62,7 @@ def test_per_controller(dmr_rf: DMRRequestFactory) -> None:
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == {
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     }
 
 
@@ -82,7 +82,7 @@ def test_per_endpoint(
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == {
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     }
 
 

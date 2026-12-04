@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from typing_extensions import override
 
-from dmr.exceptions import DataRenderingError
+from dmr.exceptions import InternalServerError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.streaming import StreamingResponse
 from dmr.streaming.sse import SSEController, SSEvent
@@ -83,5 +83,5 @@ async def test_sse_event_serialization(
     assert isinstance(response, StreamingResponse)
     assert response.streaming
     assert response.status_code == HTTPStatus.OK
-    with pytest.raises(DataRenderingError, match='_CustomData'):
+    with pytest.raises(InternalServerError, match='_CustomData'):
         await get_streaming_content(response)

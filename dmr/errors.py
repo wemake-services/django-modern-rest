@@ -19,7 +19,6 @@ from typing_extensions import TypedDict
 from dmr.exceptions import (
     BaseHttpError,
     BaseValidationError,
-    DataRenderingError,
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
@@ -104,6 +103,9 @@ def format_error(  # noqa: C901, WPS231
             or ``["parsed_headers", "header_name"]``.
         error_type: Optional type of the error for extra metadata.
 
+    Parameters *loc* and *error_type* are only applied
+    to *error* when it is a :class:`str`.
+
     Returns:
         Simple python object - exception converted to a common format.
 
@@ -124,6 +126,9 @@ def format_error(  # noqa: C901, WPS231
     ):
         error_type = getattr(error, 'error_type', ErrorType.value_error)
         error = str(error.args[0])
+    elif isinstance(error, InternalServerError):
+        error_type = getattr(error, 'error_type', ErrorType.internal_error)
+        error = str(error if settings.DEBUG else error.default_message)
 
     if isinstance(error, str):
         msg: ErrorDetail = {'msg': error}
@@ -132,20 +137,6 @@ def format_error(  # noqa: C901, WPS231
         if error_type is not None:
             msg.update({'type': str(error_type)})
         return {'detail': [msg]}
-
-    if isinstance(error, (InternalServerError, DataRenderingError)):
-        return {
-            'detail': [
-                {
-                    'msg': (
-                        str(error)
-                        if settings.DEBUG
-                        else str(error.default_message)
-                    ),
-                    # TODO: use `internal_error` as a type?
-                },
-            ],
-        }
 
     raise NotImplementedError(
         f'Cannot format error {error!r} of type {type(error)} safely',
@@ -236,7 +227,6 @@ _default_handled_excs: Final = (
     NotAcceptableError,
     BaseValidationError,
     InternalServerError,
-    DataRenderingError,
     TooManyRequestsError,
 )
 

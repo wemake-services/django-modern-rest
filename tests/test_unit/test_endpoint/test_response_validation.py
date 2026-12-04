@@ -450,7 +450,7 @@ def test_return_unsupported_response_tricky(
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     })
 
 
