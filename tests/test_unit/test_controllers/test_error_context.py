@@ -58,6 +58,7 @@ class _CustomAuthError(NotAuthenticatedError):
 @final
 class _CustomThrottlingError(TooManyRequestsError):
     status_code = HTTPStatus.FORBIDDEN
+    description = 'custom error'
 
 
 @final
@@ -87,16 +88,7 @@ class _CustomRenderingError(DataRenderingError):
 
 @final
 class _SettingsAuthError(NotAuthenticatedError):
-    """Error type to be used on the settings level."""
-
     status_code = HTTPStatus.SERVICE_UNAVAILABLE
-
-
-@final
-class _SettingsThrottlingError(TooManyRequestsError):
-    """Error type to be used on the settings level."""
-
-    status_code = HTTPStatus.PAYMENT_REQUIRED
 
 
 @final
@@ -158,6 +150,10 @@ def test_default_schema_items() -> None:
         HTTPStatus.UNPROCESSABLE_ENTITY,
         HTTPStatus.TOO_MANY_REQUESTS,
     }
+    assert (
+        responses[TooManyRequestsError.status_code].description
+        == TooManyRequestsError.description
+    )
     for status_code, spec in responses.items():
         if status_code != HTTPStatus.CREATED:
             assert spec.return_type is controller.error_model
@@ -175,6 +171,13 @@ def test_schema_items_from_controller_context() -> None:
         _CustomRequestError.status_code,
         _CustomResponseError.status_code,
     }
+    assert (
+        responses[_CustomThrottlingError.status_code].description
+        != TooManyRequestsError.description
+    )
+    for status_code, spec in responses.items():
+        if status_code != HTTPStatus.CREATED:
+            assert spec.return_type is controller.error_model
 
 
 def test_schema_items_from_settings_context(
@@ -201,7 +204,7 @@ def test_controller_context_overrides_settings(
     settings.DMR_SETTINGS = {
         Settings.global_error_context: {
             NotAuthenticatedError: _SettingsAuthError,
-            TooManyRequestsError: _SettingsThrottlingError,
+            TooManyRequestsError: _CustomThrottlingError,
         },
     }
     controller = _full_controller({
@@ -212,7 +215,7 @@ def test_controller_context_overrides_settings(
     assert _CustomAuthError.status_code in responses
     assert _SettingsAuthError.status_code not in responses
     # Settings are not merged, they are ignored completely:
-    assert _SettingsThrottlingError.status_code not in responses
+    assert _CustomThrottlingError.status_code not in responses
     assert HTTPStatus.TOO_MANY_REQUESTS in responses
 
 

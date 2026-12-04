@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:52+0300\n"
+"POT-Creation-Date: 2026-12-04 22:32+0300\n"
 "PO-Revision-Date: 2026-03-22 13:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -42,11 +42,26 @@ msgstr "Ошибка во время рендеринга данных отве�
 msgid "Internal server error"
 msgstr "Внутренняя ошибка сервера"
 
+msgid "Raised when request components cannot be parsed"
+msgstr "Возвращается, когда тело запроса не может быть разпаршено"
+
+msgid "Raised when returned response does not match the response schema"
+msgstr "Возвращается, когда ответ не соответствует схеме"
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr "Возвращается, когда заголовок `Accept` не может быть удовлетворен"
+
 msgid "Not authenticated"
 msgstr "Не аутентифицирован"
 
+msgid "Raised when auth was not successful"
+msgstr "Возвращается, когда аутентификация неуспешна"
+
 msgid "Too many requests"
 msgstr "Слишком много запросов"
+
+msgid "Raised when throttling rate was hit"
+msgstr "Возвращается, когда достигнут лимит запросов"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "

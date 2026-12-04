@@ -4,10 +4,11 @@ from http import HTTPStatus
 from typing import Any, ClassVar, final
 
 import pytest
-from dirty_equals import IsStr
+from dirty_equals import IsInstance, IsOneOf, IsStr
 from django.conf import LazySettings
 from django.contrib.auth.models import AnonymousUser, User
 from django.http import HttpRequest, HttpResponse
+from django.utils.functional import Promise
 from inline_snapshot import snapshot
 from typing_extensions import TypedDict, TypeForm
 
@@ -16,6 +17,8 @@ from dmr.errors import ErrorType, format_error
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.security.django_session import DjangoSessionSyncAuth
 from dmr.test import DMRRequestFactory
+
+IsStrOrPromise = IsOneOf(IsStr(), IsInstance(Promise))
 
 
 @final
@@ -99,23 +102,23 @@ def test_error_message_controller_customization(
         HTTPStatus.BAD_REQUEST: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.BAD_REQUEST,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         # From controller:
         HTTPStatus.UNAUTHORIZED: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.UNAUTHORIZED,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         HTTPStatus.FORBIDDEN: ResponseSpec(
             return_type=_CustomErrorModel,

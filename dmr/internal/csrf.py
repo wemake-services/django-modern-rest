@@ -24,7 +24,7 @@ def ensure_csrf(controller: 'Controller[BaseSerializer]') -> None:
     reason = _check_csrf_failure(controller.request)
 
     if reason is not None:
-        raise APIError(
+        raise APIError(  # TODO: custom CSRF exception?
             controller.format_error(reason),
             status_code=HTTPStatus.FORBIDDEN,
         )

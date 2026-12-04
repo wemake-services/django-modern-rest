@@ -179,9 +179,7 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
     """
 
     status_code: HTTPStatus | EMPTY = EMPTY
-    description: StrOrPromise | None = (
-        'Raised when returned response does not match the response schema'
-    )
+    description: StrOrPromise | EMPTY | None = EMPTY
 
     @override
     def provide_response_specs(
@@ -191,17 +189,23 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
         existing_responses: Mapping[HTTPStatus, ResponseSpec],
     ) -> list[ResponseSpec]:
         """Provides responses that can happen when returning invalid data."""
+        error_cls = controller_cls.resolve_error(ResponseError)
         status_code = (
-            controller_cls.resolve_error(ResponseError).status_code
+            error_cls.status_code
             if self.status_code is EMPTY
             else self.status_code
+        )
+        description = (
+            error_cls.description
+            if self.description is EMPTY
+            else self.description
         )
         return (
             self._add_new_response(
                 ResponseSpec(
                     return_type=controller_cls.error_model,
                     status_code=status_code,
-                    description=self.description,
+                    description=description,
                 ),
                 existing_responses,
             )

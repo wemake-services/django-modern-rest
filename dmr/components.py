@@ -326,14 +326,12 @@ class ComponentParser(ResponseSpecProvider):
         For example, when parsing something, we always have an option
         to fail a parsing, if some request does not fit our model.
         """
+        error_cls = controller_cls.resolve_error(RequestError)
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=(
-                    controller_cls.resolve_error(RequestError).status_code
-                ),
-                # TODO: attach descriptions to exception types and i18n them
-                description='Raised when request components cannot be parsed',
+                status_code=error_cls.status_code,
+                description=error_cls.description,
             ),
             existing_responses,
         )
@@ -808,6 +806,7 @@ class PathComponent(ComponentParser):
             ),
             *self._add_new_response(
                 ResponseSpec(
+                    # TODO(1888): should we make custom 404 exception? Http404
                     controller_cls.error_model,
                     status_code=HTTPStatus.NOT_FOUND,
                     description='Raised when path parameters do not match',

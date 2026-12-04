@@ -53,6 +53,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Added `ty@1.0` official support, #1882
 - Added a way to customize all default status codes and exception messages
   with overriding default exception context, #1130
+- Added a way to customize default response descriptions
+  and translate them in the OpenAPI spec, #1887
 - Added `BaseSerializer.examples_hook` to provide custom example providers
   for OpenAPI example generation, #1638
 
