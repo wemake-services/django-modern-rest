@@ -1,17 +1,9 @@
-from collections.abc import Mapping
 from http import HTTPStatus
-from typing import Annotated, Any
 
-from django.http import HttpResponse
-from typing_extensions import override
-
-from dmr import Body, Controller, HeaderSpec, NewCookie
-from dmr.errors import ErrorModel
-from dmr.metadata import ResponseSpecMetadata
-from dmr.plugins.pydantic import PydanticFastSerializer
-from dmr.renderers import Renderer
-from dmr.security.jwt import HeaderJWTSyncAuth
+from dmr import Controller
 from dmr.exceptions import NotAuthenticatedError
+from dmr.plugins.pydantic import PydanticFastSerializer
+from dmr.security.jwt import HeaderJWTSyncAuth
 
 
 class CustomAuthError(NotAuthenticatedError):
