@@ -55,10 +55,13 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   with overriding default exception context, #1130
 - Added a way to customize default response descriptions
   and translate them in the OpenAPI spec, #1887
+- Added `BaseSerializer.examples_hook` to provide custom example providers
+  for OpenAPI example generation, #1638
 
 ### Bugfixes
 
 - Fixed preserving existing examples in schemas with `polyfactory`, #1816
+- Fixed seeded OpenAPI examples of pydantic date types and constrained dates changing with the current time, #1638
 
 
 ## 0.17.0 (2026-11-01)
