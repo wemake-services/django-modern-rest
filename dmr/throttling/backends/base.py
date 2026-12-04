@@ -1,6 +1,6 @@
 import abc
 from contextlib import AbstractAsyncContextManager, AbstractContextManager
-from typing import TYPE_CHECKING, Any, ClassVar, NotRequired
+from typing import TYPE_CHECKING, Any, ClassVar, NotRequired, final
 
 from typing_extensions import TypedDict
 
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from dmr.throttling.algorithms import BaseThrottleAlgorithm
 
 
+@final
 class CachedRateLimit(TypedDict, closed=True):
     """Representation of a cached object's metadata."""
 
