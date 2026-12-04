@@ -121,8 +121,6 @@ class PydanticSerializer(BaseSerializer):
             to model serialization callbacks.
         to_model_kwargs: Dictionary of kwargs that will be passed
             to model deserialization callbacks.
-        examples_hook: Provides example providers for pydantic date types,
-            so their seeded examples stay in fixed bounds.
 
     """
 
