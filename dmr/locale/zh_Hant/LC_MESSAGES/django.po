@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-06-24 11:00-0500\n"
 "Last-Translator: Maier Yan <cozysweets101@gmail.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,18 +34,17 @@ msgstr "嘗試使用不支援 SupportsFileParsing 協定的 {parser_name} 解析
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "不允許使用 {method} 方法，允許的方法：{allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "伺服器內部錯誤"
+
 msgid "Not authenticated"
 msgstr "未通過身分驗證"
 
 msgid "Too many requests"
 msgstr "請求過多"
-
-msgid "Internal server error"
-msgstr "伺服器內部錯誤"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF 驗證失敗：{reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -76,6 +75,15 @@ msgstr "無法使用內容類型 {content_type} 解析請求主體，預期類�
 
 msgid "Invalid cursor"
 msgstr "無效的光標"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF 驗證失敗：{reason}"
+
+#, fuzzy
+#| msgid "CSRF Failed: {reason}"
+msgid "CSRF Failed."
+msgstr "CSRF 驗證失敗：{reason}"
 
 msgid "BlocklistedJWToken"
 msgstr "已加入黑名單的 JWT 令牌"

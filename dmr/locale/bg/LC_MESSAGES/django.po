@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-04-08 12:00+0000\n"
 "Last-Translator: Nikolay Chillev\n"
 "Language-Team: Bulgarian\n"
@@ -37,18 +37,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Методът {method} не е позволен, позволени: {allowed}"
 
-msgid "Not authenticated"
-msgstr "Не сте автентикирани"
-
-msgid "Too many requests"
+msgid "Response data rendering failed"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "Вътрешна грешка на сървъра"
 
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF проверката е неуспешна: {reason}"
+msgid "Not authenticated"
+msgstr "Не сте автентикирани"
+
+msgid "Too many requests"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -81,6 +80,15 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Невалиден курсор"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF проверката е неуспешна: {reason}"
+
+#, fuzzy
+#| msgid "CSRF Failed: {reason}"
+msgid "CSRF Failed."
+msgstr "CSRF проверката е неуспешна: {reason}"
 
 msgid "BlocklistedJWToken"
 msgstr ""

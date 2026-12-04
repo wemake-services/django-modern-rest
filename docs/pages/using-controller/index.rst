@@ -27,7 +27,7 @@ There will be several things that ``django-modern-rest`` will do for you here:
    All other endpoints have ``200`` (*OK*) as the default
 4. All this metadata will be used to validate responses from this endpoint.
    Returning ``[]`` from ``post`` would trigger
-   :exc:`~dmr.exceptions.ResponseSchemaError`,
+   :exc:`~dmr.exceptions.ResponseValidationError`,
    unless :ref:`response_validation` is explicitly turned off
 5. The same metadata will be used to render the OpenAPI spec
 

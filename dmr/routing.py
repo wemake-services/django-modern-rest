@@ -365,7 +365,7 @@ def build_404_handler(
 
 
 # We mimic django's name here:
-def build_500_handler(
+def build_500_handler(  # noqa: WPS211
     prefix: str,
     /,
     *prefixes: str,
@@ -373,6 +373,7 @@ def build_500_handler(
     format_error: FormatError = format_error,
     renderers: Sequence['Renderer'] | None = None,
     languages: Sequence[str] | None = None,
+    internal_error_type: type[InternalServerError] = InternalServerError,
 ) -> Callable[[HttpRequest], HttpResponse]:
     """
     Create a 500 handler that returns a response with content negotiation.
@@ -397,12 +398,17 @@ def build_500_handler(
             are allowed and they must match the path exactly,
             so ``en`` does not match ``/en-gb/api/``.
             If omitted, all languages of Django are allowed.
+        internal_error_type: :exc:`dmr.exceptions.InternalServerError` subtype
+            to be used to customize the internal error response.
 
     See also:
         https://docs.djangoproject.com/en/stable/ref/views/#the-500-server-error-view
 
     .. versionchanged:: 0.17.0
-        Added ``languages`` argument.
+        Added *languages* parameter.
+
+    .. versionchanged:: 0.18.0
+        Added *internal_error_type* parameter.
 
     """
     all_prefixes = normalize_prefixes(prefix, *prefixes)
@@ -419,10 +425,10 @@ def build_500_handler(
         return render_error(
             request,
             raw_data=format_error(
-                force_str(InternalServerError.default_message),
+                force_str(internal_error_type.default_message),
                 error_type=ErrorType.internal_error,
             ),
-            status_code=InternalServerError.status_code,
+            status_code=internal_error_type.status_code,
         )
 
     return factory

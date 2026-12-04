@@ -330,7 +330,11 @@ class ComponentParser(ResponseSpecProvider):
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=RequestSerializationError.status_code,
+                status_code=(
+                    controller_cls.resolve_error(
+                        RequestSerializationError,
+                    ).status_code
+                ),
                 description='Raised when request components cannot be parsed',
             ),
             existing_responses,

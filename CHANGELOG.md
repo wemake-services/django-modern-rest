@@ -39,6 +39,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Replaced `dmr.exception.ValidationError` with
   `RequestValidationError` and `ResponseValidationError`,
   which gives a better metadata over where the error happened, #1130
+- Removed `ResponseSchemaError` exception,
+  use `ResponseValidationError` instead (with `.from_msg` method helper), #1130
 
 ### Features
 

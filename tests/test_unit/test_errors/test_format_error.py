@@ -11,7 +11,6 @@ from dmr.exceptions import (
     NotAuthenticatedError,
     RequestSerializationError,
     RequestValidationError,
-    ResponseSchemaError,
     ResponseValidationError,
 )
 
@@ -107,12 +106,6 @@ from dmr.exceptions import (
             },
         ),
         (
-            ((ResponseSchemaError('schema mismatch'),), {}),
-            {
-                'detail': [{'msg': 'schema mismatch', 'type': 'value_error'}],
-            },
-        ),
-        (
             ((NotAcceptableError('unsupported media type'),), {}),
             {
                 'detail': [
@@ -152,7 +145,7 @@ def test_format_error_from_ise_debug(
 
     formatted = format_error(exc)
 
-    assert formatted == {'detail': [{'msg': 'database is down'}]}
+    assert formatted == {'detail': [{'msg': exc.args[0]}]}
 
 
 def test_format_error_from_ise_no_debug(

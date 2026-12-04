@@ -36,7 +36,8 @@ def redis_client(
                 yield client
     except DockerException:  # pragma: no cover
         # `redis` can be missing in some `test-extras` envs:
-        assert os.environ.get('CI'), 'Redis can be missing only in CI'
+        ci = os.environ.get('CI')
+        assert ci, 'Redis can be missing only in CI'
         pytest.skip(reason='Redis server was not found')
 
 

@@ -4,11 +4,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from django.http import FileResponse, HttpResponse, HttpResponseBase
 
-from dmr.exceptions import (
-    InternalServerError,
-    ResponseSchemaError,
-    ResponseValidationError,
-)
+from dmr.exceptions import InternalServerError, ResponseValidationError
 from dmr.files import FileBody
 from dmr.internal.enums import stringify
 from dmr.internal.media_compat import media_by_precedence
@@ -162,7 +158,7 @@ class ResponseValidator:  # noqa: WPS214
             return schema
 
         allowed = list(map(int, self.metadata.responses.keys()))
-        raise ResponseSchemaError(
+        raise ResponseValidationError.from_msg(
             f'Returned status code {status_code} is not specified '
             f'in the list of allowed status codes: {allowed!r}',
         )
@@ -237,7 +233,7 @@ class ResponseValidator:  # noqa: WPS214
                 it is re-parsed from the response (xml or json, etc) body.
 
         Raises:
-            ResponseSchemaError: When validation fails.
+            ResponseValidationError: When validation fails.
 
         """
         if (
@@ -245,7 +241,7 @@ class ResponseValidator:  # noqa: WPS214
             and content_type not in schema.limit_to_content_types
         ):
             hint = list(map(str, schema.limit_to_content_types))
-            raise ResponseSchemaError(
+            raise ResponseValidationError.from_msg(
                 f'Response {schema.status_code} is not allowed '
                 f'for {content_type!r}, '
                 f'only for {hint!r}',
@@ -256,7 +252,7 @@ class ResponseValidator:  # noqa: WPS214
             model = content_types.get(content_type, EMPTY)
             if model is EMPTY:
                 hint = [stringify(ct) for ct in content_types]
-                raise ResponseSchemaError(
+                raise ResponseValidationError.from_msg(
                     f'Content-Type {content_type!r} is not '
                     f'listed in supported content types {hint!r}',
                 )
@@ -291,7 +287,7 @@ class ResponseValidator:  # noqa: WPS214
                 )
             } - response_headers
             if missing_required_headers:
-                raise ResponseSchemaError(
+                raise ResponseValidationError.from_msg(
                     'Response has missing required '
                     f'{missing_required_headers!r} headers',
                 )
@@ -302,7 +298,7 @@ class ResponseValidator:  # noqa: WPS214
             - {'content-type'}  # it is added automatically
         )
         if extra_response_headers:
-            raise ResponseSchemaError(
+            raise ResponseValidationError.from_msg(
                 'Response has extra real undescribed '
                 f'{extra_response_headers!r} headers',
             )
@@ -323,7 +319,7 @@ class ResponseValidator:  # noqa: WPS214
             if response_cookie.required and not response_cookie.skip_validation
         } - response.cookies.keys()
         if missing_required_cookies:
-            raise ResponseSchemaError(
+            raise ResponseValidationError.from_msg(
                 'Response has missing required '
                 f'{missing_required_cookies!r} cookie',
             )
@@ -333,7 +329,7 @@ class ResponseValidator:  # noqa: WPS214
             response.cookies.keys() - metadata_cookies.keys()
         )
         if extra_response_cookies:
-            raise ResponseSchemaError(
+            raise ResponseValidationError.from_msg(
                 'Response has extra real undescribed '
                 f'{extra_response_cookies!r} cookies',
             )
@@ -341,7 +337,7 @@ class ResponseValidator:  # noqa: WPS214
         # Find not fully described cookies:
         for cookie_key, cookie_body in response.cookies.items():
             if not metadata_cookies[cookie_key].is_equal(cookie_body):
-                raise ResponseSchemaError(
+                raise ResponseValidationError.from_msg(
                     f'Response cookie {cookie_key}={cookie_body!r} is not '
                     f'equal to {metadata_cookies[cookie_key]!r}',
                 )
@@ -362,7 +358,7 @@ class ResponseValidator:  # noqa: WPS214
         for media in media_by_precedence(media_types):
             if media.match(content_type):
                 return
-        raise ResponseSchemaError(
+        raise ResponseValidationError.from_msg(
             f'Response content type {content_type!r} is not '
             f'listed as a possible to be returned {list(media_types)!r}',
         )

@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
-from dmr.exceptions import EndpointMetadataError, ResponseSchemaError
+from dmr.exceptions import EndpointMetadataError, ResponseValidationError
 from dmr.internal.types import StrOrPromise
 from dmr.metadata import EndpointMetadata, ResponseSpec, ResponseSpecProvider
+from dmr.types import EMPTY
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -169,9 +170,15 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
         description: Response spec description for humans.
 
     .. versionadded:: 0.16.0
+    .. versionchanged:: 0.18.0
+        The status code can now be customized using per-controller
+        or per-settings ``global_error_context`` setting.
+        To do that, customize :exc:`dmr.exceptions.ResponseValidationError`
+        type in the context.
+
     """
 
-    status_code: HTTPStatus = ResponseSchemaError.status_code
+    status_code: HTTPStatus | EMPTY = EMPTY
     description: StrOrPromise | None = (
         'Raised when returned response does not match the response schema'
     )
@@ -184,16 +191,22 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
         existing_responses: Mapping[HTTPStatus, ResponseSpec],
     ) -> list[ResponseSpec]:
         """Provides responses that can happen when returning invalid data."""
+        status_code = (
+            controller_cls.resolve_error(ResponseValidationError).status_code
+            if self.status_code is EMPTY
+            else self.status_code
+        )
         return (
             self._add_new_response(
                 ResponseSpec(
                     return_type=controller_cls.error_model,
-                    status_code=self.status_code,
+                    status_code=status_code,
                     description=self.description,
                 ),
                 existing_responses,
             )
-            # When validation is disabled, `ResponseSchemaError` can't happen.
+            # When validation is disabled,
+            # `ResponseValidationError` can't happen.
             if metadata.validate_responses
             else []
         )

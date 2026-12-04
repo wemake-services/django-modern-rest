@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 
 from django.http import HttpResponse, HttpResponseBase
 
+from dmr.errors import maybe_replace_error_from_context
 from dmr.exceptions import (
     BaseHttpError,
     DataRenderingError,
     InternalServerError,
     NotAuthenticatedError,
-    ResponseSchemaError,
     ResponseValidationError,
 )
 from dmr.internal.context import SerializerContext as SerializerContext
@@ -113,7 +113,6 @@ class Endpoint:  # noqa: WPS214
     )
     payload_builder_cls: ClassVar[type[PayloadBuilder]] = PayloadBuilder
     response_validation_errors: ClassVar[_HttpExceptions] = (
-        ResponseSchemaError,
         ResponseValidationError,
         DataRenderingError,
         InternalServerError,
@@ -227,6 +226,7 @@ class Endpoint:  # noqa: WPS214
         """
         # NOTE: if you change something here,
         # also change in `handle_async_error`
+        exc = maybe_replace_error_from_context(controller, exc)
         if self.metadata.error_handler is not None:
             try:
                 # We validate this, no error possible in runtime:
@@ -265,6 +265,7 @@ class Endpoint:  # noqa: WPS214
 
         """
         # NOTE: if you change something here, also change in `handle_error`
+        exc = maybe_replace_error_from_context(controller, exc)
         if self.metadata.error_handler is not None:
             try:
                 # We validate this, no error possible in runtime:
@@ -286,6 +287,31 @@ class Endpoint:  # noqa: WPS214
         except Exception as new_exc:
             # And the last option is to handle error globally:
             return self._global_error_handler(controller, new_exc)
+
+    def handle_response_validation_error(
+        self,
+        controller: 'Controller[BaseSerializer]',
+        exc: BaseHttpError,
+    ) -> HttpResponse:
+        """
+        Handles errors that can be raised when ``validate_responses`` raises.
+
+        For example, this path will be taken when trying
+        to return a response with undocumented status code.
+        Or with a missing header.
+        Only when ``validate_responses`` is ``True``.
+
+        We can't use the normal flow here,
+        because it can create potential recursion loops.
+
+        Only works for :attr:`response_validation_errors` errors.
+
+        .. versionadded:: 0.18.0
+        """
+        assert self.metadata.validate_responses  # noqa: S101
+        return controller.handle_response_validation_error(
+            maybe_replace_error_from_context(controller, exc),
+        )
 
     def validate_response(
         self,
@@ -588,13 +614,13 @@ class Endpoint:  # noqa: WPS214
         except self.response_validation_errors as exc:
             # We can't call `self.handle_error` or `self.handle_async_error`
             # in exception handlers here,
-            # because it is too late. Since `ResponseSchemaError`
+            # because it is too late. Since `ResponseValidationError`
             # happened most likely because the return
             # schema validation was not successful.
-            return controller.to_error(
-                controller.format_error(exc),
-                status_code=exc.status_code,
-            )
+            # Calling regular error handling can also create a loop,
+            # because the error itself can not be in the spec and cause
+            # one more validation error. We have to break it.
+            return self.handle_response_validation_error(controller, exc)
 
     def _validate_response(
         self,

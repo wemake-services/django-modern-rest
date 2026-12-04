@@ -14,6 +14,7 @@ from dmr.internal.types import EMPTY
 from dmr.openapi.config import OpenAPIConfig
 
 if TYPE_CHECKING:
+    from dmr.exceptions import BaseHttpError
     from dmr.metadata import ResponseSpec, ResponseSpecProvider
     from dmr.openapi import OpenAPIConfig
     from dmr.parsers import Parser
@@ -150,7 +151,7 @@ class SettingsDict(TypedDict, total=False):
     validate_events: bool | EMPTY
     responses: Sequence['ResponseSpec']
     global_error_handler: Callable[[Any, Any, Any], Any] | str
-    global_error_context: Mapping[type[Exception], type[Exception]]
+    global_error_context: Mapping[type['BaseHttpError'], type['BaseHttpError']]
     openapi_config: OpenAPIConfig
     openapi_examples_seed: int | EMPTY
     openapi_static_cdn: Mapping[str, str]

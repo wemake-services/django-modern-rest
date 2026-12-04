@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-07-11 19:25+0200\n"
 "Last-Translator: Stefano Fusai <stefanofusai@gmail.com>\n"
 "Language-Team: Italian\n"
@@ -37,18 +37,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Il metodo {method} non è consentito; metodi consentiti: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "Errore interno del server"
+
 msgid "Not authenticated"
 msgstr "Non autenticato"
 
 msgid "Too many requests"
 msgstr "Troppe richieste"
-
-msgid "Internal server error"
-msgstr "Errore interno del server"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "Verifica CSRF non riuscita: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -83,6 +82,15 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Cursore non valido"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "Verifica CSRF non riuscita: {reason}"
+
+#, fuzzy
+#| msgid "CSRF Failed: {reason}"
+msgid "CSRF Failed."
+msgstr "Verifica CSRF non riuscita: {reason}"
 
 msgid "BlocklistedJWToken"
 msgstr "Token JWT bloccato"

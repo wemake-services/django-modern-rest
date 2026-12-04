@@ -84,7 +84,9 @@ class Renderer(ResponseSpecProvider):
             # When we face wrong `Accept` header, we raise 406 error:
             ResponseSpec(
                 return_type=controller_cls.error_model,
-                status_code=NotAcceptableError.status_code,
+                status_code=(
+                    controller_cls.resolve_error(NotAcceptableError).status_code
+                ),
                 description=(
                     'Raised when provided `Accept` header cannot be satisfied'
                 ),

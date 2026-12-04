@@ -1,8 +1,8 @@
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, ClassVar, Final, TypeAlias
 
-from dmr.exceptions import EndpointMetadataError
+from dmr.exceptions import BaseHttpError, EndpointMetadataError
 from dmr.internal.compat import frozen
 from dmr.internal.enums import stringify
 from dmr.internal.types import EMPTY
@@ -37,6 +37,7 @@ class _SettingsModel(SettingsDict, total=False):
     semantic_schema_providers: Sequence[Any]
     openapi_config: Any
     global_error_handler: Any
+    global_error_context: Mapping[Any, Any]
     # `EMPTY` sentinel is not supported by serializers:
     semantic_responses: Any
     semantic_auth: Any
@@ -108,8 +109,22 @@ class SettingsValidator:
     ) -> None:
         # Some types are not compatible with pydantic / msgspec validation.
         # So, we validate them by hands.
+        self._validate_mapping_types(settings)
         self._validate_sequence_types(settings)
         self._validate_scalar_types(settings)
+
+    def _validate_mapping_types(self, settings: _SettingsModel) -> None:
+        setting = settings.get('global_error_context', {})
+        for key_type, value_type in setting.items():
+            if not issubclass(key_type, BaseHttpError) or not issubclass(
+                value_type,
+                BaseHttpError,
+            ):
+                raise EndpointMetadataError(
+                    'Settings.global_error_context must contain '
+                    'a mapping of BaseHttpError types, '
+                    f'got: `{key_type!r}: {value_type!r}`',
+                )
 
     def _validate_sequence_types(
         self,

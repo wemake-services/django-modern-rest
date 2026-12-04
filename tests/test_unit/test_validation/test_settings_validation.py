@@ -50,6 +50,7 @@ def _reset_settings_validation(
         {'exclude_semantic_auth': frozenset((1, 2))},
         {'openapi_examples_seed': 'abc'},
         {'openapi_examples_seed': None},
+        {'auth': 1},
         {'auth': ['auth']},
         {'throttling': ['throttling']},
         {'responses': [{}]},

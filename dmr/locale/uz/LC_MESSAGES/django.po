@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-04-13 19:20+0500\n"
 "Last-Translator: Abduaziz Ziyodov\n"
 "Language-Team: Uzbek\n"
@@ -37,18 +37,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "{method} metodiga ruxsat berilmagan, ruxsat etilganlari: {allowed}"
 
+msgid "Response data rendering failed"
+msgstr ""
+
+msgid "Internal server error"
+msgstr "Ichki server xatosi"
+
 msgid "Not authenticated"
 msgstr "Autentifikatsiya qilinmagan"
 
 msgid "Too many requests"
 msgstr "So'rovlar soni juda ko'p"
-
-msgid "Internal server error"
-msgstr "Ichki server xatosi"
-
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF tekshiruvi muvaffaqiyatsiz tugadi: {reason}"
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -83,6 +82,15 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "Noto'g'ri kursor"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF tekshiruvi muvaffaqiyatsiz tugadi: {reason}"
+
+#, fuzzy
+#| msgid "CSRF Failed: {reason}"
+msgid "CSRF Failed."
+msgstr "CSRF tekshiruvi muvaffaqiyatsiz tugadi: {reason}"
 
 msgid "BlocklistedJWToken"
 msgstr "Bloklangan JWToken"

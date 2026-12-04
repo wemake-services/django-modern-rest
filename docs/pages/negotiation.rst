@@ -88,7 +88,7 @@ Here's how we select a renderer:
    to match the best accepted type, based on ``quality, specificity``,
    the first match wins
 4. If no renderer fits for the accepted content types, we raise
-   :exc:`~dmr.exceptions.ResponseSchemaError`
+   :exc:`~dmr.exceptions.ResponseValidationError`
 
 .. note::
 

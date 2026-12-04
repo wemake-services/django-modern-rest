@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm
 
 from dmr.compiled import accepted_type
-from dmr.exceptions import NotAcceptableError, ResponseSchemaError
+from dmr.exceptions import NotAcceptableError, ResponseValidationError
 from dmr.internal.media_compat import media_match
 from dmr.metadata import get_annotated_metadata
 
@@ -91,7 +91,7 @@ def negotiatiate_response_validation(
             # Streaming responses have a different logic:
             and not getattr(response, 'streaming', False)
         ):
-            raise ResponseSchemaError(
+            raise ResponseValidationError.from_msg(
                 _WRONG_NEGOTIATION_MSG.format(
                     renderer_type=repr(renderer.content_type),
                     content_type=repr(content_type),

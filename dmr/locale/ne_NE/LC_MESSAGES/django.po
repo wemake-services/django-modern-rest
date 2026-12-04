@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-12 09:02+0200\n"
+"POT-Creation-Date: 2026-12-04 14:52+0300\n"
 "PO-Revision-Date: 2026-03-22 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Nepali\n"
@@ -36,18 +36,17 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "विधि {method} अनुमति छैन, अनुमति प्राप्त: {allowed}"
 
-msgid "Not authenticated"
-msgstr "प्रमाणीकरण भएको छैन"
-
-msgid "Too many requests"
+msgid "Response data rendering failed"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "आन्तरिक सर्भर त्रुटि"
 
-#, python-brace-format
-msgid "CSRF Failed: {reason}"
-msgstr "CSRF असफल भयो: {reason}"
+msgid "Not authenticated"
+msgstr "प्रमाणीकरण भएको छैन"
+
+msgid "Too many requests"
+msgstr ""
 
 msgid ""
 "HTTP requests with the 'application/x-www-form-urlencoded' content type must "
@@ -79,6 +78,15 @@ msgstr ""
 
 msgid "Invalid cursor"
 msgstr "अमान्य कर्सर"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF असफल भयो: {reason}"
+
+#, fuzzy
+#| msgid "CSRF Failed: {reason}"
+msgid "CSRF Failed."
+msgstr "CSRF असफल भयो: {reason}"
 
 msgid "BlocklistedJWToken"
 msgstr "अवरुद्ध JWT टोकन"

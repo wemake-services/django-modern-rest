@@ -178,5 +178,5 @@ def test_not_serializable_response(dmr_rf: DMRRequestFactory) -> None:
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.headers == {'Content-Type': 'application/json'}
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Internal server error'}],
+        'detail': [{'msg': 'Response data rendering failed'}],
     })
