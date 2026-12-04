@@ -22,6 +22,7 @@ from dmr.exceptions import (
     DataParsingError,
     EndpointMetadataError,
     RequestSerializationError,
+    RequestValidationError,
     UnsolvableAnnotationsError,
 )
 from dmr.internal.django import (
@@ -327,14 +328,27 @@ class ComponentParser(ResponseSpecProvider):
         For example, when parsing something, we always have an option
         to fail a parsing, if some request does not fit our model.
         """
+        # TODO: move to validation
+        request_serialization_cls = controller_cls.resolve_error(
+            RequestSerializationError,
+        )
+        request_validation_cls = controller_cls.resolve_error(
+            RequestValidationError,
+        )
+        assert (  # noqa: S101
+            request_serialization_cls.status_code
+            == request_validation_cls.status_code
+        ), (
+            'RequestSerializationError and RequestValidationError must have '
+            'the same status codes, got: '
+            f'{request_serialization_cls.status_code} and '
+            f'{request_validation_cls.status_code}'
+        )
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=(
-                    controller_cls.resolve_error(
-                        RequestSerializationError,
-                    ).status_code
-                ),
+                status_code=request_serialization_cls.status_code,
+                # TODO: attach descriptions to exception types and i18n them
                 description='Raised when request components cannot be parsed',
             ),
             existing_responses,

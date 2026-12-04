@@ -534,7 +534,7 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
         By default - does nothing, only re-raises the passed error.
         Won't be called when using async endpoints.
         """
-        raise  # noqa: PLE0704
+        raise exc
 
     async def handle_async_error(
         self,
@@ -549,7 +549,7 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
         By default - does nothing, only re-raises the passed error.
         Won't be called when using sync endpoints.
         """
-        raise  # noqa: PLE0704
+        raise exc
 
     def handle_response_validation_error(
         self,

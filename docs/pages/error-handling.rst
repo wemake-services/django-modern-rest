@@ -567,6 +567,11 @@ for everything to work properly. ``CustomAuthError`` must also
 have a compatible constructor, so all ``NotAuthenticatedError.args``
 will be accepted by it.
 
+.. important::
+
+  You can only customize :exc:`~dmr.exceptions.BaseHttpError` subtypes.
+  Other exceptions can't be customized via a context.
+
 .. note::
 
   This settings follows the regular rules of all settings in the project.
