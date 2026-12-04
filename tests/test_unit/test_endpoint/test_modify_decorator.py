@@ -3,9 +3,10 @@ from http import HTTPStatus
 from typing import final
 
 import pytest
-from dirty_equals import IsStr
+from dirty_equals import IsInstance, IsOneOf, IsStr
 from django.http import HttpResponse
 from django.test import RequestFactory
+from django.utils.functional import Promise
 from inline_snapshot import snapshot
 
 from dmr import (
@@ -23,6 +24,8 @@ from dmr.exceptions import EndpointMetadataError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.response import APIError
 from dmr.test import DMRRequestFactory
+
+IsStrOrPromise = IsOneOf(IsStr(), IsInstance(Promise))
 
 
 @final
@@ -241,12 +244,12 @@ def test_modify_deduplicate_statuses() -> None:
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_DeduplicateStatuses.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_DeduplicateStatuses.error_model,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
     })
     assert endpoints['POST'].metadata.responses == snapshot({
@@ -265,12 +268,12 @@ def test_modify_deduplicate_statuses() -> None:
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_DeduplicateStatuses.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_DeduplicateStatuses.error_model,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
     })
 
