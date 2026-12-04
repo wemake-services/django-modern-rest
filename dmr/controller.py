@@ -67,7 +67,7 @@ _SerializerT_co = TypeVar(
 _ResponseT = TypeVar('_ResponseT', bound=HttpResponse)
 _HttpErrorT = TypeVar('_HttpErrorT', bound=BaseHttpError)
 
-_ErrorContext: TypeAlias = Mapping[type[BaseHttpError], type[BaseHttpError]]
+ErrorContext: TypeAlias = Mapping[type[BaseHttpError], type[BaseHttpError]]
 
 
 class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
@@ -284,7 +284,7 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
         | None
     ] = EMPTY
     error_model: ClassVar[TypeForm[Any]] = ErrorModel
-    error_context: ClassVar[_ErrorContext | EMPTY] = EMPTY
+    error_context: ClassVar[ErrorContext | EMPTY] = EMPTY
     is_abstract: ClassVar[bool] = True
     is_async: ClassVar[bool | None] = None  # `None` means that nothing's found
     streaming: ClassVar[bool] = False

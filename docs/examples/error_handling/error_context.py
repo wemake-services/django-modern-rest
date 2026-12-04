@@ -1,6 +1,8 @@
 from http import HTTPStatus
+from typing import ClassVar
 
 from dmr import Controller
+from dmr.controller import ErrorContext
 from dmr.exceptions import NotAuthenticatedError
 from dmr.plugins.pydantic import PydanticFastSerializer
 from dmr.security.jwt import HeaderJWTSyncAuth
@@ -11,8 +13,8 @@ class CustomAuthError(NotAuthenticatedError):
 
 
 class ApiController(Controller[PydanticFastSerializer]):
-    error_context = {
-        # Maps all error metadata of `NotAuthenticatedError` to a new type:
+    error_context: ClassVar[ErrorContext] = {
+        # Maps all metadata and runtime behavior to a new type:
         NotAuthenticatedError: CustomAuthError,
     }
     auth = (HeaderJWTSyncAuth(),)
