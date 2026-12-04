@@ -103,6 +103,9 @@ def format_error(  # noqa: C901, WPS231
             or ``["parsed_headers", "header_name"]``.
         error_type: Optional type of the error for extra metadata.
 
+    Parameters *loc* and *error_type* are only applied
+    to *error* when it is a :class:`str`.
+
     Returns:
         Simple python object - exception converted to a common format.
 
@@ -121,18 +124,10 @@ def format_error(  # noqa: C901, WPS231
             TooManyRequestsError,
         ),
     ):
-        error_type = error_type or getattr(
-            error,
-            'error_type',
-            ErrorType.value_error,
-        )
+        error_type = getattr(error, 'error_type', ErrorType.value_error)
         error = str(error.args[0])
     elif isinstance(error, InternalServerError):
-        error_type = error_type or getattr(
-            error,
-            'error_type',
-            ErrorType.internal_error,
-        )
+        error_type = getattr(error, 'error_type', ErrorType.internal_error)
         error = str(error if settings.DEBUG else error.default_message)
 
     if isinstance(error, str):
