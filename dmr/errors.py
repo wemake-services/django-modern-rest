@@ -352,7 +352,7 @@ def maybe_replace_error_from_context(
     .. important::
 
         All subclasses of :exc:`dmr.exceptions.BaseHttpError` must accept
-        and store the same :attr:`~Exception.args`, which we use
+        and store the same :attr:`~BaseException.args`, which we use
         to send to the exception constructor to change the type.
 
     .. versionadded:: 0.18.0
@@ -363,4 +363,4 @@ def maybe_replace_error_from_context(
     new_exc_type = controller.resolve_error(exc_type)
     if exc_type is new_exc_type:
         return exc  # was not changed
-    return new_exc_type(*exc.args)
+    return new_exc_type(*exc.args)  # pyrefly: ignore[bad-return]

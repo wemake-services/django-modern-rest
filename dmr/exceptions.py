@@ -40,7 +40,7 @@ class BaseHttpError(Exception):
 
     .. important::
 
-        Make sure that constructor parameters and :attr:`~Exception.args`
+        Make sure that constructor parameters and :attr:`~BaseException.args`
         do match. Because we use them to change the type
         if :data:`dmr.settings.Settings.global_error_context` is configured.
 

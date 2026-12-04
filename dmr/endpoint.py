@@ -223,6 +223,10 @@ class Endpoint:  # noqa: WPS214
             Now you can raise different errors from layers above.
             Which would be handled by lower layers.
 
+        .. versionchanged:: 0.18.0
+            Now we try to replace the error type from ``global_error_context``
+            first and only then pass it to handlers.
+
         """
         # NOTE: if you change something here,
         # also change in `handle_async_error`
@@ -262,6 +266,10 @@ class Endpoint:  # noqa: WPS214
         .. versionchanged:: 0.16.0
             Now you can raise different errors from layers above.
             Which would be handled by lower layers.
+
+        .. versionchanged:: 0.18.0
+            Now we try to replace the error type from ``global_error_context``
+            first and only then pass it to handlers.
 
         """
         # NOTE: if you change something here, also change in `handle_error`
@@ -304,7 +312,7 @@ class Endpoint:  # noqa: WPS214
         We can't use the normal flow here,
         because it can create potential recursion loops.
 
-        Only works for :attr:`response_validation_errors` errors.
+        Only works for errors defined in ``response_validation_errors``.
 
         .. versionadded:: 0.18.0
         """

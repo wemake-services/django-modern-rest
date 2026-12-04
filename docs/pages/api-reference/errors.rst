@@ -75,6 +75,10 @@ HTTP Errors
 
 .. autofunction:: dmr.errors.format_error
 
+.. autofunction:: dmr.errors.maybe_replace_error_from_context
+
+.. autofunction:: dmr.errors.global_resolve_error
+
 Problem Details API
 ~~~~~~~~~~~~~~~~~~~
 

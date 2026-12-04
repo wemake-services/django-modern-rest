@@ -496,6 +496,32 @@ Error handling
 
     >>> DMR_SETTINGS = {Settings.global_error_handler: 'path.to.your.handler'}
 
+.. data:: dmr.settings.Settings.global_error_context
+
+  Default: ``{}``
+
+  Allows customizing all the details of all internal exceptions.
+  For example, one can change status codes that are produced
+  by both the metadata and runtime behavior.
+
+  See :func:`~dmr.errors.global_resolve_error`
+  and :func:`~dmr.errors.maybe_replace_error_from_context` for more info.
+
+  .. code-block:: python
+    :caption: settings.py
+
+    >>> from http import HTTPStatus
+    >>> from dmr.exceptions import NotAuthenticatedError
+
+    >>> class ForbiddenError(NotAuthenticatedError):
+    ...      status_code = HTTPStatus.FORBIDDEN
+
+    >>> DMR_SETTINGS = {
+    ...     Settings.global_error_context: {
+    ...          NotAuthenticatedError: ForbiddenError,
+    ...     }
+    ... }
+
 
 Authentication
 --------------
