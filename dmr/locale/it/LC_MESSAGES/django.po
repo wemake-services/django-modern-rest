@@ -87,10 +87,8 @@ msgstr "Cursore non valido"
 msgid "CSRF Failed: {reason}"
 msgstr "Verifica CSRF non riuscita: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "Verifica CSRF non riuscita: {reason}"
+msgstr "Verifica CSRF non riuscita."
 
 msgid "BlocklistedJWToken"
 msgstr "Token JWT bloccato"

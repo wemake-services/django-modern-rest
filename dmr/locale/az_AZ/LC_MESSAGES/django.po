@@ -2,8 +2,6 @@
 # Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -87,10 +85,8 @@ msgstr "Etibarsız imleç"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF xətası: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF xətası: {reason}"
+msgstr "CSRF xətası."
 
 msgid "BlocklistedJWToken"
 msgstr "Bloklanmış JWT Token"

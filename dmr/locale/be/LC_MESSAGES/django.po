@@ -1,8 +1,6 @@
 # django-modern-rest.
 # Copyright (C) 2026, wemake.services
 # This file is distributed under the same license as the PACKAGE package.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -88,10 +86,8 @@ msgstr "Некарэктны курсор"
 msgid "CSRF Failed: {reason}"
 msgstr "Збой праверкі CSRF: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "Збой праверкі CSRF: {reason}"
+msgstr "Збой праверкі CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "Заблакіраваны JWT токен"

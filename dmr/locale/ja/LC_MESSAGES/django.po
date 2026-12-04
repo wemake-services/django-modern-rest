@@ -1,8 +1,6 @@
 # django-modern-rest.
 # Copyright (C) 2026, wemake.services
 # This file is distributed under the same license as the PACKAGE package.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -86,10 +84,8 @@ msgstr "無効なカーソル"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF検証に失敗しました: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF検証に失敗しました: {reason}"
+msgstr "CSRF検証に失敗しました."
 
 msgid "BlocklistedJWToken"
 msgstr ""

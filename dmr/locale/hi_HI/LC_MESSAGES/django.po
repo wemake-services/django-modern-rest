@@ -2,8 +2,6 @@
 # Copyright (C) 2026, wemake.services
 # This file is distributed under the same license as the PACKAGE package.
 # Nikita Sobolev <mail@sobolevn.me>, 2026.
-#
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -87,10 +85,8 @@ msgstr "अमान्य कर्सर"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF विफल: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF विफल: {reason}"
+msgstr "CSRF विफल."
 
 msgid "BlocklistedJWToken"
 msgstr "ब्लॉकलिस्ट किया गया JWT टोकन"

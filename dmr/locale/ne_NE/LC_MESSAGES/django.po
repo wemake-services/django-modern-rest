@@ -83,10 +83,8 @@ msgstr "अमान्य कर्सर"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF असफल भयो: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF असफल भयो: {reason}"
+msgstr "CSRF असफल भयो."
 
 msgid "BlocklistedJWToken"
 msgstr "अवरुद्ध JWT टोकन"

@@ -86,10 +86,8 @@ msgstr "Kursor tidak valid"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF Gagal: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF Gagal: {reason}"
+msgstr "CSRF Gagal."
 
 msgid "BlocklistedJWToken"
 msgstr "JWT Token yang Diblokir"

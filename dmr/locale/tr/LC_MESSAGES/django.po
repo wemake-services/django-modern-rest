@@ -86,10 +86,8 @@ msgstr "Geçersiz imleç"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF doğrulaması başarısız oldu: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF doğrulaması başarısız oldu: {reason}"
+msgstr "CSRF doğrulaması başarısız oldu."
 
 msgid "BlocklistedJWToken"
 msgstr "Engellenen JWT Belirteci"

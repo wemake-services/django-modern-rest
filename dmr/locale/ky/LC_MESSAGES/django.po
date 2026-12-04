@@ -86,10 +86,8 @@ msgstr "Жараксыз курсор"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF катасы: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF катасы: {reason}"
+msgstr "CSRF катасы."
 
 msgid "BlocklistedJWToken"
 msgstr "Бөгөттөлгөн JWT токен"

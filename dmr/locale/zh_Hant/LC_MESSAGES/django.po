@@ -80,10 +80,8 @@ msgstr "無效的光標"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF 驗證失敗：{reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF 驗證失敗：{reason}"
+msgstr "CSRF 驗證失敗."
 
 msgid "BlocklistedJWToken"
 msgstr "已加入黑名單的 JWT 令牌"

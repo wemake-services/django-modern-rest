@@ -86,10 +86,8 @@ msgstr "کرسر نامعتبر"
 msgid "CSRF Failed: {reason}"
 msgstr "خطای CSRF: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "خطای CSRF: {reason}"
+msgstr "خطای CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "توکن JWT مسدودشده"

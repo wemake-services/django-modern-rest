@@ -86,10 +86,8 @@ msgstr "유효하지 않은 커서입니다."
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF 검증에 실패했습니다: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF 검증에 실패했습니다: {reason}"
+msgstr "CSRF 검증에 실패했습니다."
 
 msgid "BlocklistedJWToken"
 msgstr "차단된 JWT 토큰"

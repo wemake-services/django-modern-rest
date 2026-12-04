@@ -85,10 +85,8 @@ msgstr "Etibarsız imleç"
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF uğursuz oldu: {reason}"
 
-#, fuzzy
-#| msgid "CSRF Failed: {reason}"
 msgid "CSRF Failed."
-msgstr "CSRF uğursuz oldu: {reason}"
+msgstr "CSRF uğursuz oldu."
 
 msgid "BlocklistedJWToken"
 msgstr ""
