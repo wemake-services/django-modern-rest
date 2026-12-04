@@ -45,6 +45,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   use `ResponseError` instead (with `.from_msg` method helper), #1130
 - Removed `DataParsingError` exception,
   use `RequestError` instead (with `.from_msg` method helper), #1130
+- Removed `DataRenderingError` exception,
+  use `InternalServerError` instead, #1890
 
 ### Features
 

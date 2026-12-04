@@ -6,7 +6,7 @@ import xmltodict_rs as xmltodict
 from django.http import HttpRequest
 from typing_extensions import override
 
-from dmr.exceptions import DataRenderingError, RequestError
+from dmr.exceptions import InternalServerError, RequestError
 from dmr.negotiation import ContentType
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.renderers import Renderer
@@ -84,7 +84,7 @@ class XmlRenderer(Renderer):
         def factory(xml_key: str, xml_value: Any) -> tuple[str, Any]:
             try:  # noqa: SIM105
                 xml_value = serializer_hook(xml_value)
-            except DataRenderingError:
+            except InternalServerError:
                 pass  # noqa: WPS420
             return xml_key, xml_value
 

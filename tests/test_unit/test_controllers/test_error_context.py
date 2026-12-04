@@ -20,8 +20,7 @@ from dmr.errors import (
     maybe_replace_error_from_context,
     wrap_handler,
 )
-from dmr.exceptions import (  # noqa: WPS235
-    DataRenderingError,
+from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
@@ -45,7 +44,6 @@ _CUSTOMIZABLE_ERRORS: Final = (
     RequestError,
     ResponseError,
     InternalServerError,
-    DataRenderingError,
     TooManyRequestsError,
 )
 
@@ -82,11 +80,6 @@ class _CustomInternalError(InternalServerError):
 
 
 @final
-class _CustomRenderingError(DataRenderingError):
-    status_code = HTTPStatus.NOT_IMPLEMENTED
-
-
-@final
 class _SettingsAuthError(NotAuthenticatedError):
     status_code = HTTPStatus.SERVICE_UNAVAILABLE
 
@@ -108,7 +101,6 @@ _FULL_ERROR_CONTEXT: Final[ErrorContext] = {  # noqa: WPS407
     RequestError: _CustomRequestError,
     ResponseError: _CustomResponseError,
     InternalServerError: _CustomInternalError,
-    DataRenderingError: _CustomRenderingError,
 }
 
 

@@ -178,7 +178,7 @@ async def test_sse_api_error_with_stream_only_accept(
 
     A request with ``Accept: text/event-stream`` only that hits an
     ``APIError`` before the first yield must render the JSON error
-    body instead of crashing with ``DataRenderingError`` and a 500.
+    body instead of crashing with ``InternalServerError`` and a 500.
     """
     request = dmr_async_rf.get(
         '/sse-errors/',

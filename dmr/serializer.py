@@ -19,7 +19,7 @@ from faker import Faker
 from typing_extensions import TypeForm
 
 from dmr.errors import ErrorDetail
-from dmr.exceptions import DataRenderingError, RequestError
+from dmr.exceptions import InternalServerError, RequestError
 from dmr.internal.types import EMPTY
 from dmr.parsers import Parser, Raw
 from dmr.renderers import Renderer
@@ -289,10 +289,16 @@ class BaseSerializer:  # noqa: WPS214
 
         Only add types that are common for all potential plugins here.
         Should be called inside :meth:`serialize`.
+
+        Raises:
+            InternalServerError: Unexpected error,
+                when value can't be serialized. Must not happen in practice.
+
         """
+        # `JsonRenderer` can't serialize `set` and `frozenset` by default:
         if isinstance(to_serialize, (set, frozenset)):
             return list(to_serialize)  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
-        raise DataRenderingError(
+        raise InternalServerError(
             f'Value {to_serialize} of type {type(to_serialize)} '
             'is not supported',
         )

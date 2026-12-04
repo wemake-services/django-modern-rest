@@ -19,7 +19,6 @@ from typing_extensions import TypedDict
 from dmr.exceptions import (
     BaseHttpError,
     BaseValidationError,
-    DataRenderingError,
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
@@ -133,7 +132,7 @@ def format_error(  # noqa: C901, WPS231
             msg.update({'type': str(error_type)})
         return {'detail': [msg]}
 
-    if isinstance(error, (InternalServerError, DataRenderingError)):
+    if isinstance(error, InternalServerError):
         return {
             'detail': [
                 {
@@ -142,7 +141,7 @@ def format_error(  # noqa: C901, WPS231
                         if settings.DEBUG
                         else str(error.default_message)
                     ),
-                    # TODO: use `internal_error` as a type?
+                    'type': ErrorType.internal_error,
                 },
             ],
         }
@@ -236,7 +235,6 @@ _default_handled_excs: Final = (
     NotAcceptableError,
     BaseValidationError,
     InternalServerError,
-    DataRenderingError,
     TooManyRequestsError,
 )
 

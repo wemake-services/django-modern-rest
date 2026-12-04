@@ -10,7 +10,6 @@ from django.http import HttpResponse, HttpResponseBase
 from dmr.errors import maybe_replace_error_from_context
 from dmr.exceptions import (
     BaseHttpError,
-    DataRenderingError,
     InternalServerError,
     NotAuthenticatedError,
     ResponseError,
@@ -114,7 +113,6 @@ class Endpoint:  # noqa: WPS214
     payload_builder_cls: ClassVar[type[PayloadBuilder]] = PayloadBuilder
     response_validation_errors: ClassVar[_HttpExceptions] = (
         ResponseError,
-        DataRenderingError,
         InternalServerError,
     )
 

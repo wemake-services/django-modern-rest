@@ -46,15 +46,6 @@ class BaseHttpError(Exception):
     description: ClassVar[StrOrPromise]
 
 
-class DataRenderingError(BaseHttpError):  # TODO: remove?
-    """Raised when output data cannot be properly renderer."""
-
-    default_message: ClassVar[StrOrPromise] = _(
-        'Response data rendering failed',
-    )
-    status_code = HTTPStatus.INTERNAL_SERVER_ERROR
-
-
 class InternalServerError(BaseHttpError):
     """
     Indicates that something is broken on our side.

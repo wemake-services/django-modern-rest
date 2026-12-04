@@ -5,7 +5,7 @@ from typing import Any
 import pydantic
 import pytest
 
-from dmr.exceptions import DataRenderingError
+from dmr.exceptions import InternalServerError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.streaming import StreamingResponse
 from dmr.streaming.jsonl import JsonLinesController
@@ -71,5 +71,5 @@ async def test_jsonl_event_serialization(
     assert isinstance(response, StreamingResponse)
     assert response.streaming
     assert response.status_code == HTTPStatus.OK
-    with pytest.raises(DataRenderingError, match='_CustomType'):
+    with pytest.raises(InternalServerError, match='_CustomType'):
         await get_streaming_content(response)
