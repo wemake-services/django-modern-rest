@@ -6,7 +6,7 @@
 import dataclasses
 import datetime as dt
 import secrets
-from typing import Any, Final
+from typing import Any, Final, final
 
 import jwt
 import pytest
@@ -20,6 +20,7 @@ from dmr.security.jwt.token import JWToken, JWTokenError
 _LEEWAY: Final = 30
 
 
+@final
 class _DecodeKwargs(TypedDict, total=False, closed=True):
     verify_exp: bool
     verify_iat: bool

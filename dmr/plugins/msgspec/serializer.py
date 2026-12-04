@@ -1,5 +1,5 @@
 from collections.abc import Iterable, Mapping
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, final
 
 import msgspec
 from django.http import HttpRequest
@@ -27,10 +27,12 @@ class _CommonKwargs(TypedDict, total=False):
     str_keys: bool
 
 
+@final
 class ToModelKwargs(_CommonKwargs, total=False, closed=True):
     """Custom serializer API options, taken by :func:`msgspec.convert`."""
 
 
+@final
 class ToJsonKwargs(_CommonKwargs, total=False, closed=True):
     """Custom deserializer API options, taken by :func:`msgspec.to_builtins`."""
 

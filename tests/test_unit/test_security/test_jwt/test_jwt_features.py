@@ -18,6 +18,7 @@ from dmr.test import DMRAsyncRequestFactory, DMRRequestFactory
 _TokenBuilder: TypeAlias = Callable[..., str]
 
 
+@final
 class _TokenData(TypedDict, total=False, closed=True):
     sub: str
     exp: dt.datetime
