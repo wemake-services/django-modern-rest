@@ -38,7 +38,7 @@ class SSERenderer(StreamingRenderer):
         self,
         serializer: type['BaseSerializer'],
         regular_renderer: Renderer,
-        streaming_validator_cls: type['StreamingValidator'],
+        streaming_validator_cls: type['StreamingValidator[SSE]'],
         *,
         sep: bytes = _DEFAULT_SEPARATOR,
         encoding: str = 'utf-8',

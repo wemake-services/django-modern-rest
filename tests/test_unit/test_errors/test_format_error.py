@@ -1,4 +1,3 @@
-from http import HTTPStatus
 from typing import Any
 
 import pytest
@@ -11,8 +10,9 @@ from dmr.exceptions import (
     NotAcceptableError,
     NotAuthenticatedError,
     RequestSerializationError,
+    RequestValidationError,
     ResponseSchemaError,
-    ValidationError,
+    ResponseValidationError,
 )
 
 
@@ -59,7 +59,7 @@ from dmr.exceptions import (
         (
             (
                 (
-                    ValidationError(
+                    RequestValidationError(
                         [
                             {
                                 'msg': 'too short',
@@ -67,7 +67,31 @@ from dmr.exceptions import (
                                 'type': 'value_error',
                             },
                         ],
-                        status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+                    ),
+                ),
+                {},
+            ),
+            {
+                'detail': [
+                    {
+                        'msg': 'too short',
+                        'loc': ['name'],
+                        'type': 'value_error',
+                    },
+                ],
+            },
+        ),
+        (
+            (
+                (
+                    ResponseValidationError(
+                        [
+                            {
+                                'msg': 'too short',
+                                'loc': ['name'],
+                                'type': 'value_error',
+                            },
+                        ],
                     ),
                 ),
                 {},

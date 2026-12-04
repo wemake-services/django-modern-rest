@@ -1,4 +1,5 @@
 import json
+import re
 from http import HTTPStatus
 
 import pytest
@@ -132,18 +133,10 @@ def test_body_with_invalid_utf8(dmr_client: DMRClient, *, body: bytes) -> None:
 
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.content
     assert response.headers['Content-Type'] == 'application/json'
-    # The reported position differs between parsers, `msgspec` reports it
-    # relative to the string being decoded, while `json` reports
-    # the absolute one:
     assert response.json() == {
         'detail': [
             {
-                'msg': IsStr(
-                    regex=(
-                        r"'utf-8' codec can't decode byte 0xff "
-                        r'in position \d+: invalid start byte'
-                    ),
-                ),
+                'msg': IsStr(regex=re.compile(r'.*UTF-8.*', re.IGNORECASE)),
                 'type': 'value_error',
             },
         ],

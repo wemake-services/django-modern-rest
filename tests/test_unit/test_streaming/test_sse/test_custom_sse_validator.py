@@ -3,13 +3,13 @@ from http import HTTPStatus
 from typing import Any
 
 import pytest
-from typing_extensions import override
+from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorDetail, ErrorType
-from dmr.exceptions import ValidationError
+from dmr.exceptions import ResponseValidationError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.serializer import BaseSerializer
-from dmr.streaming import StreamingResponse
+from dmr.streaming import StreamingController, StreamingResponse
 from dmr.streaming.sse import SSE, SSEController, SSEvent
 from dmr.streaming.sse.validation import SSEPipeline, SSEStreamingValidator
 from dmr.test import DMRAsyncRequestFactory
@@ -27,11 +27,11 @@ class _PositiveStreamingValidator(SSEStreamingValidator):
     def _positive_numbers(
         self,
         event: SSE,
-        model: Any,
-        serializer: type[BaseSerializer],
+        model: TypeForm[Any],
+        controller: StreamingController[BaseSerializer],
     ) -> SSE:
         if isinstance(event.data, int) and event.data < 0:
-            raise ValidationError([
+            raise ResponseValidationError([
                 ErrorDetail(
                     msg=f'Negative number found: {event.data}',
                     type=ErrorType.streaming,
@@ -84,8 +84,8 @@ class _UnhandledValidator(SSEStreamingValidator):
     def _positive_numbers(
         self,
         event: SSE,
-        model: Any,
-        serializer: type[BaseSerializer],
+        model: TypeForm[Any],
+        controller: StreamingController[BaseSerializer],
     ) -> SSE:
         if isinstance(event.data, int) and event.data < 0:
             raise ValueError(f'Negative number found: {event.data}')

@@ -44,7 +44,7 @@ class StreamingResponse(HttpResponseBase):  # noqa: WPS338
         *,
         regular_renderer: Renderer,
         streaming_renderer: 'StreamingRenderer',
-        streaming_validator: 'StreamingValidator',
+        streaming_validator: 'StreamingValidator[Any]',
         headers: Mapping[str, str] | None = None,
         status_code: HTTPStatus = HTTPStatus.OK,
     ) -> None:

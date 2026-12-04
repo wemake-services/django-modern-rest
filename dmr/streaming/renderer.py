@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from typing_extensions import override
 
@@ -36,7 +36,7 @@ class StreamingRenderer(Renderer):
         self,
         serializer: type['BaseSerializer'],
         regular_renderer: Renderer,
-        streaming_validator_cls: type['StreamingValidator'],
+        streaming_validator_cls: type['StreamingValidator[Any]'],
     ) -> None:
         """
         Initialize the renderer.

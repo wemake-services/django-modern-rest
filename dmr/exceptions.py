@@ -1,15 +1,15 @@
 from http import HTTPStatus
-from typing import TYPE_CHECKING, ClassVar, Final, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from django.utils.translation import gettext_lazy as _
 
 from dmr.internal.types import StrOrPromise
 
 if TYPE_CHECKING:
-    from dmr.errors import ErrorDetail
+    from dmr.errors import ErrorDetail, ErrorType
 
-_NOT_AUTHENTICATED_MSG: Final = _('Not authenticated')
-_TOO_MANY_REQUESTS: Final = _('Too many requests')
+
+# Regular exceptions:
 
 
 @final
@@ -31,15 +31,28 @@ class DataParsingError(Exception):
     """Raised when input data cannot be parsed."""
 
 
+# HTTP errors:
+
+
+class BaseHttpError(Exception):
+    """
+    Base class for all exceptions that we handle to be HTTP responses.
+
+    .. versionadded:: 0.18.0
+    """
+
+    status_code: ClassVar[HTTPStatus]
+
+
 @final
-class DataRenderingError(Exception):
+class DataRenderingError(BaseHttpError):
     """Raised when output data cannot be properly renderer."""
 
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.INTERNAL_SERVER_ERROR
+    status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 
 
 @final
-class InternalServerError(Exception):
+class InternalServerError(BaseHttpError):
     """
     Indicates that something is broken on our side.
 
@@ -48,44 +61,75 @@ class InternalServerError(Exception):
     """
 
     default_message: ClassVar[StrOrPromise] = _('Internal server error')
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.INTERNAL_SERVER_ERROR
+    status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 
 
-@final
-class ValidationError(Exception):
+class BaseValidationError(BaseHttpError):
     """
-    Raised when we cannot properly validate request or response models.
+    Base class for validation errors.
 
-    It should be only raised when serializer raise
-    its internal validation error.
+    .. versionchanged:: 0.18.0
+        It use to be named ``ValidationError`` before.
+        It is not split into :exc:`RequestValidationError`
+        and :exc:`ResponseValidationError`.
+        Can no longer customize the status code on the instance.
 
-    It is an universal way of handling validation errors
-    from different serializers.
     """
 
     def __init__(
         self,
         payload: list['ErrorDetail'],
-        *,
-        status_code: HTTPStatus = HTTPStatus.UNPROCESSABLE_ENTITY,
     ) -> None:
         """Set required status code attribute."""
         # No empty items are allowed:
         assert payload  # noqa: S101
         super().__init__(payload)
         self.payload = payload
-        self.status_code = status_code
 
 
 @final
-class RequestSerializationError(Exception):
+class RequestValidationError(BaseValidationError):
+    """
+    Raised when we cannot properly validate response model.
+
+    It should be only raised when serializer raise
+    its internal validation error.
+
+    It is an universal way of handling validation errors
+    from different serializers.
+
+    .. versionadded:: 0.18.0
+    """
+
+    status_code = HTTPStatus.BAD_REQUEST
+
+
+@final
+class ResponseValidationError(BaseValidationError):
+    """
+    Raised when we cannot properly validate response model.
+
+    It should be only raised when serializer raise
+    its internal validation error.
+
+    It is an universal way of handling validation errors
+    from different serializers.
+
+    .. versionadded:: 0.18.0
+    """
+
+    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+@final
+class RequestSerializationError(BaseHttpError):
     """Raised when we fail to parse some request part."""
 
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.BAD_REQUEST
+    status_code = HTTPStatus.BAD_REQUEST
 
 
 @final
-class ResponseSchemaError(Exception):
+class ResponseSchemaError(BaseHttpError):
     """
     Raised when we fail to validate some response part.
 
@@ -93,28 +137,29 @@ class ResponseSchemaError(Exception):
     Does not show up in the response schema if validation is disabled.
     """
 
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.UNPROCESSABLE_ENTITY
+    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
 
 
 @final
-class NotAcceptableError(Exception):
+class NotAcceptableError(BaseHttpError):
     """Raised when client provides wrong ``Accept`` header."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
 
 
 @final
-class NotAuthenticatedError(Exception):
+class NotAuthenticatedError(BaseHttpError):
     """Raised when we fail to authenticate a user."""
 
-    default_message: ClassVar[StrOrPromise] = _NOT_AUTHENTICATED_MSG
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.UNAUTHORIZED
+    default_message: ClassVar[StrOrPromise] = _('Not authenticated')
+    status_code = HTTPStatus.UNAUTHORIZED
 
     def __init__(
         self,
         msg: StrOrPromise | None = None,
         *,
         headers: dict[str, str] | None = None,
+        error_type: 'ErrorType | None' = None,
     ) -> None:
         """
         Provides default error message.
@@ -127,21 +172,22 @@ class NotAuthenticatedError(Exception):
 
         super().__init__(msg or self.default_message)
         self.headers = headers
-        self.error_type = ErrorType.security
+        self.error_type = error_type or ErrorType.security
 
 
 @final
-class TooManyRequestsError(Exception):
+class TooManyRequestsError(BaseHttpError):
     """Raised when user fails the throttling check."""
 
-    default_message: ClassVar[StrOrPromise] = _TOO_MANY_REQUESTS
-    status_code: ClassVar[HTTPStatus] = HTTPStatus.TOO_MANY_REQUESTS
+    default_message: ClassVar[StrOrPromise] = _('Too many requests')
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
 
     def __init__(
         self,
         msg: StrOrPromise | None = None,
         *,
         headers: dict[str, str] | None = None,
+        error_type: 'ErrorType | None' = None,
     ) -> None:
         """Provides default error message."""
         # Circular import:
@@ -149,4 +195,4 @@ class TooManyRequestsError(Exception):
 
         super().__init__(msg or self.default_message)
         self.headers = headers
-        self.error_type = ErrorType.ratelimit
+        self.error_type = error_type or ErrorType.ratelimit

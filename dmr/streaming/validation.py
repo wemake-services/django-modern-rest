@@ -2,12 +2,12 @@ import abc
 import dataclasses
 from collections.abc import Callable, Iterable
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Self, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 
 from django.http import HttpResponseBase
 from typing_extensions import TypeForm, override
 
-from dmr.exceptions import EndpointMetadataError, ValidationError
+from dmr.exceptions import EndpointMetadataError, ResponseValidationError
 from dmr.metadata import EndpointMetadata, ResponseModification
 from dmr.streaming.endpoint import Streaming
 from dmr.validation.response import ResponseValidator
@@ -17,13 +17,22 @@ if TYPE_CHECKING:
     from dmr.serializer import BaseSerializer
     from dmr.streaming.controller import StreamingController
 
+_EventT = TypeVar('_EventT')
+
 
 def validate_event_type(
-    event: Any,
+    event: _EventT,
     model: TypeForm[Any],
-    serializer: type['BaseSerializer'],
-) -> Any:
-    """Validate that the event type matches the model."""
+    controller: 'StreamingController[BaseSerializer]',
+) -> _EventT:
+    """
+    Validate that the event type matches the model.
+
+    .. versionchanged:: 0.18.0
+        It is now generic.
+
+    """
+    serializer = controller.serializer
     try:
         serializer.from_python(
             event,
@@ -31,21 +40,19 @@ def validate_event_type(
             strict=True,
         )
     except serializer.validation_error as exc:
-        raise ValidationError(
+        raise ResponseValidationError(
             serializer.serialize_validation_error(exc),
         ) from None
     return event
 
 
-_EventT = TypeVar('_EventT')
-
 _ValidationPipeline = Callable[
-    [_EventT, TypeForm[Any], type['BaseSerializer']],
+    [_EventT, TypeForm[Any], 'StreamingController[BaseSerializer]'],
     _EventT,
 ]
 
 
-class StreamingValidator:
+class StreamingValidator(Generic[_EventT]):
     """
     Injects itself into the stream of SSE to validate the events.
 
@@ -61,23 +68,27 @@ class StreamingValidator:
        is either not the model we expect
        or has the wrong payload type - we send the error event
 
+    .. versionchanged:: 0.18.0
+        It is now generic on the ``_EventT``.
+        Now it stores the controller instance instead of a serializer class.
+
     """
 
-    __slots__ = ('_event_model', '_serializer', '_validate_events')
+    __slots__ = ('_controller', '_event_model', '_validate_events')
 
     def __init__(
         self,
         event_model: TypeForm[Any],
-        serializer: type['BaseSerializer'],
+        controller: 'StreamingController[BaseSerializer]',
         *,
         validate_events: bool,
     ) -> None:
         """Initialize the validator."""
         self._event_model = event_model
-        self._serializer = serializer
+        self._controller = controller
         self._validate_events = validate_events
 
-    def apply_event_pipeline(self, event: Any) -> Any:
+    def apply_event_pipeline(self, event: _EventT) -> _EventT:
         """Runs the pipeline."""
         if not self._validate_events:
             return event
@@ -86,13 +97,20 @@ class StreamingValidator:
             event = func(
                 event,
                 self._event_model,
-                self._serializer,
+                self._controller,
             )
         return event
 
     @abc.abstractmethod
-    def validation_pipeline(self) -> Iterable[_ValidationPipeline[Any]]:
-        """Abstract method to define the event validation pipeline."""
+    def validation_pipeline(self) -> Iterable[_ValidationPipeline[_EventT]]:
+        """
+        Abstract method to define the event validation pipeline.
+
+        .. versionchanged:: 0.18.0
+            The third parameter in a callback is a ``StreamingController``
+            now instead of a just serializer.
+
+        """
         raise NotImplementedError
 
     @classmethod
@@ -119,7 +137,7 @@ class StreamingValidator:
                 status_code,
                 validate_events=extras.validate_events,
             ),
-            serializer=controller.serializer,
+            controller=controller,
             validate_events=extras.validate_events,
         )
 
