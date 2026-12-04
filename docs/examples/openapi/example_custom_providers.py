@@ -8,7 +8,9 @@ from dmr.serializer import ExampleFactory, ExampleProviders
 
 
 def product_providers(factory: type[ExampleFactory]) -> ExampleProviders:
-    return {uuid.UUID: lambda: uuid.UUID(factory.__faker__.uuid4())}
+    return {
+        uuid.UUID: lambda: uuid.UUID('12345678-1234-5678-1234-567812345678'),
+    }
 
 
 class ProductSerializer(MsgspecSerializer):
