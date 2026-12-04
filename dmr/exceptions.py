@@ -26,11 +26,6 @@ class EndpointMetadataError(Exception):
     """Raised when user didn't specify some required endpoint metadata."""
 
 
-@final
-class DataParsingError(Exception):  # TODO: do we need this?
-    """Raised when input data cannot be parsed."""
-
-
 # HTTP errors:
 
 

@@ -141,7 +141,7 @@ def _full_controller(
             parsed_body: Body[_BodyModel],
             parsed_query: Query[int],
         ) -> str:
-            return 'ok'
+            raise NotImplementedError
 
     return _Controller
 
@@ -410,7 +410,7 @@ def test_all_levels_receive_customized_error(
 
         @modify(error_handler=wrap_handler(endpoint_handler))
         def get(self) -> str:
-            return 'ok'
+            raise NotImplementedError
 
         @override
         def handle_error(
@@ -470,7 +470,7 @@ async def test_async_levels_receive_customized_error(
 
         @modify(error_handler=wrap_handler(endpoint_handler))
         async def get(self) -> str:
-            return 'ok'
+            raise NotImplementedError
 
         @override
         async def handle_async_error(
@@ -503,7 +503,7 @@ def test_runtime_auth_error_is_customized(dmr_rf: DMRRequestFactory) -> None:
         auth = (HeaderJWTSyncAuth(),)
 
         def get(self) -> str:
-            return 'ok'
+            raise NotImplementedError
 
     request = dmr_rf.get('/whatever/')
     response = _Controller.as_view()(request)
@@ -575,7 +575,7 @@ def test_runtime_not_acceptable_is_customized(
         }
 
         def get(self) -> str:
-            return 'ok'
+            raise NotImplementedError
 
     request = dmr_rf.get('/whatever/', headers={'Accept': 'wrong'})
     response = _Controller.as_view()(request)

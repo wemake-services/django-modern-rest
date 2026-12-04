@@ -15,10 +15,6 @@ Regular errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.DataParsingError
-  :members:
-  :show-inheritance:
-
 HTTP Errors
 ~~~~~~~~~~~
 

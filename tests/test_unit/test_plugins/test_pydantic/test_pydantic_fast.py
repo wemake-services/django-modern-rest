@@ -109,6 +109,7 @@ def test_invalid_json_native(
         'detail': [
             {
                 'msg': 'Invalid JSON: key must be a string at line 1 column 2',
+                'loc': [],
                 'type': 'value_error',
             },
         ],

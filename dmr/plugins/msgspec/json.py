@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from typing_extensions import TypeForm, override
 
 from dmr.envs import MAX_CACHE_SIZE
-from dmr.exceptions import DataParsingError
+from dmr.exceptions import RequestError
 from dmr.internal.enums import stringify
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.renderers import Renderer
@@ -47,7 +47,7 @@ class MsgspecJsonParser(Parser):
             Simple python object with primitive parts.
 
         Raises:
-            DataParsingError: If error decoding *to_deserialize*.
+            RequestError: If error decoding *to_deserialize*.
             msgspec.ValidationError: When *model* is not ``Any``
                 and validation fails, like with
                 :data:`~dmr.plugins.msgspec.BodyMsgspec`.
@@ -77,7 +77,7 @@ class MsgspecJsonParser(Parser):
             # a penalty for all positive cases.
             if to_deserialize == b'':
                 return decoder.decode(b'null')
-            raise DataParsingError(str(exc)) from exc
+            raise RequestError.from_msg(str(exc)) from None
 
 
 class MsgspecJsonRenderer(Renderer):

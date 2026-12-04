@@ -99,6 +99,7 @@ def test_wrong_settings_validation(
         {'exclude_semantic_auth': set()},
         {'exclude_semantic_auth': frozenset()},
         {'global_error_context': {}},
+        {'global_error_context': {RequestError: RequestError}},
     ],
 )
 @pytest.mark.parametrize('serializer', serializers)

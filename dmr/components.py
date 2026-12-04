@@ -19,7 +19,6 @@ from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm, override
 
 from dmr.exceptions import (
-    DataParsingError,
     EndpointMetadataError,
     RequestError,
     UnsolvableAnnotationsError,
@@ -564,20 +563,19 @@ class BodyComponent(ComponentParser):
                 split_commas=split_commas,
             )
 
-        try:
-            return controller.serializer.deserialize(
-                controller.request.body,
-                parser=parser,
-                request=controller.request,
-                # Regular bodies are decoded into simple python objects,
-                # which are validated later together with all other
-                # components, passing the real model here would raise
-                # errors for some valid cases that we handle later.
-                # Fast bodies are decoded and validated right here:
-                model=field_model if self.pass_model else Any,
-            )
-        except DataParsingError as exc:
-            raise RequestError.from_msg(str(exc)) from None
+        # If something fails inside, we raise
+        # `RequestError` which is handled globally:
+        return controller.serializer.deserialize(
+            controller.request.body,
+            parser=parser,
+            request=controller.request,
+            # Regular bodies are decoded into simple python objects,
+            # which are validated later together with all other
+            # components, passing the real model here would raise
+            # errors for some valid cases that we handle later.
+            # Fast bodies are decoded and validated right here:
+            model=field_model if self.pass_model else Any,
+        )
 
     @override
     def conditional_types(
