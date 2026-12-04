@@ -522,6 +522,10 @@ Error handling
     ...     }
     ... }
 
+  See :ref:`error-context` for more information and examples.
+
+  .. versionadded:: 0.18.0
+
 
 Authentication
 --------------

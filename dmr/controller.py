@@ -1,6 +1,14 @@
 from collections.abc import Callable, Mapping, Sequence, Set
 from http import HTTPMethod, HTTPStatus
-from typing import TYPE_CHECKING, Any, ClassVar, Final, Generic, TypeVar
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Final,
+    Generic,
+    TypeAlias,
+    TypeVar,
+)
 
 from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.utils.functional import classproperty
@@ -57,7 +65,9 @@ _SerializerT_co = TypeVar(
 )
 
 _ResponseT = TypeVar('_ResponseT', bound=HttpResponse)
-_ExceptionT = TypeVar('_ExceptionT', bound=Exception)
+_HttpErrorT = TypeVar('_HttpErrorT', bound=BaseHttpError)
+
+_ErrorContext: TypeAlias = Mapping[type[BaseHttpError], type[BaseHttpError]]
 
 
 class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
@@ -138,6 +148,10 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
             Set it to ``None`` to disable throttling of this controller.
         error_model: Schema type that represents
             and validates common error responses.
+        error_context: Mapping of :exc:`dmr.exceptions.BaseHttpError` types.
+            It is used to change the spec and runtime exception
+            for internal exception types. Overrides the settings value.
+            See :ref:`error-context` for more info.
         is_abstract: Whether or not this controller is abstract.
             We consider controller "abstract" when it does not have
             exact serializer type or exact ``api_endpoints`` instances.
@@ -270,6 +284,7 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
         | None
     ] = EMPTY
     error_model: ClassVar[TypeForm[Any]] = ErrorModel
+    error_context: ClassVar[_ErrorContext | EMPTY] = EMPTY
     is_abstract: ClassVar[bool] = True
     is_async: ClassVar[bool | None] = None  # `None` means that nothing's found
     streaming: ClassVar[bool] = False
@@ -695,7 +710,7 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
         )
 
     @classmethod
-    def resolve_error(cls, exc: type[_ExceptionT]) -> type[_ExceptionT]:
+    def resolve_error(cls, exc_type: type[_HttpErrorT]) -> type[_HttpErrorT]:
         """
         Resolves error class.
 
@@ -704,12 +719,21 @@ class Controller(View, Generic[_SerializerT_co]):  # noqa: WPS214
 
         It is important to return the same subclass or protocol-compatiible
         type instead of the original one.
+        Otherwise, users can have runtime errors not catchable by typing.
 
-        See :data:`dmr.settings.Settings.global_error_context` for more.
+        It follows the usual settings override logic:
+
+        1. If per-controller ``error_context`` is not empty, we use it
+        2. If it is empty, we fallback to per-settings one
+
+        See :ref:`error-context` and
+        :data:`dmr.settings.Settings.global_error_context` for more.
 
         .. versionadded:: 0.18.0
         """
-        return global_resolve_error(exc)
+        if cls.error_context is not EMPTY:
+            return cls.error_context.get(exc_type, exc_type)  # type: ignore[return-value]
+        return global_resolve_error(exc_type)
 
     @classmethod
     def get_schema(  # noqa: WPS210

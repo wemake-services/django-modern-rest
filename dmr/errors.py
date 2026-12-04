@@ -325,10 +325,10 @@ def global_error_handler(
     raise  # noqa: PLE0704
 
 
-_ExceptionT = TypeVar('_ExceptionT', bound=Exception)
+_HttpErrorT = TypeVar('_HttpErrorT', bound=BaseHttpError)
 
 
-def global_resolve_error(exc: type[_ExceptionT]) -> type[_ExceptionT]:
+def global_resolve_error(exc: type[_HttpErrorT]) -> type[_HttpErrorT]:
     """
     Resolves exception type from the global settings.
 
@@ -340,6 +340,9 @@ def global_resolve_error(exc: type[_ExceptionT]) -> type[_ExceptionT]:
     return resolve_setting(  # type: ignore[no-any-return]
         Settings.global_error_context,
     ).get(exc, exc)
+
+
+_ExceptionT = TypeVar('_ExceptionT', bound=Exception)
 
 
 def maybe_replace_error_from_context(
