@@ -21,8 +21,7 @@ from typing_extensions import TypeForm, override
 from dmr.exceptions import (
     DataParsingError,
     EndpointMetadataError,
-    RequestSerializationError,
-    RequestValidationError,
+    RequestError,
     UnsolvableAnnotationsError,
 )
 from dmr.internal.django import (
@@ -328,26 +327,12 @@ class ComponentParser(ResponseSpecProvider):
         For example, when parsing something, we always have an option
         to fail a parsing, if some request does not fit our model.
         """
-        # TODO: move to validation
-        request_serialization_cls = controller_cls.resolve_error(
-            RequestSerializationError,
-        )
-        request_validation_cls = controller_cls.resolve_error(
-            RequestValidationError,
-        )
-        assert (  # noqa: S101
-            request_serialization_cls.status_code
-            == request_validation_cls.status_code
-        ), (
-            'RequestSerializationError and RequestValidationError must have '
-            'the same status codes, got: '
-            f'{request_serialization_cls.status_code} and '
-            f'{request_validation_cls.status_code}'
-        )
         return self._add_new_response(
             ResponseSpec(
                 controller_cls.error_model,
-                status_code=request_serialization_cls.status_code,
+                status_code=(
+                    controller_cls.resolve_error(RequestError).status_code
+                ),
                 # TODO: attach descriptions to exception types and i18n them
                 description='Raised when request components cannot be parsed',
             ),
@@ -592,7 +577,7 @@ class BodyComponent(ComponentParser):
                 model=field_model if self.pass_model else Any,
             )
         except DataParsingError as exc:
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
 
     @override
     def conditional_types(
@@ -843,7 +828,7 @@ class PathComponent(ComponentParser):
         default: Any = EMPTY,
     ) -> Any:
         if controller.args:
-            raise RequestSerializationError(
+            raise RequestError.from_msg(
                 _UNNAMED_PATH_PARAMS_MSG.format(
                     cls=type(controller),
                     field_model=repr(field_model),
@@ -1040,7 +1025,7 @@ class FileMetadataComponent(ComponentParser):
 
         parser = endpoint.request_negotiator(controller.request)
         if not isinstance(parser, SupportsFileParsing):
-            raise RequestSerializationError(
+            raise RequestError.from_msg(
                 _UNSUPPORTED_FILE_PARSER_MSG.format(
                     parser_name=repr(type(parser).__name__),
                 ),

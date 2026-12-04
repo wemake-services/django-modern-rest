@@ -13,7 +13,7 @@ from dmr.exceptions import (
     DataRenderingError,
     InternalServerError,
     NotAuthenticatedError,
-    ResponseValidationError,
+    ResponseError,
 )
 from dmr.internal.context import SerializerContext as SerializerContext
 from dmr.internal.empty import EMPTY
@@ -113,7 +113,7 @@ class Endpoint:  # noqa: WPS214
     )
     payload_builder_cls: ClassVar[type[PayloadBuilder]] = PayloadBuilder
     response_validation_errors: ClassVar[_HttpExceptions] = (
-        ResponseValidationError,
+        ResponseError,
         DataRenderingError,
         InternalServerError,
     )
@@ -622,7 +622,7 @@ class Endpoint:  # noqa: WPS214
         except self.response_validation_errors as exc:
             # We can't call `self.handle_error` or `self.handle_async_error`
             # in exception handlers here,
-            # because it is too late. Since `ResponseValidationError`
+            # because it is too late. Since `ResponseError`
             # happened most likely because the return
             # schema validation was not successful.
             # Calling regular error handling can also create a loop,

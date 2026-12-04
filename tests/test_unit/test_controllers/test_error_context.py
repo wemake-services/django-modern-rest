@@ -20,13 +20,11 @@ from dmr.errors import (
 )
 from dmr.exceptions import (  # noqa: WPS235
     DataRenderingError,
-    EndpointMetadataError,
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
-    RequestSerializationError,
-    RequestValidationError,
-    ResponseValidationError,
+    RequestError,
+    ResponseError,
     TooManyRequestsError,
 )
 from dmr.plugins.pydantic import PydanticSerializer
@@ -37,15 +35,13 @@ from dmr.test import DMRAsyncRequestFactory, DMRRequestFactory
 from dmr.throttling import Rate, SyncThrottle
 from dmr.throttling.backends import SyncDjangoCache
 from dmr.types import EMPTY
-from dmr.validation import SettingsValidator
 
 # All exception types that can be customized via ``error_context`` by default.
 _CUSTOMIZABLE_ERRORS: Final = (
-    RequestSerializationError,
     NotAuthenticatedError,
     NotAcceptableError,
-    RequestValidationError,
-    ResponseValidationError,
+    RequestError,
+    ResponseError,
     InternalServerError,
     DataRenderingError,
     TooManyRequestsError,
@@ -68,20 +64,12 @@ class _CustomNotAcceptableError(NotAcceptableError):
 
 
 @final
-class _CustomSerializationError(RequestSerializationError):
+class _CustomRequestError(RequestError):
     status_code = HTTPStatus.CONFLICT
 
 
 @final
-class _CustomRequestValidationError(RequestValidationError):
-    # NOTE: request validation errors share the schema item
-    # of `RequestSerializationError`, so both must resolve
-    # to the same status code:
-    status_code = HTTPStatus.CONFLICT
-
-
-@final
-class _CustomResponseValidationError(ResponseValidationError):
+class _CustomResponseError(ResponseError):
     status_code = HTTPStatus.BAD_GATEWAY
 
 
@@ -162,9 +150,8 @@ _FULL_ERROR_CONTEXT: Final[ErrorContext] = {  # noqa: WPS407
     NotAuthenticatedError: _CustomAuthError,
     TooManyRequestsError: _CustomThrottlingError,
     NotAcceptableError: _CustomNotAcceptableError,
-    RequestSerializationError: _CustomSerializationError,
-    RequestValidationError: _CustomRequestValidationError,
-    ResponseValidationError: _CustomResponseValidationError,
+    RequestError: _CustomRequestError,
+    ResponseError: _CustomResponseError,
     InternalServerError: _CustomInternalError,
     DataRenderingError: _CustomRenderingError,
 }
@@ -223,16 +210,9 @@ def test_schema_items_from_controller_context() -> None:
         _CustomAuthError.status_code,
         _CustomThrottlingError.status_code,
         _CustomNotAcceptableError.status_code,
-        _CustomSerializationError.status_code,
-        _CustomResponseValidationError.status_code,
+        _CustomRequestError.status_code,
+        _CustomResponseError.status_code,
     }
-    # `RequestValidationError` does not have its own schema item,
-    # it shares the one from `RequestSerializationError`,
-    # that's why both of them must resolve to the same status code:
-    assert (
-        _CustomRequestValidationError.status_code
-        == _CustomSerializationError.status_code
-    )
 
 
 def test_schema_items_from_settings_context(
@@ -389,15 +369,15 @@ def test_maybe_replace_copies_validation_payload() -> None:
 
     class _Controller(Controller[PydanticSerializer]):
         error_context = {
-            RequestValidationError: _CustomRequestValidationError,
+            RequestError: _CustomRequestError,
         }
 
         def get(self) -> str:
             raise NotImplementedError
 
-    exc = RequestValidationError([{'msg': 'wrong'}])
+    exc = RequestError([{'msg': 'wrong'}])
     replaced = maybe_replace_error_from_context(_Controller(), exc)
-    assert type(replaced) is _CustomRequestValidationError  # noqa: WPS516
+    assert type(replaced) is _CustomRequestError  # noqa: WPS516
     assert replaced.payload == exc.payload
 
 
@@ -638,12 +618,11 @@ def test_runtime_not_acceptable_is_customized(
 def test_runtime_serialization_is_customized(
     dmr_rf: DMRRequestFactory,
 ) -> None:
-    """Ensures that `RequestSerializationError` is replaced in runtime."""
+    """Ensures that `RequestError` is replaced in runtime."""
 
     class _Controller(Controller[PydanticSerializer]):
         error_context = {
-            RequestSerializationError: _CustomSerializationError,
-            RequestValidationError: _CustomRequestValidationError,
+            RequestError: _CustomRequestError,
         }
 
         def post(self, parsed_body: Body[_BodyModel]) -> str:
@@ -654,26 +633,9 @@ def test_runtime_serialization_is_customized(
         data='{',
         content_type='application/json',
     )
-
     response = _Controller.as_view()(request)
-
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.CONFLICT, response.content
-
-
-def test_runtime_body_validation_is_customized(
-    dmr_rf: DMRRequestFactory,
-) -> None:
-    """Ensures that `RequestValidationError` is replaced in runtime."""
-
-    class _Controller(Controller[PydanticSerializer]):
-        error_context = {
-            RequestSerializationError: _CustomSerializationError,
-            RequestValidationError: _CustomRequestValidationError,
-        }
-
-        def post(self, parsed_body: Body[_BodyModel]) -> str:
-            return 'ok'
 
     request = dmr_rf.post(
         '/whatever/',
@@ -688,11 +650,11 @@ def test_runtime_body_validation_is_customized(
 def test_runtime_response_is_customized(
     dmr_rf: DMRRequestFactory,
 ) -> None:
-    """Ensures that `ResponseValidationError` is replaced in runtime."""
+    """Ensures that `ResponseError` is replaced in runtime."""
 
     class _Controller(Controller[PydanticSerializer]):
         error_context = {
-            ResponseValidationError: _CustomResponseValidationError,
+            ResponseError: _CustomResponseError,
         }
 
         def get(self) -> str:

@@ -6,7 +6,7 @@ import xmltodict_rs as xmltodict
 from django.http import HttpRequest
 from typing_extensions import override
 
-from dmr.exceptions import RequestSerializationError
+from dmr.exceptions import RequestError
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.renderers import Renderer
 
@@ -42,7 +42,7 @@ class XmlParser(Parser):
         except expat.ExpatError as exc:
             if to_deserialize == b'':
                 return {}
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
 
 
 class XmlRenderer(Renderer):

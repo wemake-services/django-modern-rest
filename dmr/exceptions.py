@@ -27,7 +27,7 @@ class EndpointMetadataError(Exception):
 
 
 @final
-class DataParsingError(Exception):
+class DataParsingError(Exception):  # TODO: do we need this?
     """Raised when input data cannot be parsed."""
 
 
@@ -77,8 +77,8 @@ class BaseValidationError(BaseHttpError):
 
     .. versionchanged:: 0.18.0
         It use to be named ``ValidationError`` before.
-        It is not split into :exc:`RequestValidationError`
-        and :exc:`ResponseValidationError`.
+        It is not split into :exc:`RequestError`
+        and :exc:`ResponseError`.
         Can no longer customize the status code on the instance.
 
     """
@@ -93,38 +93,6 @@ class BaseValidationError(BaseHttpError):
         self.payload = payload
         super().__init__(self.payload)
 
-
-class RequestValidationError(BaseValidationError):
-    """
-    Raised when we cannot properly validate response model.
-
-    It should be only raised when serializer raise
-    its internal validation error.
-
-    It is an universal way of handling validation errors
-    from different serializers.
-
-    .. versionadded:: 0.18.0
-    """
-
-    status_code = HTTPStatus.BAD_REQUEST
-
-
-class ResponseValidationError(BaseValidationError):
-    """
-    Raised when we cannot properly validate response model.
-
-    It should be only raised when serializer raise
-    its internal validation error.
-
-    It is an universal way of handling validation errors
-    from different serializers.
-
-    .. versionadded:: 0.18.0
-    """
-
-    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
-
     @classmethod
     def from_msg(cls, msg: StrOrPromise) -> Self:
         """
@@ -138,10 +106,36 @@ class ResponseValidationError(BaseValidationError):
         return cls([ErrorDetail(msg=str(msg), type=ErrorType.value_error)])
 
 
-class RequestSerializationError(BaseHttpError):
-    """Raised when we fail to parse some request part."""
+class RequestError(BaseValidationError):
+    """
+    Raised when we cannot properly validate response model.
+
+    It should be only raised when serializer raise
+    its internal validation error.
+
+    It is an universal way of handling validation errors
+    from different serializers.
+
+    .. versionadded:: 0.18.0
+    """
 
     status_code = HTTPStatus.BAD_REQUEST
+
+
+class ResponseError(BaseValidationError):
+    """
+    Raised when we cannot properly validate response model.
+
+    It should be only raised when serializer raise
+    its internal validation error.
+
+    It is an universal way of handling validation errors
+    from different serializers.
+
+    .. versionadded:: 0.18.0
+    """
+
+    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
 
 
 class NotAcceptableError(BaseHttpError):

@@ -9,7 +9,7 @@ from django.http import HttpRequest
 from django.http.multipartparser import MultiPartParserError
 from typing_extensions import TypeForm, override
 
-from dmr.exceptions import DataParsingError, RequestSerializationError
+from dmr.exceptions import DataParsingError, RequestError
 from dmr.internal.django import parse_as_post
 from dmr.internal.json import JsonModule, NativeJson
 from dmr.metadata import EndpointMetadata, ResponseSpec, ResponseSpecProvider
@@ -318,7 +318,7 @@ class MultiPartParser(
             # So, any errors that will happen will happen here.
             request.POST, request.FILES  # noqa: B018  # pyright: ignore[reportUnusedExpression]
         except (MultiPartParserError, TooManyFilesSent) as exc:
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
         # It is already parsed by Django itself, no need to return anything.
 
     @override
@@ -392,7 +392,7 @@ class FormUrlEncodedParser(
             # So, any errors that will happen will happen here.
             request.POST  # noqa: B018
         except BadRequest as exc:
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
         # It is already parsed by Django itself, no need to return anything.
 
 

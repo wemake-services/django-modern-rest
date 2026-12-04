@@ -71,7 +71,7 @@ Here's how we select a parser, when it is needed:
    We match them in order based on ``'specificity', 'quality'``,
    the first match wins
 5. If no parser fits the request's content type, we raise
-   :exc:`~dmr.exceptions.RequestSerializationError`
+   :exc:`~dmr.exceptions.RequestError`
 
 We select :class:`~dmr.renderers.Renderer` instance
 for all responses (including error responses), before performing any logic.
@@ -88,7 +88,7 @@ Here's how we select a renderer:
    to match the best accepted type, based on ``quality, specificity``,
    the first match wins
 4. If no renderer fits for the accepted content types, we raise
-   :exc:`~dmr.exceptions.ResponseValidationError`
+   :exc:`~dmr.exceptions.ResponseError`
 
 .. note::
 

@@ -21,7 +21,7 @@ How does it work?
   for this single parsing model
 - If everything is ok, we call the needed endpoint with the correct data
 - If there's a parsing error we raise
-  :exc:`~dmr.exceptions.RequestSerializationError`
+  :exc:`~dmr.exceptions.RequestError`
   and return a beautiful error message for the user
 
 You can use existing ones or create your own.

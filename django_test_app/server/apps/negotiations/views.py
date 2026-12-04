@@ -9,10 +9,7 @@ from django.http import HttpRequest, HttpResponse
 from typing_extensions import override
 
 from dmr import Body, Controller, ResponseSpec, validate
-from dmr.exceptions import (
-    DataRenderingError,
-    RequestSerializationError,
-)
+from dmr.exceptions import DataRenderingError, RequestError
 from dmr.negotiation import ContentType, conditional_type
 from dmr.parsers import DeserializeFunc, Parser, Raw
 from dmr.plugins.pydantic import PydanticSerializer
@@ -46,7 +43,7 @@ class XmlParser(Parser):
                 force_list={'detail', 'loc'},
             )
         except expat.ExpatError as exc:
-            raise RequestSerializationError(str(exc)) from None
+            raise RequestError.from_msg(str(exc)) from None
         return parsed[next(iter(parsed.keys()))]
 
     def _postprocessor(

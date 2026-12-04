@@ -26,19 +26,15 @@ HTTP Errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestSerializationError
-  :members:
-  :show-inheritance:
-
 .. autoexception:: dmr.exceptions.BaseValidationError
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestValidationError
+.. autoexception:: dmr.exceptions.RequestError
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.ResponseValidationError
+.. autoexception:: dmr.exceptions.ResponseError
   :members:
   :show-inheritance:
 

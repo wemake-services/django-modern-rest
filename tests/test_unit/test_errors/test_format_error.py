@@ -9,9 +9,8 @@ from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
-    RequestSerializationError,
-    RequestValidationError,
-    ResponseValidationError,
+    RequestError,
+    ResponseError,
 )
 
 
@@ -50,15 +49,9 @@ from dmr.exceptions import (
             {'detail': [{'msg': 'oops', 'type': 'custom_type'}]},
         ),
         (
-            ((RequestSerializationError('cannot parse body'),), {}),
-            {
-                'detail': [{'msg': 'cannot parse body', 'type': 'value_error'}],
-            },
-        ),
-        (
             (
                 (
-                    RequestValidationError(
+                    RequestError(
                         [
                             {
                                 'msg': 'too short',
@@ -83,7 +76,7 @@ from dmr.exceptions import (
         (
             (
                 (
-                    ResponseValidationError(
+                    ResponseError(
                         [
                             {
                                 'msg': 'too short',

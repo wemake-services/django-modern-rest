@@ -24,7 +24,6 @@ from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
-    RequestSerializationError,
     TooManyRequestsError,
 )
 from dmr.security.base import add_www_authenticate
@@ -119,7 +118,6 @@ def format_error(  # noqa: C901, WPS231
     if isinstance(
         error,
         (
-            RequestSerializationError,
             NotAcceptableError,
             NotAuthenticatedError,
             TooManyRequestsError,
@@ -232,7 +230,6 @@ def wrap_handler(
 
 # NOTE: keep this tuple in sync with `format_error()`
 _default_handled_excs: Final = (
-    RequestSerializationError,
     NotAuthenticatedError,
     NotAcceptableError,
     BaseValidationError,

@@ -8,10 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm
 
 from dmr.errors import ErrorDetail
-from dmr.exceptions import (
-    DataRenderingError,
-    RequestSerializationError,
-)
+from dmr.exceptions import DataRenderingError, RequestError
 from dmr.internal.types import EMPTY
 from dmr.parsers import Parser, Raw
 from dmr.renderers import Renderer
@@ -247,7 +244,7 @@ class BaseSerializer:  # noqa: WPS214
         Only add types that are common for all potential plugins here.
         Should be called inside :meth:`deserialize`.
         """
-        raise RequestSerializationError(
+        raise RequestError.from_msg(
             _CANNOT_DESERIALIZE_MSG.format(
                 value=to_deserialize,
                 type=type(to_deserialize),

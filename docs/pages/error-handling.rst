@@ -59,8 +59,8 @@ the error handling pipeline. For example:
 - It is handled in a custom endpoint-level handler,
   which raises ``YourIntermediateError`` instead
 - Custom controller-level handler catches it and raises
-  :exc:`~dmr.exceptions.ResponseValidationError` instead
-- ``ResponseValidationError`` is handled by the default
+  :exc:`~dmr.exceptions.ResponseError` instead
+- ``ResponseError`` is handled by the default
   :func:`~dmr.errors.global_error_handler` and returns an expected response
 
 
