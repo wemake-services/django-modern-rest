@@ -595,7 +595,7 @@ def test_runtime_serialization_is_customized(
         }
 
         def post(self, parsed_body: Body[_BodyModel]) -> str:
-            return 'ok'
+            raise NotImplementedError
 
     request = dmr_rf.post(
         '/whatever/',
@@ -650,7 +650,7 @@ def test_runtime_settings_error_context(
         auth = (HeaderJWTSyncAuth(),)
 
         def get(self) -> str:
-            return 'ok'
+            raise NotImplementedError
 
     request = dmr_rf.get('/whatever/')
     response = _Controller.as_view()(request)

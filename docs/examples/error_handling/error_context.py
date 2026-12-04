@@ -23,5 +23,5 @@ class ApiController(Controller[PydanticFastSerializer]):
         return 'inside'
 
 
-# run: {"controller": "ApiController", "method": "get", "url": "/api/example/", "assert-error-text": "418", "fail-with-body": false, "curl_args": ["-D", "-"]}  # noqa: ERA001, E501
+# run: {"controller": "ApiController", "method": "get", "url": "/api/example/", "assert-error-text": "407", "fail-with-body": false, "curl_args": ["-D", "-"]}  # noqa: ERA001, E501
 # openapi: {"controller": "ApiController", "openapi_url": "/docs/openapi.json/"}  # noqa: ERA001
