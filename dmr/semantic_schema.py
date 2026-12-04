@@ -190,20 +190,22 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
     ) -> list[ResponseSpec]:
         """Provides responses that can happen when returning invalid data."""
         error_cls = controller_cls.resolve_error(ResponseError)
+        status_code = (
+            error_cls.status_code
+            if self.status_code is EMPTY
+            else self.status_code
+        )
+        description = (
+            error_cls.description
+            if self.description is EMPTY
+            else self.description
+        )
         return (
             self._add_new_response(
                 ResponseSpec(
                     return_type=controller_cls.error_model,
-                    status_code=(
-                        error_cls.status_code
-                        if self.status_code is EMPTY
-                        else self.status_code
-                    ),
-                    description=(
-                        error_cls.description
-                        if self.description is EMPTY
-                        else self.description
-                    ),
+                    status_code=status_code,
+                    description=description,
                 ),
                 existing_responses,
             )

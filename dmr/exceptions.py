@@ -116,7 +116,9 @@ class RequestError(BaseValidationError):
     """
 
     status_code = HTTPStatus.BAD_REQUEST
-    description = _('Raised when request components cannot be parsed')
+    description: ClassVar[StrOrPromise] = _(
+        'Raised when request components cannot be parsed',
+    )
 
 
 class ResponseError(BaseValidationError):
@@ -133,7 +135,7 @@ class ResponseError(BaseValidationError):
     """
 
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
-    description = _(
+    description: ClassVar[StrOrPromise] = _(
         'Raised when returned response does not match the response schema',
     )
 
@@ -142,7 +144,9 @@ class NotAcceptableError(BaseHttpError):
     """Raised when client provides wrong ``Accept`` header."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
-    description = _('Raised when provided `Accept` header cannot be satisfied')
+    description: ClassVar[StrOrPromise] = _(
+        'Raised when provided `Accept` header cannot be satisfied',
+    )
 
 
 class NotAuthenticatedError(BaseHttpError):
@@ -150,7 +154,9 @@ class NotAuthenticatedError(BaseHttpError):
 
     default_message: ClassVar[StrOrPromise] = _('Not authenticated')
     status_code = HTTPStatus.UNAUTHORIZED
-    description = _('Raised when auth was not successful')
+    description: ClassVar[StrOrPromise] = _(
+        'Raised when auth was not successful',
+    )
 
     def __init__(
         self,
@@ -182,7 +188,9 @@ class TooManyRequestsError(BaseHttpError):
 
     default_message: ClassVar[StrOrPromise] = _('Too many requests')
     status_code = HTTPStatus.TOO_MANY_REQUESTS
-    description = _('Raised when throttling rate was hit')
+    description: ClassVar[StrOrPromise] = _(
+        'Raised when throttling rate was hit',
+    )
 
     def __init__(
         self,
