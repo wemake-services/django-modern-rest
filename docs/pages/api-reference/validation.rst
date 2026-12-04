@@ -22,6 +22,13 @@ Serialization
 .. autoclass:: dmr.serializer.BaseSerializer
   :members:
 
+.. autoclass:: dmr.serializer.ExampleFactory
+  :members:
+
+.. autodata:: dmr.serializer.ExampleProviders
+
+.. autodata:: dmr.serializer.ExamplesHook
+
 .. autoclass:: dmr.serializer.BaseEndpointOptimizer
   :members:
 

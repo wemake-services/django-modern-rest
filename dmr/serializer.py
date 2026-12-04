@@ -1,10 +1,21 @@
 import abc
 import dataclasses
+import datetime as dt
 from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, Any, ClassVar, Final, TypeAlias, final
+from random import Random
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Final,
+    Protocol,
+    TypeAlias,
+    final,
+)
 
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
+from faker import Faker
 from typing_extensions import TypeForm
 
 from dmr.errors import ErrorDetail
@@ -25,6 +36,63 @@ SchemaDef: TypeAlias = tuple[
     dict[str, Any],
     dict[str, Any],
 ]
+
+
+class ExampleFactory(Protocol):
+    """
+    Example factory class passed to an ``examples_hook``.
+
+    The hook receives the factory class that generates the plain examples,
+    so its providers can generate values in the same fixed bounds
+    and from the same seeded random streams.
+
+    The factory class provides:
+
+    - ``random_datetime``: returns a random datetime within fixed bounds,
+      the same one used for plain ``datetime`` examples.
+    - ``__model__``: the model the factory builds examples for.
+    - ``__faker__``: the seeded ``Faker`` instance the factory uses,
+      generate fake values from it to stay reproducible.
+    - ``__random__``: the seeded ``random.Random`` instance the factory uses,
+      draw random values from it to stay reproducible.
+    - ``__random_seed__``: the seed both random streams were created from.
+    - ``__use_defaults__``: whether the factory uses default values.
+    - ``__use_examples__``: whether the factory uses provided examples.
+    """
+
+    __model__: type[Any]
+    __faker__: ClassVar[Faker]
+    __random__: ClassVar[Random]
+    __random_seed__: ClassVar[int]
+    __use_defaults__: ClassVar[bool]
+    __use_examples__: ClassVar[bool]
+
+    @classmethod
+    def random_datetime(cls) -> dt.datetime:
+        """Return a random datetime within fixed bounds."""
+        ...
+
+
+ExampleProviders: TypeAlias = dict[Any, Callable[[], Any]]
+"""
+Mapping of types to no-argument callables generating example values.
+
+Used by ``examples_hook`` to provide extra example providers
+for types the OpenAPI example factory cannot provide itself
+(e.g. types from optional dependencies it must not import).
+"""
+
+ExamplesHook: TypeAlias = Callable[
+    [type[ExampleFactory]],
+    ExampleProviders,
+]
+"""
+Hook that provides extra example providers for a serializer.
+
+Receives the example factory class and returns a mapping
+of types to no-argument callables that generate example values
+of these types. ``None`` by default, meaning no extra providers.
+"""
 
 
 @final
@@ -183,6 +251,13 @@ class BaseSerializer:  # noqa: WPS214
             Type that pre-compiles / creates / caches models in import time.
             Required to be set in subclasses.
         schema_generator: Generates schema and schema names for the OpenAPI.
+        examples_hook: Callable that provides extra example providers
+            for OpenAPI example generation. It receives the example
+            factory class (see :class:`ExampleFactory`), whose
+            ``random_datetime`` returns random datetimes in fixed bounds,
+            and returns a mapping of types to no-argument callables
+            that generate example values of these types.
+            `None` by default, meaning no extra providers.
 
     """
 
@@ -192,6 +267,9 @@ class BaseSerializer:  # noqa: WPS214
     validation_error: ClassVar[type[Exception]]
     optimizer: ClassVar[type[BaseEndpointOptimizer]]
     schema_generator: ClassVar[type[BaseSchemaGenerator]]
+
+    # Optional API, `None` by default:
+    examples_hook: ClassVar[ExamplesHook | None] = None
 
     @classmethod
     @abc.abstractmethod

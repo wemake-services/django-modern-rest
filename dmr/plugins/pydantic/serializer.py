@@ -27,6 +27,7 @@ from dmr.exceptions import (
 )
 from dmr.internal.json import NativeJson, json_loads
 from dmr.parsers import Parser, Raw
+from dmr.plugins.pydantic.example import get_example_providers
 from dmr.plugins.pydantic.schema import PydanticSchemaGenerator
 from dmr.renderers import Renderer
 from dmr.serializer import (
@@ -34,6 +35,7 @@ from dmr.serializer import (
     BaseSerializer,
     ContextField,
     ContextModel,
+    ExamplesHook,
     context_field_tuples,
 )
 from dmr.types import EMPTY
@@ -137,6 +139,8 @@ class PydanticSerializer(BaseSerializer):
     to_model_kwargs: ClassVar[ToModelKwargs] = {
         'by_alias': True,
     }
+
+    examples_hook: ClassVar[ExamplesHook | None] = get_example_providers
 
     @override
     @classmethod

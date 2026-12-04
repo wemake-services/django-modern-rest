@@ -704,6 +704,11 @@ OpenAPI
     so there's no single endpoint to read a local seed from.
     See :ref:`openapi-examples-generation`.
 
+  .. note::
+
+    ``FutureDate`` and ``FutureDatetime`` examples still change with time:
+    they have to be after now, so they cannot use fixed bounds.
+
 .. data:: dmr.settings.Settings.openapi_static_cdn
 
   Default: ``{}``

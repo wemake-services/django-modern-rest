@@ -90,6 +90,8 @@ ignore_imports =
   dmr.openapi.openapi -> openapi_spec_validator
   # Examples generation:
   dmr.openapi.mappers.example -> polyfactory
+  # Pydantic example factory:
+  dmr.plugins.pydantic.example -> polyfactory
   # Yaml:
   dmr.openapi.views.yaml -> yaml
   dmr.management.commands.dmr_export_schema -> yaml
