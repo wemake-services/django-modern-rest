@@ -137,7 +137,7 @@ def test_format_error_from_ise_debug(
 
     formatted = format_error(exc)
 
-    assert formatted == {'detail': [{'msg': exc.args[0]}]}
+    assert formatted == {'detail': [{'msg': exc.msg}]}
 
 
 def test_format_error_from_ise_no_debug(
@@ -150,7 +150,7 @@ def test_format_error_from_ise_no_debug(
     formatted = format_error(exc)
 
     assert formatted == {
-        'detail': [{'msg': str(InternalServerError.default_message)}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     }
 
 

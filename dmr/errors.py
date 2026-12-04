@@ -121,8 +121,19 @@ def format_error(  # noqa: C901, WPS231
             TooManyRequestsError,
         ),
     ):
-        error_type = getattr(error, 'error_type', ErrorType.value_error)
+        error_type = error_type or getattr(
+            error,
+            'error_type',
+            ErrorType.value_error,
+        )
         error = str(error.args[0])
+    elif isinstance(error, InternalServerError):
+        error_type = error_type or getattr(
+            error,
+            'error_type',
+            ErrorType.internal_error,
+        )
+        error = str(error if settings.DEBUG else error.default_message)
 
     if isinstance(error, str):
         msg: ErrorDetail = {'msg': error}
@@ -131,20 +142,6 @@ def format_error(  # noqa: C901, WPS231
         if error_type is not None:
             msg.update({'type': str(error_type)})
         return {'detail': [msg]}
-
-    if isinstance(error, InternalServerError):
-        return {
-            'detail': [
-                {
-                    'msg': (
-                        str(error)
-                        if settings.DEBUG
-                        else str(error.default_message)
-                    ),
-                    'type': ErrorType.internal_error,
-                },
-            ],
-        }
 
     raise NotImplementedError(
         f'Cannot format error {error!r} of type {type(error)} safely',

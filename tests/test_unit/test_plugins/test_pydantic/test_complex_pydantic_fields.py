@@ -219,7 +219,7 @@ def test_pydantic_arbitrary_types(
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert response.headers == {'Content-Type': 'application/json'}
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Response data rendering failed'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     })
 
 
@@ -243,6 +243,7 @@ def test_pydantic_arbitrary_types_debug(
                     'Unable to serialize unknown type: '
                     "<class 'test_complex_pydantic_fields._User'>"
                 ),
+                'type': 'internal_error',
             },
         ],
     })
@@ -267,7 +268,7 @@ def test_complex_pydantic_out_object(
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(response.content) == snapshot({
-        'detail': [{'msg': 'Response data rendering failed'}],
+        'detail': [{'msg': 'Internal server error', 'type': 'internal_error'}],
     })
 
 

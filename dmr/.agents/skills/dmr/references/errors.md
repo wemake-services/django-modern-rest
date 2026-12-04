@@ -100,7 +100,7 @@ class MyController(Controller[MsgspecSerializer]):
     ) -> HttpResponse:
         if isinstance(exc, APIError):  # unnecessary!
             return self.to_error(
-                exc.args[0],
+                exc.raw_data,
                 status_code=exc.status_code,
             )
         raise exc from None

@@ -21,8 +21,8 @@ from typing_extensions import TypedDict, TypeForm, override
 from dmr.envs import MAX_CACHE_SIZE
 from dmr.errors import ErrorDetail, ErrorType
 from dmr.exceptions import (
-    InternalServerError,
     EndpointMetadataError,
+    InternalServerError,
     RequestError,
 )
 from dmr.internal.json import NativeJson, json_loads

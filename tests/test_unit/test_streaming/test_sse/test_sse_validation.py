@@ -12,7 +12,7 @@ from inline_snapshot import snapshot
 
 from dmr import APIError, ResponseSpec
 from dmr.errors import ErrorModel, format_error
-from dmr.exceptions import InternalServerError, EndpointMetadataError
+from dmr.exceptions import EndpointMetadataError, InternalServerError
 from dmr.negotiation import ContentType
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.serializer import BaseSerializer
