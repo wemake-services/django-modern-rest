@@ -1,10 +1,11 @@
 from http import HTTPStatus
 
-from dirty_equals import IsStr
+from dirty_equals import IsInstance
 from inline_snapshot import snapshot
 
 from dmr import Body, Controller, ResponseSpec, modify
 from dmr.plugins.pydantic import PydanticSerializer
+from django.utils.functional import Promise
 
 
 class _Controller(Controller[PydanticSerializer]):
@@ -49,12 +50,12 @@ def test_collected_responses() -> None:
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_Controller.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
     })
     assert _Controller.api_endpoints['GET'].metadata.responses == snapshot({
@@ -70,12 +71,12 @@ def test_collected_responses() -> None:
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_Controller.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
     })
 
@@ -99,17 +100,17 @@ def test_collected_responses_with_parsing() -> None:
         HTTPStatus.BAD_REQUEST: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.BAD_REQUEST,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
     })
 
@@ -135,6 +136,6 @@ def test_collected_responses_without_validation() -> None:
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_ControllerWithParsing.error_model,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
     })

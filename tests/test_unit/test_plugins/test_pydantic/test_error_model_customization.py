@@ -4,7 +4,8 @@ from http import HTTPStatus
 from typing import Any, ClassVar, final
 
 import pytest
-from dirty_equals import IsStr
+from dirty_equals import IsInstance, IsStr
+from django.utils.functional import Promise
 from django.conf import LazySettings
 from django.contrib.auth.models import AnonymousUser, User
 from django.http import HttpRequest, HttpResponse
@@ -99,23 +100,23 @@ def test_error_message_controller_customization(
         HTTPStatus.BAD_REQUEST: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.BAD_REQUEST,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.NOT_ACCEPTABLE: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.NOT_ACCEPTABLE,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         # From controller:
         HTTPStatus.UNAUTHORIZED: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.UNAUTHORIZED,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.UNPROCESSABLE_ENTITY: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsInstance(Promise),  # type: ignore[arg-type]
         ),
         HTTPStatus.FORBIDDEN: ResponseSpec(
             return_type=_CustomErrorModel,

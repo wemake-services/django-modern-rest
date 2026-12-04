@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
-from django.utils.encoding import force_str
 from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm, override
 
@@ -232,7 +231,7 @@ def csrf_message(reason: str) -> str:
     if reason and settings.DEBUG:
         return _CSRF_FAILED_WITH_REASON_MSG.format(reason=reason)  # type: ignore[no-any-return]
 
-    return force_str(_CSRF_FAILED_MSG)
+    return str(_CSRF_FAILED_MSG)
 
 
 class _CSRFViewProtocol(Protocol):

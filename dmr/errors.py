@@ -14,7 +14,6 @@ from typing import (
 )
 
 from django.http import HttpResponse
-from django.utils.encoding import force_str
 from typing_extensions import TypedDict
 
 from dmr.exceptions import (
@@ -141,7 +140,7 @@ def format_error(  # noqa: C901, WPS231
                     'msg': (
                         str(error)
                         if settings.DEBUG
-                        else force_str(error.default_message)
+                        else str(error.default_message)
                     ),
                     # TODO: use `internal_error` as a type?
                 },
