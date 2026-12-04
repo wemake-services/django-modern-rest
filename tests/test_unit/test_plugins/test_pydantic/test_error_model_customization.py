@@ -4,11 +4,11 @@ from http import HTTPStatus
 from typing import Any, ClassVar, final
 
 import pytest
-from dirty_equals import IsInstance, IsStr, IsOneOf
-from django.utils.functional import Promise
+from dirty_equals import IsInstance, IsOneOf, IsStr
 from django.conf import LazySettings
 from django.contrib.auth.models import AnonymousUser, User
 from django.http import HttpRequest, HttpResponse
+from django.utils.functional import Promise
 from inline_snapshot import snapshot
 from typing_extensions import TypedDict, TypeForm
 

@@ -1,11 +1,11 @@
 from http import HTTPStatus
 
-from dirty_equals import IsInstance, IsStr, IsOneOf
+from dirty_equals import IsInstance, IsOneOf, IsStr
+from django.utils.functional import Promise
 from inline_snapshot import snapshot
 
 from dmr import Body, Controller, ResponseSpec, modify
 from dmr.plugins.pydantic import PydanticSerializer
-from django.utils.functional import Promise
 
 IsStrOrPromise = IsOneOf(IsStr(), IsInstance(Promise))
 
