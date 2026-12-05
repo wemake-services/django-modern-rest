@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-04-21 08:28+0600\n"
 "Last-Translator: YOUR NAME <YOUR@EMAIL.COM>\n"
 "Language-Team: Kyrgyz\n"
@@ -66,6 +66,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "Өтүнүчтөр өтө көп"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "CSRF катасы."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -109,9 +115,6 @@ msgstr "Жараксыз курсор"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF катасы: {reason}"
-
-msgid "CSRF Failed."
-msgstr "CSRF катасы."
 
 msgid "BlocklistedJWToken"
 msgstr "Бөгөттөлгөн JWT токен"

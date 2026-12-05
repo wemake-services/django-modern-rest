@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-07-29 01:21+0330\n"
 "Last-Translator: Sadra Aghajanloo aghajanlo.sadra@gmail.com>\n"
 "Language-Team: Persian <fa@li.org>\n"
@@ -66,6 +66,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "تعداد درخواست‌ها بیش از حد مجاز است"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "خطای CSRF."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -109,9 +115,6 @@ msgstr "کرسر نامعتبر"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "خطای CSRF: {reason}"
-
-msgid "CSRF Failed."
-msgstr "خطای CSRF."
 
 msgid "BlocklistedJWToken"
 msgstr "توکن JWT مسدودشده"
