@@ -25,7 +25,7 @@ class _CsrfController(Controller[PydanticFastSerializer]):
     error_context = {CSRFError: _CustomCSRFError}
 
     def post(self) -> str:
-        return 'ok'
+        raise NotImplementedError
 
 
 urlpatterns = [
