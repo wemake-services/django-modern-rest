@@ -469,6 +469,6 @@ Which is all that is needed to protect both sync and async views:
 .. seealso::
 
   - https://www.django-rest-framework.org/api-guide/authentication/#tokenauthentication
-  - https://django-ninja.dev/guides/authentication/?h=#api-key
+  - https://django-ninja.dev/guide/authentication/#api-key
 
 See :doc:`API reference </pages/api-reference/auth/token>`.
