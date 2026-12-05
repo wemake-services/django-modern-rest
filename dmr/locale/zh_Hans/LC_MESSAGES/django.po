@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-06-23 10:00-0500\n"
 "Last-Translator: Maier Yan <cozysweets101@gmail.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -64,6 +64,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "请求过多"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "CSRF 验证失败."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -103,9 +109,6 @@ msgstr "无效的光标"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF 验证失败：{reason}"
-
-msgid "CSRF Failed."
-msgstr "CSRF 验证失败."
 
 msgid "BlocklistedJWToken"
 msgstr "已加入黑名单的 JWT 令牌"

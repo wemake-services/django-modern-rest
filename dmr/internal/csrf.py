@@ -1,10 +1,11 @@
-from http import HTTPStatus
 from typing import TYPE_CHECKING, final
 
 from django.conf import settings
 from django.http import HttpRequest
 from django.http.request import HttpHeaders
 from django.middleware.csrf import CsrfViewMiddleware
+
+from dmr.exceptions import CSRFError
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -19,15 +20,10 @@ def ensure_csrf(controller: 'Controller[BaseSerializer]') -> None:
     Since it uses the standard Django tooling, the default middleware
     checks ``csrf_processing_done`` which is set on each successful check.
     """
-    from dmr.response import APIError  # noqa: PLC0415
-
     reason = _check_csrf_failure(controller.request)
 
     if reason is not None:
-        raise APIError(  # TODO: custom CSRF exception?
-            controller.format_error(reason),
-            status_code=HTTPStatus.FORBIDDEN,
-        )
+        raise CSRFError(reason)
 
 
 def csrf_header_name() -> str:

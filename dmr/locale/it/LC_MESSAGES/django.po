@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-07-11 19:25+0200\n"
 "Last-Translator: Stefano Fusai <stefanofusai@gmail.com>\n"
 "Language-Team: Italian\n"
@@ -67,6 +67,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "Troppe richieste"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "Verifica CSRF non riuscita."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -110,9 +116,6 @@ msgstr "Cursore non valido"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "Verifica CSRF non riuscita: {reason}"
-
-msgid "CSRF Failed."
-msgstr "Verifica CSRF non riuscita."
 
 msgid "BlocklistedJWToken"
 msgstr "Token JWT bloccato"

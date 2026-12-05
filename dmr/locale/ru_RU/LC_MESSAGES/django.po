@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-03-22 13:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -66,6 +66,12 @@ msgstr "Возвращается, когда достигнут лимит за�
 msgid "Too many requests"
 msgstr "Слишком много запросов"
 
+msgid "Raised when CSRF check fails"
+msgstr "Возвращается, когда CSRF проверка не проходит"
+
+msgid "CSRF Failed."
+msgstr "Проверка CSRF не пройдена."
+
 msgid "Raised when request components cannot be parsed"
 msgstr "Возвращается, когда тело запроса не может быть разпаршено"
 
@@ -107,9 +113,6 @@ msgstr "Некорректный курсор"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "Проверка CSRF не пройдена: {reason}"
-
-msgid "CSRF Failed."
-msgstr "Проверка CSRF не пройдена."
 
 msgid "BlocklistedJWToken"
 msgstr "Заблокированный JWT токен"

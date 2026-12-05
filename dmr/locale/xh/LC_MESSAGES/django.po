@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest 0.17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-10-25 14:30+0200\n"
 "Last-Translator: \n"
 "Language-Team: Xhosa <xh@li.org>\n"
@@ -66,6 +66,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "Izicelo ezininzi kakhulu"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "I-CSRF ayiphumelelanga."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -109,9 +115,6 @@ msgstr "Ikhesa elingasebenziyo"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "I-CSRF ayiphumelelanga: {reason}"
-
-msgid "CSRF Failed."
-msgstr "I-CSRF ayiphumelelanga."
 
 msgid "BlocklistedJWToken"
 msgstr "I-JWToken evalelwe ngaphandle"

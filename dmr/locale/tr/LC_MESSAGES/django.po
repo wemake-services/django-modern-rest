@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-06-23 12:00+0300\n"
 "Last-Translator: \n"
 "Language-Team: Turkish <tr@li.org>\n"
@@ -66,6 +66,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr "Çok fazla istek"
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "CSRF doğrulaması başarısız oldu."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -109,9 +115,6 @@ msgstr "Geçersiz imleç"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF doğrulaması başarısız oldu: {reason}"
-
-msgid "CSRF Failed."
-msgstr "CSRF doğrulaması başarısız oldu."
 
 msgid "BlocklistedJWToken"
 msgstr "Engellenen JWT Belirteci"

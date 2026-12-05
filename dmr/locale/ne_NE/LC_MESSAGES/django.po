@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:17+0300\n"
+"POT-Creation-Date: 2026-12-05 20:44+0300\n"
 "PO-Revision-Date: 2026-03-22 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Nepali\n"
@@ -66,6 +66,12 @@ msgstr ""
 msgid "Too many requests"
 msgstr ""
 
+msgid "Raised when CSRF check fails"
+msgstr ""
+
+msgid "CSRF Failed."
+msgstr "CSRF असफल भयो."
+
 msgid "Raised when request components cannot be parsed"
 msgstr ""
 
@@ -106,9 +112,6 @@ msgstr "अमान्य कर्सर"
 #, python-brace-format
 msgid "CSRF Failed: {reason}"
 msgstr "CSRF असफल भयो: {reason}"
-
-msgid "CSRF Failed."
-msgstr "CSRF असफल भयो."
 
 msgid "BlocklistedJWToken"
 msgstr "अवरुद्ध JWT टोकन"

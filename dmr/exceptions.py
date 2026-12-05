@@ -179,6 +179,18 @@ class TooManyRequestsError(BaseDetailedHttpError):
     default_error_type = ErrorType.ratelimit
 
 
+class CSRFError(BaseDetailedHttpError):
+    """
+    Raised CSRF check fails.
+
+    .. versionadded:: 0.18.0
+    """
+
+    status_code = HTTPStatus.FORBIDDEN
+    description: ClassVar[StrOrPromise] = _('Raised when CSRF check fails')
+    default_message: ClassVar[StrOrPromise] = _('CSRF Failed.')
+
+
 class BaseValidationError(BaseHttpError):
     """
     Base class for validation errors.

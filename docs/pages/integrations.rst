@@ -52,6 +52,14 @@ By default we exempt all controllers from CSRF checks, unless:
    will require CSRF as well. Because using cookies
    for auth with explicit CSRF is not secure
 
+These two ways are completely different implementation wise:
+
+1. The first option is handled by the Django,
+   before we enter the controller / endpoint.
+   The possible error will be handled by ``CSRF_FAILURE_VIEW``
+2. Our own checks do run inside the endpoint and errors that we raise
+   go through our regular :doc:`error-handling` route
+
 .. note::
 
    Detailed CSRF failure reason on response content
@@ -104,6 +112,10 @@ response spec provider.
   If you have existing auth instances, you will have to satisfy
   both auth and CSRF requirements. Just like in the runtime.
 
+.. seealso::
+
+  https://docs.djangoproject.com/en/6.1/howto/csrf
+
 Customizing error model
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -118,9 +130,15 @@ To change the error message format you will need:
   to :class:`~dmr.security.csrf.CSRFSemanticSchemaProvider`
   in :data:`~dmr.settings.Settings.semantic_schema_providers` setting
 
-.. seealso:
+Customizing error class
+~~~~~~~~~~~~~~~~~~~~~~~
 
-  https://docs.djangoproject.com/en/6.1/howto/csrf
+CSRF checks also support :ref:`error-context` customization,
+like all other features.
+
+When customizing status code of :exc:`dmr.exceptions.CSRFError`,
+make sure that it is aligned with ``status_code`` parameter
+of :func:`~dmr.security.csrf.build_csrf_handler`.
 
 
 .. _bring-your-own-di:
