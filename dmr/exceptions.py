@@ -126,7 +126,14 @@ class NotFoundError(BaseDetailedHttpError):
 
 
 class NotAcceptableError(BaseDetailedHttpError):
-    """Raised when client provides wrong ``Accept`` header."""
+    """
+    Raised when client provides wrong ``Accept`` header.
+
+    .. versionchanged:: 0.18.0
+        Can now add *headers*, *cookies*, and *error_type* parameters,
+        when creating a new exception instance.
+
+    """
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
     description: ClassVar[StrOrPromise] = _(

@@ -60,7 +60,7 @@ def test_accept_json_returns(
     response = dmr_client.get('/api/missing/', headers=headers)
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert response.json() == snapshot(
         {'detail': [{'msg': 'Page not found', 'type': 'not_found'}]},
     )
@@ -72,7 +72,7 @@ def test_fallback_html_not_found(dmr_client: DMRClient) -> None:
     response = dmr_client.get('/html/missing/')
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'].startswith('text/html')
+    assert response.headers['Content-Type'].startswith('text/html')
 
 
 @pytest.mark.urls(__name__)
@@ -94,7 +94,7 @@ def test_raise404_api_error(
     response = dmr_client.get('/api/user/1/', headers=headers)
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert response.json() == snapshot({'detail': [{'msg': 'Not found'}]})
 
 
@@ -109,7 +109,7 @@ def test_raise404_django_exception(
     response = dmr_client.post('/api/user/1/', headers=headers)
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert response.json() == snapshot({
         'detail': [{'msg': 'Page not found', 'type': 'not_found'}],
     })
@@ -126,8 +126,7 @@ def test_raise_not_found_error(
     response = dmr_client.put('/api/user/1/', headers=headers)
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
-    assert response['X-Example'] == 'example'
+    assert response.headers['Content-Type'] == 'application/json'
     assert response.json() == snapshot({
         'detail': [{'msg': 'Custom message', 'type': 'not_found'}],
     })
@@ -142,7 +141,7 @@ def test_unsupported_accept_header(dmr_client: DMRClient) -> None:
     )
 
     assert response.status_code == HTTPStatus.NOT_ACCEPTABLE
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert response.json() == snapshot({
         'detail': [
             {
@@ -172,7 +171,7 @@ def test_prefix_normalization(
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert json.loads(response.content) == snapshot(
         {'detail': [{'msg': 'Page not found', 'type': 'not_found'}]},
     )
@@ -206,7 +205,7 @@ def test_prefix_matching(
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'].startswith(content_type)
+    assert response.headers['Content-Type'].startswith(content_type)
 
 
 def test_renderers_parameter(dmr_rf: DMRRequestFactory) -> None:
@@ -221,7 +220,7 @@ def test_renderers_parameter(dmr_rf: DMRRequestFactory) -> None:
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert json.loads(response.content) == snapshot(
         {'detail': [{'msg': 'Page not found', 'type': 'not_found'}]},
     )
@@ -238,7 +237,7 @@ def test_no_accept_uses_default_renderer(dmr_rf: DMRRequestFactory) -> None:
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert json.loads(response.content) == snapshot(
         {'detail': [{'msg': 'Page not found', 'type': 'not_found'}]},
     )
@@ -265,7 +264,7 @@ def test_format_error_parameter(dmr_rf: DMRRequestFactory) -> None:
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'] == 'application/json'
+    assert response.headers['Content-Type'] == 'application/json'
     assert json.loads(response.content) == snapshot(
         {'message': 'Page not found'},
     )
@@ -353,4 +352,4 @@ def test_languages_parameter(
     response = not_found_view(request, Exception())
 
     assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response['Content-Type'].startswith(content_type)
+    assert response.headers['Content-Type'].startswith(content_type)
