@@ -1076,7 +1076,7 @@
               }
             },
             "404": {
-              "description": "Raised when path parameters do not match",
+              "description": "Raised when path does not exist",
               "content": {
                 "application/json": {
                   "schema": {

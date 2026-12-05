@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 22:32+0300\n"
+"POT-Creation-Date: 2026-12-05 16:17+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -35,31 +35,40 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "Ысул {method} тыелган, рөхсәт ителгәннәр ысуллар: {allowed}"
 
-msgid "Response data rendering failed"
+msgid "Raised when internal error happens"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "Эчке сервер хатасы"
 
-msgid "Raised when request components cannot be parsed"
+msgid "Raised when path does not exist"
 msgstr ""
 
-msgid "Raised when returned response does not match the response schema"
+msgid "Page not found"
 msgstr ""
 
 msgid "Raised when provided `Accept` header cannot be satisfied"
 msgstr ""
 
+msgid "Not acceptable"
+msgstr ""
+
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "Аутентификация ясылмаган"
 
-msgid "Raised when auth was not successful"
+msgid "Raised when throttling rate was hit"
 msgstr ""
 
 msgid "Too many requests"
 msgstr ""
 
-msgid "Raised when throttling rate was hit"
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
 msgstr ""
 
 msgid ""

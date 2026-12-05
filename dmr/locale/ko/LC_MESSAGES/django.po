@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-modern-rest\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 22:32+0300\n"
+"POT-Creation-Date: 2026-12-05 16:17+0300\n"
 "PO-Revision-Date: 2026-09-14 13:56+0900\n"
 "Last-Translator: soil0119\n"
 "Language-Team: Korean\n"
@@ -36,31 +36,40 @@ msgstr ""
 msgid "Method {method} is not allowed, allowed: {allowed}"
 msgstr "{method} 메서드는 허용되지 않습니다. 허용된 메서드: {allowed}"
 
-msgid "Response data rendering failed"
+msgid "Raised when internal error happens"
 msgstr ""
 
 msgid "Internal server error"
 msgstr "서버 내부 오류가 발생했습니다."
 
-msgid "Raised when request components cannot be parsed"
+msgid "Raised when path does not exist"
 msgstr ""
 
-msgid "Raised when returned response does not match the response schema"
+msgid "Page not found"
 msgstr ""
 
 msgid "Raised when provided `Accept` header cannot be satisfied"
 msgstr ""
 
+msgid "Not acceptable"
+msgstr ""
+
+msgid "Raised when auth was not successful"
+msgstr ""
+
 msgid "Not authenticated"
 msgstr "인증되지 않았습니다."
 
-msgid "Raised when auth was not successful"
+msgid "Raised when throttling rate was hit"
 msgstr ""
 
 msgid "Too many requests"
 msgstr "요청이 너무 많습니다."
 
-msgid "Raised when throttling rate was hit"
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+
+msgid "Raised when returned response does not match the response schema"
 msgstr ""
 
 msgid ""

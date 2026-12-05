@@ -30,10 +30,10 @@
 - [x] [Blazingly fast](https://django-modern-rest.readthedocs.io/en/latest/pages/deep-dive/performance.html)
 - [x] Supports async Django without any `sync_to_async` / `async_to_sync` calls inside, tested to work with free-threading builds
 - [x] Supports `pydantic2`, `msgspec`, `attrs`, `dataclasses`, `TypedDict` as model schemas, but not bound to any of these libraries
-- [x] Fully typed and checked with `mypy`, `pyright`, `ty`, and `pyrefly` in strict modes
+- [x] [Fully typed](https://github.com/typeddjango/django-stubs) and checked with latest `mypy`, `pyright`, `ty`, and `pyrefly` in strict modes
 - [x] Supports content negotiation, has default implementations for `json`, `msgpack`, SSE, Json Lines, and more
 - [x] Strict schema validation of both requests and responses, including errors
-- [x] Supports OpenAPI 3.1 / 3.2 semantic schema generation out of the box
+- [x] Supports OpenAPI 3.1 / 3.2 strict semantic schema generation out of the box
 - [x] Supports all your existing `django` primitives and packages, no custom runtimes
 - [x] Great testing tools with [schemathesis](https://github.com/schemathesis/schemathesis), [polyfactory](https://github.com/litestar-org/polyfactory), [tracecov](https://django-modern-rest.readthedocs.io/en/latest/pages/testing/tracecov.html), bundled `pytest` plugin, and default Django's testing primitives
 - [x] 100% test coverage with 4000+ of carefully designed unit, integration, typing, and property-based tests on different databases and caches

@@ -43,12 +43,7 @@ class APIError(Exception, Generic[_ItemT]):
     .. code:: python
 
         >>> from http import HTTPStatus
-        >>> from dmr import (
-        ...     APIError,
-        ...     Controller,
-        ...     ResponseSpec,
-        ...     modify,
-        ... )
+        >>> from dmr import APIError, Controller, ResponseSpec, modify
         >>> from dmr.errors import ErrorType
         >>> from dmr.plugins.pydantic import PydanticSerializer
 
@@ -57,7 +52,7 @@ class APIError(Exception, Generic[_ItemT]):
         ...         extra_responses=[
         ...             ResponseSpec(
         ...                 str,
-        ...                 status_code=HTTPStatus.NOT_FOUND,
+        ...                 status_code=HTTPStatus.IM_A_TEAPOT,
         ...             ),
         ...         ],
         ...     )
@@ -67,8 +62,12 @@ class APIError(Exception, Generic[_ItemT]):
         ...                 'This API endpoint is not implemented yet',
         ...                 error_type=ErrorType.user_msg,
         ...             ),
-        ...             status_code=HTTPStatus.NOT_FOUND,
+        ...             status_code=HTTPStatus.IM_A_TEAPOT,
         ...         )
+
+    .. important::
+
+        Must not be used for redirects!
 
     """
 
@@ -137,6 +136,10 @@ class RedirectTo(Exception):  # noqa: N818
         ...             status_code=HTTPStatus.FOUND,
         ...         )
 
+    .. warning::
+
+        If you don't need ``HTTP`` redirects and only need ``HTTPS`` redirects,
+        prefer using :class:`SecureRedirectTo`.
 
     """
 
@@ -177,6 +180,19 @@ class RedirectTo(Exception):  # noqa: N818
         self.status_code = status_code
         self.headers = {'Location': iri_to_uri(redirect_to), **(headers or {})}
         self.raw_data = None  # empty response body by default
+
+
+class SecureRedirectTo(RedirectTo):
+    """
+    Version of :class:`RedirectTo` that only allows ``HTTPS`` redirects.
+
+    Builtin type for extra security. Prefer it over ``RedirectTo``
+    if you only redirect to ``HTTPS`` endpoints.
+
+    .. versionadded:: 0.18.0
+    """
+
+    allowed_schemes: ClassVar[frozenset[str]] = frozenset(('https',))
 
 
 @overload

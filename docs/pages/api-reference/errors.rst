@@ -22,15 +22,11 @@ HTTP Errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.BaseValidationError
+.. autoexception:: dmr.exceptions.BaseDetailedHttpError
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.RequestError
-  :members:
-  :show-inheritance:
-
-.. autoexception:: dmr.exceptions.ResponseError
+.. autoexception:: dmr.exceptions.NotFoundError
   :members:
   :show-inheritance:
 
@@ -49,6 +45,21 @@ HTTP Errors
 .. autoexception:: dmr.exceptions.TooManyRequestsError
   :members:
   :show-inheritance:
+
+.. autoexception:: dmr.exceptions.BaseValidationError
+  :members:
+  :show-inheritance:
+
+.. autoexception:: dmr.exceptions.RequestError
+  :members:
+  :show-inheritance:
+
+.. autoexception:: dmr.exceptions.ResponseError
+  :members:
+  :show-inheritance:
+
+Helpers
+~~~~~~~
 
 .. autofunction:: dmr.errors.global_error_handler
 

@@ -1,15 +1,12 @@
-import enum
 import inspect
 from collections.abc import Awaitable, Callable
 from functools import wraps
 from typing import (
     TYPE_CHECKING,
     Any,
-    Final,
     NotRequired,
     TypeAlias,
     TypeVar,
-    final,
     overload,
 )
 
@@ -17,47 +14,19 @@ from django.http import HttpResponse
 from typing_extensions import TypedDict
 
 from dmr.exceptions import (
+    BaseDetailedHttpError,
     BaseHttpError,
     BaseValidationError,
     InternalServerError,
-    NotAcceptableError,
     NotAuthenticatedError,
-    TooManyRequestsError,
 )
+from dmr.internal.enums import ErrorType as ErrorType
 from dmr.security.base import add_www_authenticate
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
     from dmr.endpoint import Endpoint
     from dmr.serializer import BaseSerializer
-
-
-@final
-@enum.unique
-class ErrorType(enum.StrEnum):
-    """
-    Collection of all possible error types that we use in DMR.
-
-    Attributes:
-        value_error: Raised when we can't parse something.
-        internal_error: Raised when internal error happens.
-        not_allowed: Raised when using unsupported http method. 405 alias.
-        security: Raised when security related error happens.
-        ratelimit: Raised when ratelimit related error happens.
-        user_msg: Raised for custom errors from users.
-        not_found: Raised when we can't find controller.
-        streaming: Happens when we stream events.
-
-    """
-
-    value_error = 'value_error'
-    internal_error = 'internal_error'
-    not_allowed = 'not_allowed'
-    security = 'security'
-    ratelimit = 'ratelimit'
-    user_msg = 'user_msg'
-    not_found = 'not_found'
-    streaming = 'streaming'
 
 
 class ErrorDetail(TypedDict):
@@ -115,20 +84,12 @@ def format_error(  # noqa: C901, WPS231
 
     if isinstance(error, BaseValidationError):
         return {'detail': error.payload}
-
-    if isinstance(
-        error,
-        (
-            NotAcceptableError,
-            NotAuthenticatedError,
-            TooManyRequestsError,
-        ),
-    ):
-        error_type = getattr(error, 'error_type', ErrorType.value_error)
-        error = str(error.args[0])
-    elif isinstance(error, InternalServerError):
+    if isinstance(error, InternalServerError):  # requires special treatmeant
         error_type = getattr(error, 'error_type', ErrorType.internal_error)
-        error = str(error if settings.DEBUG else error.default_message)
+        error = str(error.msg if settings.DEBUG else error.default_message)
+    elif isinstance(error, BaseDetailedHttpError):
+        error_type = error.error_type
+        error = str(error.msg)
 
     if isinstance(error, str):
         msg: ErrorDetail = {'msg': error}
@@ -221,16 +182,6 @@ def wrap_handler(
     return decorator
 
 
-# NOTE: keep this tuple in sync with `format_error()`
-_default_handled_excs: Final = (
-    NotAuthenticatedError,
-    NotAcceptableError,
-    BaseValidationError,
-    InternalServerError,
-    TooManyRequestsError,
-)
-
-
 def global_error_handler(
     endpoint: 'Endpoint',
     controller: 'Controller[BaseSerializer]',
@@ -303,7 +254,7 @@ def global_error_handler(
         # :rfc:`9110#section-15.5.2` wants every `401` to say
         # how to authenticate. Replace this handler to change or drop it.
         add_www_authenticate(exc, endpoint.metadata.auth)
-    if isinstance(exc, _default_handled_excs):
+    if isinstance(exc, BaseHttpError):
         return controller.to_error(
             controller.format_error(exc),
             status_code=exc.status_code,

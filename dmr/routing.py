@@ -331,7 +331,17 @@ def build_404_handler(
             so ``en`` does not match ``/en-gb/api/``.
             If omitted, all languages of Django are allowed.
 
-    See also:
+    .. warning::
+
+        There's an important difference between raising
+        :exc:`dmr.exceptions.NotFoundError`, or
+        :exc:`dmr.response.APIError` with ``404`` status code,
+        or Django's native :exc:`django.http.Http404`.
+        While all are supported: the first and the second exceptions will return
+        the data directly from the endpoint and won't reach ``handler404``.
+        The third one will fallback to ``handler404`` and its response.
+
+    .. seealso::
         https://docs.djangoproject.com/en/stable/ref/views/#the-404-page-not-found-view
 
     .. versionchanged:: 0.17.0

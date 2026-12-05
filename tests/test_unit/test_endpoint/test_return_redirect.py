@@ -4,7 +4,14 @@ from typing import Final, final
 import pytest
 from django.http import HttpResponse, HttpResponseRedirect
 
-from dmr import Controller, HeaderSpec, RedirectTo, modify, validate
+from dmr import (
+    Controller,
+    HeaderSpec,
+    RedirectTo,
+    SecureRedirectTo,
+    modify,
+    validate,
+)
 from dmr.metadata import ResponseSpec
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.test import DMRAsyncRequestFactory, DMRRequestFactory
@@ -35,7 +42,7 @@ class _RedirectController(Controller[PydanticSerializer]):
 
     @modify(extra_responses=[_REDIRECT_SPEC])
     def put(self) -> dict[str, str]:
-        raise RedirectTo(
+        raise SecureRedirectTo(
             _REDIRECT_URL,
             status_code=HTTPStatus.FOUND,
         )
@@ -82,7 +89,7 @@ class _AsyncRedirectController(Controller[PydanticSerializer]):
 
     @modify(extra_responses=[_REDIRECT_SPEC])
     async def put(self) -> dict[str, str]:
-        raise RedirectTo(
+        raise SecureRedirectTo(
             _REDIRECT_URL,
             status_code=HTTPStatus.FOUND,
         )
