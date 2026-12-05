@@ -74,6 +74,7 @@ def user(faker: Faker, password: str) -> User:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures('freezer')
 @pytest.mark.parametrize(
     ('cookie_name', 'expiration'),
     [
