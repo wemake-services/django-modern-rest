@@ -123,7 +123,7 @@ def test_error_message_controller_customization(
         HTTPStatus.FORBIDDEN: ResponseSpec(
             return_type=_CustomErrorModel,
             status_code=HTTPStatus.FORBIDDEN,
-            description=IsStr(),  # type: ignore[arg-type]
+            description=IsStrOrPromise,  # type: ignore[arg-type]
         ),
     })
 

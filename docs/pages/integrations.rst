@@ -52,6 +52,14 @@ By default we exempt all controllers from CSRF checks, unless:
    will require CSRF as well. Because using cookies
    for auth with explicit CSRF is not secure
 
+These two ways are completely different implementation wise:
+
+1. The first option is handled by the Django,
+   before we enter the controller / endpoint.
+   The possible error will be handled by ``CSRF_FAILURE_VIEW``
+2. Our own checks do run inside the endpoint and errors that we raise
+   go through our regular :doc:`error-handling` route
+
 .. note::
 
    Detailed CSRF failure reason on response content

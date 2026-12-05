@@ -9,7 +9,6 @@ from typing_extensions import override
 from dmr.exceptions import EndpointMetadataError, ResponseError
 from dmr.internal.types import StrOrPromise
 from dmr.metadata import EndpointMetadata, ResponseSpec, ResponseSpecProvider
-from dmr.types import EMPTY
 
 if TYPE_CHECKING:
     from dmr.controller import Controller
@@ -171,15 +170,16 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
 
     .. versionadded:: 0.16.0
     .. versionchanged:: 0.18.0
-        The status code can now be customized using per-controller
+        *status_code* and *description*
+        can now be customized using per-controller
         or per-settings ``global_error_context`` setting.
         To do that, customize :exc:`dmr.exceptions.ResponseError`
         type in the context.
 
     """
 
-    status_code: HTTPStatus | EMPTY = EMPTY
-    description: StrOrPromise | EMPTY | None = EMPTY
+    status_code: HTTPStatus | None = None
+    description: StrOrPromise | None = None
 
     @override
     def provide_response_specs(
@@ -192,12 +192,12 @@ class ResponseValidationSpecProvider(ResponseSpecProvider):
         error_cls = controller_cls.resolve_error(ResponseError)
         status_code = (
             error_cls.status_code
-            if self.status_code is EMPTY
+            if self.status_code is None
             else self.status_code
         )
         description = (
             error_cls.description
-            if self.description is EMPTY
+            if self.description is None
             else self.description
         )
         return (

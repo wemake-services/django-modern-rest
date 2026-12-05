@@ -21,6 +21,7 @@ from dmr.errors import (
     wrap_handler,
 )
 from dmr.exceptions import (
+    CSRFError,
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
@@ -30,6 +31,7 @@ from dmr.exceptions import (
     TooManyRequestsError,
 )
 from dmr.plugins.pydantic import PydanticSerializer
+from dmr.security.django_session import DjangoSessionSyncAuth
 from dmr.security.jwt import HeaderJWTAsyncAuth, HeaderJWTSyncAuth, JWToken
 from dmr.serializer import BaseSerializer
 from dmr.settings import Settings
@@ -88,6 +90,12 @@ class _CustomInternalError(InternalServerError):
 @final
 class _SettingsAuthError(NotAuthenticatedError):
     status_code = HTTPStatus.SERVICE_UNAVAILABLE
+
+
+@final
+class _CustomCSRFError(CSRFError):
+    status_code = HTTPStatus.LOCKED
+    description = 'from _CustomCSRFError'
 
 
 @final
@@ -696,3 +704,30 @@ def test_value_error_cannot_be_customized(dmr_rf: DMRRequestFactory) -> None:
     request = dmr_rf.get('/whatever/')
     with pytest.raises(ValueError, match='original'):
         _Controller.as_view()(request)
+
+
+def test_resolve_csrf_error(dmr_rf: DMRRequestFactory) -> None:
+    """Ensures `resolve_error` works for `CSRFError`."""
+
+    class _Controller(Controller[PydanticSerializer]):
+        error_context = {
+            CSRFError: _CustomCSRFError,
+        }
+        auth = (DjangoSessionSyncAuth(),)
+
+        def post(self) -> str:
+            raise NotImplementedError
+
+    metadata = _Controller.api_endpoints['POST'].metadata
+
+    assert CSRFError.status_code not in metadata.responses
+    assert _CustomCSRFError.status_code in metadata.responses
+
+    request = dmr_rf.post('/whatever/')
+    request.user = User()
+
+    response = _Controller.as_view()(request)
+
+    assert isinstance(response, HttpResponse)
+    assert response.status_code == _CustomCSRFError.status_code
+    assert response.headers == {'Content-Type': 'application/json'}

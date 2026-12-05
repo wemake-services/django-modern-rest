@@ -3,12 +3,7 @@ import datetime as dt
 from abc import abstractmethod
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import (
-    Any,
-    ClassVar,
-    Final,
-    Generic,
-)
+from typing import Any, ClassVar, Final, Generic
 
 from django.conf import settings
 from django.contrib.auth import aauthenticate, authenticate
@@ -25,13 +20,16 @@ from dmr import Body, CookieSpec, NewCookie, ResponseSpec, validate
 from dmr.cookies import SameSite
 from dmr.decorators import endpoint_decorator
 from dmr.endpoint import ValidateAnyCallable
-from dmr.exceptions import EndpointMetadataError, NotAuthenticatedError
+from dmr.exceptions import (
+    CSRFError,
+    EndpointMetadataError,
+    NotAuthenticatedError,
+)
 from dmr.headers import HeaderSpec
 from dmr.internal.compat import frozen
 from dmr.internal.csrf import ensure_csrf
 from dmr.internal.types import StrOrPromise
 from dmr.security.base import NO_STORE_HEADERS
-from dmr.security.csrf import csrf_response_spec
 from dmr.security.jwt.auth.base import USER_LOOKUP_ERRORS, set_request_attrs
 from dmr.security.jwt.auth.cookie import (
     DEFAULT_ACCESS_COOKIE,
@@ -219,7 +217,14 @@ class _BaseCookieTokensController(  # noqa: WPS214
     @classmethod
     def csrf_response_specs(cls) -> list[ResponseSpec]:
         """Describes the response of a failed CSRF check."""
-        return [csrf_response_spec(return_type=cls.error_model)]
+        error_cls = cls.resolve_error(CSRFError)
+        return [
+            ResponseSpec(
+                return_type=cls.error_model,
+                status_code=error_cls.status_code,
+                description=error_cls.description,
+            ),
+        ]
 
     def check_csrf(self) -> None:
         """

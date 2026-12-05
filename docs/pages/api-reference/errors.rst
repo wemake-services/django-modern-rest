@@ -26,6 +26,14 @@ HTTP Errors
   :members:
   :show-inheritance:
 
+.. autoexception:: dmr.exceptions.NotAuthenticatedError
+  :members:
+  :show-inheritance:
+
+.. autoexception:: dmr.exceptions.CSRFError
+  :members:
+  :show-inheritance:
+
 .. autoexception:: dmr.exceptions.NotFoundError
   :members:
   :show-inheritance:
@@ -34,15 +42,11 @@ HTTP Errors
   :members:
   :show-inheritance:
 
-.. autoexception:: dmr.exceptions.NotAuthenticatedError
+.. autoexception:: dmr.exceptions.TooManyRequestsError
   :members:
   :show-inheritance:
 
 .. autoexception:: dmr.exceptions.InternalServerError
-  :members:
-  :show-inheritance:
-
-.. autoexception:: dmr.exceptions.TooManyRequestsError
   :members:
   :show-inheritance:
 

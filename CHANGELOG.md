@@ -47,6 +47,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   use `RequestError` instead (with `.from_msg` method helper), #1130
 - Removed `DataRenderingError` exception,
   use `InternalServerError` instead, #1890
+- Remove `csrf_response_spec` utility function,
+  use regular `ResponseSpec` instead, #1897
 
 ### Features
 
@@ -65,6 +67,8 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   with our new `error_context` feature, #1888
 - Now multiple exceptions can return `headers` and `cookies`
   together with other data, #1888
+- Added `dmr.exceptions.CSRFError`, so it can be used and customized
+  with our CSRF workflow, #1897
 
 ### Bugfixes
 

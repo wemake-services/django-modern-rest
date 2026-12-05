@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from typing_extensions import TypeForm, override
 
 from dmr.errors import ErrorModel, format_error
+from dmr.exceptions import CSRFError
 from dmr.internal.csrf import csrf_header_name, ensure_csrf
 from dmr.internal.error_handlers import (
     NegotiatedErrorRenderer,
@@ -30,7 +31,6 @@ if TYPE_CHECKING:
 
 
 _CSRF_FAILED_WITH_REASON_MSG: Final = _('CSRF Failed: {reason}')
-_CSRF_FAILED_MSG: Final = _('CSRF Failed.')
 
 #: Matches Django's definition in `CsrfViewMiddleware`.
 SAFE_HTTP_METHODS: Final = frozenset((
@@ -189,7 +189,14 @@ class CSRFAuthMixin(ResponseSpecProvider, SecurityProvider):  # noqa: WPS214
         controller_cls: type['Controller[BaseSerializer]'],
         existing_responses: Mapping[HTTPStatus, ResponseSpec],
     ) -> list[ResponseSpec]:
-        """Declares extra responses for failed auth and failed CSRF checks."""
+        """
+        Declares extra responses for failed auth and failed CSRF checks.
+
+        .. versionchanged:: 0.18.0
+            Now response ``status_code`` and ``description`` would be bound
+            with :exc:`dmr.exceptions.CSRFError` from the context.
+
+        """
         auth_response = self._add_new_response(
             unauth_response_spec(controller_cls, metadata),
             existing_responses,
@@ -197,11 +204,16 @@ class CSRFAuthMixin(ResponseSpecProvider, SecurityProvider):  # noqa: WPS214
         if self._is_safe_http_method(metadata):
             # CSRF errors can't happen for safe methods:
             return auth_response
+
+        error_cls = controller_cls.resolve_error(CSRFError)
         return [
             *auth_response,
             *self._add_new_response(
-                # TODO: custom CSRF exception?
-                csrf_response_spec(return_type=controller_cls.error_model),
+                ResponseSpec(
+                    return_type=controller_cls.error_model,
+                    status_code=error_cls.status_code,
+                    description=error_cls.description,
+                ),
                 existing_responses,
             ),
         ]
@@ -231,7 +243,7 @@ def csrf_message(reason: str) -> str:
     if reason and settings.DEBUG:
         return _CSRF_FAILED_WITH_REASON_MSG.format(reason=reason)  # type: ignore[no-any-return]
 
-    return str(_CSRF_FAILED_MSG)
+    return str(CSRFError.default_message)
 
 
 class _CSRFViewProtocol(Protocol):
@@ -279,13 +291,20 @@ def build_csrf_handler(  # noqa: WPS211
             so ``en`` does not match ``/en-gb/api/``.
             If omitted, all languages of Django are allowed.
 
-    See also:
+    .. important::
+
+        If you are using custom status code for custom
+        :exc:`~dmr.exceptions.CSRFError` error, make sure to align it properly
+        with this handler.
+
+    .. seealso::
         https://docs.djangoproject.com/en/6.1/ref/settings/#csrf-failure-view
 
     .. versionadded:: 0.16.0
 
     .. versionchanged:: 0.17.0
-        Added ``languages`` argument.
+        Added *languages* parameter.
+
     """
     all_prefixes = normalize_prefixes(prefix, *prefixes)
     all_languages = normalize_languages(languages)
@@ -349,6 +368,13 @@ class CSRFSemanticSchemaProvider(
         disable this provider from settings.
 
     .. versionadded:: 0.16.0
+    .. versionchanged:: 0.18.0
+        *status_code* and *description*
+        can now be customized using per-controller
+        or per-settings ``global_error_context`` setting.
+        To do that, customize :exc:`dmr.exceptions.CSRFError`
+        type in the context.
+
     """
 
     # Instance API:
@@ -370,8 +396,9 @@ class CSRFSemanticSchemaProvider(
         if self._is_csrf_disabled(metadata, controller_cls):
             return []
 
+        error_cls = controller_cls.resolve_error(CSRFError)
         return self._add_new_response(
-            csrf_response_spec(
+            ResponseSpec(
                 # We can't use `controller_cls` here, because
                 # the error will be returned not from a controller,
                 # but from a `CSRF_FAILURE_VIEW` view.
@@ -380,8 +407,16 @@ class CSRFSemanticSchemaProvider(
                 # and `error_model` parameter to `CSRFSemanticSchemaProvider`
                 # in `semantic_schema_providers`.
                 return_type=self.error_model,
-                status_code=self.status_code,
-                description=self.description,
+                status_code=(
+                    error_cls.status_code
+                    if self.status_code is None
+                    else self.status_code
+                ),
+                description=(
+                    error_cls.description
+                    if self.description is None
+                    else self.description
+                ),
             ),
             existing_responses,
         )
@@ -447,27 +482,3 @@ class CSRFSemanticSchemaProvider(
             controller_cls.csrf_exempt
             or metadata.method.upper() in self.safe_http_methods
         )
-
-
-def csrf_response_spec(
-    *,
-    return_type: TypeForm[Any],
-    status_code: HTTPStatus | None = None,
-    description: StrOrPromise | None = None,
-) -> ResponseSpec:
-    """
-    Response spec for CSRF error.
-
-    .. versionadded:: 0.16.0
-    """
-    return ResponseSpec(
-        return_type=return_type,
-        status_code=(
-            HTTPStatus.FORBIDDEN if status_code is None else status_code
-        ),
-        description=(
-            'Raised when CSRF check failed'
-            if description is None
-            else description
-        ),
-    )

@@ -101,7 +101,7 @@
               }
             },
             "403": {
-              "description": "Raised when CSRF check failed",
+              "description": "Raised when CSRF check fails",
               "content": {
                 "application/json": {
                   "schema": {
@@ -241,7 +241,7 @@
               }
             },
             "403": {
-              "description": "Raised when CSRF check failed",
+              "description": "Raised when CSRF check fails",
               "content": {
                 "application/json": {
                   "schema": {
@@ -380,7 +380,7 @@
               }
             },
             "403": {
-              "description": "Raised when CSRF check failed",
+              "description": "Raised when CSRF check fails",
               "content": {
                 "application/json": {
                   "schema": {
@@ -493,7 +493,7 @@
               }
             },
             "403": {
-              "description": "Raised when CSRF check failed",
+              "description": "Raised when CSRF check fails",
               "content": {
                 "application/json": {
                   "schema": {
@@ -704,7 +704,7 @@
               }
             },
             "403": {
-              "description": "Raised when CSRF check failed",
+              "description": "Raised when CSRF check fails",
               "content": {
                 "application/json": {
                   "schema": {
