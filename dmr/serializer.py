@@ -303,7 +303,7 @@ class BaseSerializer:  # noqa: WPS214
         # raises `InternalServerError` and not some domain exception.
         # So was I! But, in practical terms, raising an exception that fits
         # and is properly handled from any part of the app, is better
-        # than having lots and lots of exception convertion code here and there.
+        # than having lots and lots of exception conversion code here and there.
         # If you call `.serialize` and get this exception, it is from here :)
         raise InternalServerError(
             f'Value {to_serialize} of type {type(to_serialize)} '
