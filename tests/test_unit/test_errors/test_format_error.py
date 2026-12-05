@@ -8,8 +8,10 @@ from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
+    NotFoundError,
     RequestError,
     ResponseError,
+    TooManyRequestsError,
 )
 
 
@@ -106,15 +108,37 @@ from dmr.exceptions import (
             },
         ),
         (
+            ((NotFoundError('wrong id'),), {}),
+            {
+                'detail': [
+                    {'msg': 'wrong id', 'type': 'not_found'},
+                ],
+            },
+        ),
+        (
+            ((NotFoundError(),), {}),
+            {
+                'detail': [
+                    {'msg': 'Page not found', 'type': 'not_found'},
+                ],
+            },
+        ),
+        (
             ((NotAuthenticatedError('token expired'),), {}),
             {
                 'detail': [{'msg': 'token expired', 'type': 'security'}],
             },
         ),
         (
-            ((NotAuthenticatedError(),), {}),
+            ((NotAuthenticatedError(),), {'error_type': ErrorType.value_error}),
             {
                 'detail': [{'msg': 'Not authenticated', 'type': 'security'}],
+            },
+        ),
+        (
+            ((TooManyRequestsError('nope'),), {}),
+            {
+                'detail': [{'msg': 'nope', 'type': 'ratelimit'}],
             },
         ),
     ],
@@ -138,7 +162,7 @@ def test_format_error_from_ise_debug(
     formatted = format_error(exc)
 
     assert formatted == {
-        'detail': [{'msg': exc.args[0], 'type': 'internal_error'}],
+        'detail': [{'msg': exc.msg, 'type': 'internal_error'}],
     }
 
 

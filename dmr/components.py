@@ -20,6 +20,7 @@ from typing_extensions import TypeForm, override
 
 from dmr.exceptions import (
     EndpointMetadataError,
+    NotFoundError,
     RequestError,
     UnsolvableAnnotationsError,
 )
@@ -798,6 +799,7 @@ class PathComponent(ComponentParser):
         Path component implies that we are looking for something.
         So, it is natural to have 404 in the specification.
         """
+        error_cls = controller_cls.resolve_error(NotFoundError)
         return [
             *super().provide_response_specs(
                 metadata,
@@ -806,10 +808,9 @@ class PathComponent(ComponentParser):
             ),
             *self._add_new_response(
                 ResponseSpec(
-                    # TODO(1888): should we make custom 404 exception? Http404
                     controller_cls.error_model,
-                    status_code=HTTPStatus.NOT_FOUND,
-                    description='Raised when path parameters do not match',
+                    status_code=error_cls.status_code,
+                    description=error_cls.description,
                 ),
                 existing_responses,
             ),

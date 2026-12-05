@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import Annotated, Any, ClassVar, Final
+from typing import Annotated, Any, ClassVar
 
 from typing_extensions import TypedDict, TypeForm
 
@@ -10,14 +10,6 @@ from dmr.errors import ErrorModel, ErrorType, format_error
 from dmr.negotiation import ContentType, accepts, conditional_type
 from dmr.response import APIError
 from dmr.serializer import BaseSerializer
-
-_PROBLEM_DETAILS_FIELDS: Final = frozenset((
-    'detail',
-    'type',
-    'title',
-    'instance',
-    'status',
-))
 
 
 class ProblemDetailsModel(TypedDict, total=False, closed=False):
@@ -223,7 +215,7 @@ class ProblemDetailsError(APIError[ProblemDetailsModel]):
 
     def _error_details(self) -> ProblemDetailsModel:  # noqa: C901
         if self.extra:
-            common = _PROBLEM_DETAILS_FIELDS.intersection(
+            common = ProblemDetailsModel.__optional_keys__.intersection(
                 self.extra.keys(),
             )
             if common:

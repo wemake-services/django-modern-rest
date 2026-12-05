@@ -2,17 +2,40 @@ import json
 from http import HTTPStatus
 from typing import Any
 
+import pydantic
 import pytest
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.urls import path
 from inline_snapshot import snapshot
 
+from dmr import APIError, Controller, Path
 from dmr.errors import ErrorType
+from dmr.exceptions import NotFoundError
 from dmr.plugins.pydantic import PydanticSerializer
 from dmr.renderers import JsonRenderer
 from dmr.routing import build_404_handler
 from dmr.test import DMRClient, DMRRequestFactory
 from tests.infra.xml_format import XmlRenderer
+
+
+class _PathModel(pydantic.BaseModel):
+    user_id: int
+
+
+class _ApiController(Controller[PydanticSerializer]):
+    def get(self, parsed_path: Path[_PathModel]) -> str:
+        # Returned directly, does not go to `handler404`:
+        raise APIError(
+            self.format_error('Not found'),
+            status_code=HTTPStatus.NOT_FOUND,
+        )
+
+    def post(self, parsed_path: Path[_PathModel]) -> str:
+        # Goes into `handler404`:
+        raise Http404('Django')
+
+    def put(self, parsed_path: Path[_PathModel]) -> str:
+        raise NotFoundError('Custom message')
 
 
 def _simple_view(request: HttpRequest) -> HttpResponse:
@@ -21,17 +44,21 @@ def _simple_view(request: HttpRequest) -> HttpResponse:
 
 urlpatterns = [
     path('api/existing/', _simple_view),
+    path('api/user/<int:user_id>/', _ApiController.as_view()),
 ]
 handler404 = build_404_handler('api/', serializer=PydanticSerializer)
 
 
 @pytest.mark.urls(__name__)
-def test_accept_json_returns(dmr_client: DMRClient) -> None:
-    """Ensure that Accept: application/json returns JSON 404."""
-    response = dmr_client.get(
-        '/api/missing/',
-        headers={'Accept': 'application/json'},
-    )
+@pytest.mark.parametrize('headers', [{}, {'Accept': 'application/json'}])
+def test_accept_json_returns(
+    dmr_client: DMRClient,
+    *,
+    headers: dict[str, str],
+) -> None:
+    """Ensure that `Accept: application/json` returns JSON 404."""
+    response = dmr_client.get('/api/missing/', headers=headers)
+
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response['Content-Type'] == 'application/json'
     assert response.json() == snapshot(
@@ -54,6 +81,56 @@ def test_existing_success(dmr_client: DMRClient) -> None:
     response = dmr_client.get('/api/existing/')
 
     assert response.status_code == HTTPStatus.OK
+
+
+@pytest.mark.urls(__name__)
+@pytest.mark.parametrize('headers', [{}, {'Accept': 'application/json'}])
+def test_raise404_api_error(
+    dmr_client: DMRClient,
+    *,
+    headers: dict[str, str],
+) -> None:
+    """Ensure `APIError` with `404` works as expected."""
+    response = dmr_client.get('/api/user/1/', headers=headers)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response['Content-Type'] == 'application/json'
+    assert response.json() == snapshot({'detail': [{'msg': 'Not found'}]})
+
+
+@pytest.mark.urls(__name__)
+@pytest.mark.parametrize('headers', [{}, {'Accept': 'application/json'}])
+def test_raise404_django_exception(
+    dmr_client: DMRClient,
+    *,
+    headers: dict[str, str],
+) -> None:
+    """Ensure Django's `Http404` works as expected."""
+    response = dmr_client.post('/api/user/1/', headers=headers)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response['Content-Type'] == 'application/json'
+    assert response.json() == snapshot({
+        'detail': [{'msg': 'Page not found', 'type': 'not_found'}],
+    })
+
+
+@pytest.mark.urls(__name__)
+@pytest.mark.parametrize('headers', [{}, {'Accept': 'application/json'}])
+def test_raise_not_found_error(
+    dmr_client: DMRClient,
+    *,
+    headers: dict[str, str],
+) -> None:
+    """Ensure custom `NotFoundError` works as expected."""
+    response = dmr_client.put('/api/user/1/', headers=headers)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response['Content-Type'] == 'application/json'
+    assert response['X-Example'] == 'example'
+    assert response.json() == snapshot({
+        'detail': [{'msg': 'Custom message', 'type': 'not_found'}],
+    })
 
 
 @pytest.mark.urls(__name__)

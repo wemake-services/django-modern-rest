@@ -11,7 +11,7 @@ from django.http import HttpResponse
 from freezegun.api import FrozenDateTimeFactory
 from typing_extensions import override
 
-from dmr import Body, Controller, Query, modify
+from dmr import Body, Controller, Path, Query, modify
 from dmr.controller import ErrorContext
 from dmr.endpoint import Endpoint
 from dmr.errors import (
@@ -24,6 +24,7 @@ from dmr.exceptions import (
     InternalServerError,
     NotAcceptableError,
     NotAuthenticatedError,
+    NotFoundError,
     RequestError,
     ResponseError,
     TooManyRequestsError,
@@ -57,6 +58,11 @@ class _CustomAuthError(NotAuthenticatedError):
 class _CustomThrottlingError(TooManyRequestsError):
     status_code = HTTPStatus.FORBIDDEN
     description = 'custom error'
+
+
+@final
+class _CustomNotFoundError(NotFoundError):
+    status_code = HTTPStatus.GONE
 
 
 @final
@@ -101,6 +107,7 @@ _FULL_ERROR_CONTEXT: Final[ErrorContext] = {  # noqa: WPS407
     RequestError: _CustomRequestError,
     ResponseError: _CustomResponseError,
     InternalServerError: _CustomInternalError,
+    NotFoundError: _CustomNotFoundError,
 }
 
 
@@ -124,6 +131,7 @@ def _full_controller(
             self,
             parsed_body: Body[_BodyModel],
             parsed_query: Query[int],
+            parsed_path: Path[_BodyModel],
         ) -> str:
             raise NotImplementedError
 
@@ -138,6 +146,7 @@ def test_default_schema_items() -> None:
         HTTPStatus.CREATED,
         HTTPStatus.BAD_REQUEST,
         HTTPStatus.UNAUTHORIZED,
+        HTTPStatus.NOT_FOUND,
         HTTPStatus.NOT_ACCEPTABLE,
         HTTPStatus.UNPROCESSABLE_ENTITY,
         HTTPStatus.TOO_MANY_REQUESTS,
@@ -158,6 +167,7 @@ def test_schema_items_from_controller_context() -> None:
     assert responses.keys() == {
         HTTPStatus.CREATED,
         _CustomAuthError.status_code,
+        _CustomNotFoundError.status_code,
         _CustomThrottlingError.status_code,
         _CustomNotAcceptableError.status_code,
         _CustomRequestError.status_code,
@@ -651,6 +661,25 @@ def test_runtime_settings_error_context(
     response = _Controller.as_view()(request)
     assert isinstance(response, HttpResponse)
     assert response.status_code == HTTPStatus.IM_A_TEAPOT, response.content
+
+
+def test_runtime_not_found_is_customized(
+    dmr_rf: DMRRequestFactory,
+) -> None:
+    """Ensures that `NotFoundError` is replaced in runtime."""
+
+    class _Controller(Controller[PydanticSerializer]):
+        error_context = {
+            NotFoundError: _CustomNotFoundError,
+        }
+
+        def get(self, parsed_path: Path[_BodyModel]) -> str:
+            raise _CustomNotFoundError
+
+    request = dmr_rf.get('/whatever/')
+    response = _Controller.as_view()(request, age=1)
+    assert isinstance(response, HttpResponse)
+    assert response.status_code == HTTPStatus.GONE, response.content
 
 
 def test_value_error_cannot_be_customized(dmr_rf: DMRRequestFactory) -> None:

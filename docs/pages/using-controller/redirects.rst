@@ -2,7 +2,8 @@ Returning redirects
 ===================
 
 We support returning redirects from API endpoints with
-:class:`~dmr.response.RedirectTo` exception with :data:`~dmr.endpoint.modify`:
+:class:`~dmr.response.RedirectTo` and :class:`~dmr.response.SecureRedirectTo`
+exceptions inside :data:`~dmr.endpoint.modify`:
 
 .. literalinclude:: /examples/using_controller/redirect_error.py
   :caption: views.py
@@ -32,7 +33,8 @@ in a response spec.
 
 .. warning::
 
-  :class:`~dmr.response.RedirectTo` accepts absolute and protocol-relative
+  :class:`~dmr.response.RedirectTo` and :class:`~dmr.response.SecureRedirectTo`
+  accept absolute and protocol-relative
   URLs, such as ``https://example.com/path`` and ``//example.com/path``.
   It validates the URL length and scheme, but does not check whether the
   destination host is trusted.
@@ -48,5 +50,14 @@ in a response spec.
     :caption: views.py
     :language: python
     :linenos:
+
+.. warning::
+
+  Prefer :class:`~dmr.response.SecureRedirectTo` if you only need
+  to redirect to ``HTTPS`` resources.
+
+
+API Reference
+-------------
 
 See :doc:`API reference </pages/api-reference/returning-redirects>`.

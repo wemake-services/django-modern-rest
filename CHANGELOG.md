@@ -60,11 +60,17 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Added `BaseSerializer.examples_hook` to provide custom example providers
   for OpenAPI example generation, #1638
 - Added `{"type": "internal_error"}` to all `500` responses by default, #1890
+- Added `dmr.response.SecureRedirectTo` that only allows `HTTPS` redirects,
+- Added `dmr.exceptions.NotFoundError`, so it can be used and customized
+  with our new `error_context` feature, #1888
+- Now multiple exceptions can return `headers` and `cookies`
+  together with other data, #1888
 
 ### Bugfixes
 
 - Fixed preserving existing examples in schemas with `polyfactory`, #1816
-- Fixed seeded OpenAPI examples of pydantic date types and constrained dates changing with the current time, #1638
+- Fixed seeded OpenAPI examples of pydantic date types and constrained
+  dates changing with the current time, #1638
 
 
 ## 0.17.0 (2026-11-01)
