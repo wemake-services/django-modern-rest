@@ -21,6 +21,7 @@ from tests.infra.breaking import (  # noqa: WPS235
     api,
     described,
     media,
+    media_types,
     narrowed,
     object_schema,
     operation,
@@ -43,18 +44,6 @@ def _node() -> DumpedSchema:
     return object_schema(next=ref('schemas', 'Node'))
 
 
-def _dynamic_ref(name: str) -> DumpedSchema:
-    return {'$dynamicRef': f'#/components/schemas/{name}'}
-
-
-def _beside_node(properties: DumpedSchema, **keywords: object) -> DumpedSchema:
-    return {
-        'type': 'object',
-        'properties': {**properties, 'node': ref('schemas', 'Node')},
-        **keywords,
-    }
-
-
 def _annotations() -> dict[str, object]:
     return {
         'title': 'User',
@@ -69,29 +58,13 @@ def _matching(pattern: str) -> DumpedSchema:
     return {'type': 'string', 'pattern': pattern}
 
 
-def _listing(name: str) -> DumpedSchema:
-    return {'type': 'array', 'items': ref('schemas', name)}
-
-
-def _nested(schema: DumpedSchema, depth: int = 10) -> dict[str, DumpedSchema]:
-    names = [f'Level{level}' for level in range(depth)]
+def _receiving_nested(schema: DumpedSchema) -> DumpedSchema:
+    names = [f'Level{level}' for level in range(_VERY_DEEP)]
     levels = {
         name: {'type': 'array', 'items': ref('schemas', target)}
         for target, name in itertools.pairwise(names)
     }
-    return {'Level0': schema, **levels}
-
-
-def _top(depth: int) -> str:
-    last = depth - 1
-    return f'Level{last}'
-
-
-def _receiving_nested(schema: DumpedSchema, *, depth: int) -> DumpedSchema:
-    return receiving(
-        ref('schemas', _top(depth)),
-        **_nested(schema, depth=depth),
-    )
+    return receiving(ref('schemas', names[-1]), Level0=schema, **levels)
 
 
 def _user(tags: DumpedSchema) -> DumpedSchema:
@@ -150,97 +123,92 @@ def _assert_narrowed(
     ('wide', 'narrow', 'location'),
     [
         pytest.param(
-            object_schema(name=STRING),
-            object_schema(name=SHORT_STRING),
+            described(object_schema(name=STRING)),
+            described(object_schema(name=SHORT_STRING)),
             '/properties/name',
             id='property-schema-narrowed',
         ),
         pytest.param(
-            ARRAY,
-            {'type': 'array', 'items': SHORT_STRING},
+            described(ARRAY),
+            described({'type': 'array', 'items': SHORT_STRING}),
             '/items',
             id='array-items-schema-narrowed',
         ),
         pytest.param(
-            {'type': 'object', 'additionalProperties': STRING},
-            {
+            described({'type': 'object', 'additionalProperties': STRING}),
+            described({
                 'type': 'object',
                 'additionalProperties': SHORT_STRING,
-            },
+            }),
             '/additionalProperties',
             id='additional-properties-schema-narrowed',
         ),
         pytest.param(
-            {'anyOf': [STRING, INTEGER, NOTHING]},
-            {
+            described({'anyOf': [STRING, INTEGER, NOTHING]}),
+            described({
                 'anyOf': [STRING, {**INTEGER, 'minimum': 0}, NOTHING],
-            },
+            }),
             '/anyOf/1',
             id='one-of-several-alternatives-narrowed',
         ),
         pytest.param(
-            {
+            described({
                 'type': 'array',
                 'prefixItems': [STRING],
                 'items': {},
-            },
-            ARRAY,
+            }),
+            described(ARRAY),
             '',
             id='first-item-schema-moved-to-items',
         ),
         pytest.param(
-            {
+            described({
                 **object_schema(name=STRING),
                 'additionalProperties': {},
-            },
-            {'type': 'object', 'additionalProperties': STRING},
+            }),
+            described({'type': 'object', 'additionalProperties': STRING}),
             '',
             id='property-schema-moved-to-additional-properties',
         ),
         pytest.param(
-            {'type': 'object', 'additionalProperties': True},
-            {'type': 'object', 'additionalProperties': STRING},
+            described({'type': 'object', 'additionalProperties': True}),
+            described({'type': 'object', 'additionalProperties': STRING}),
             '',
             id='additional-properties-flag-replaced-with-schema',
         ),
         pytest.param(
-            object_schema(
-                name={'anyOf': [SHORT_STRING, STRING]},
-                age=INTEGER,
+            described(
+                object_schema(
+                    name={'anyOf': [SHORT_STRING, STRING]},
+                    age=INTEGER,
+                ),
             ),
-            object_schema(
-                name={'anyOf': [{**STRING, 'maxLength': 3}, STRING]},
-                age={**INTEGER, 'minimum': 0},
+            described(
+                object_schema(
+                    name={'anyOf': [{**STRING, 'maxLength': 3}, STRING]},
+                    age={**INTEGER, 'minimum': 0},
+                ),
             ),
             '/properties/age',
             id='property-narrowed-next-to-alternative-narrowed-within-wider',
         ),
         pytest.param(
-            object_schema(name=STRING, age=INTEGER),
-            object_schema(
-                name=SHORT_STRING,
-                age={**INTEGER, 'minimum': 0},
+            described(object_schema(name=STRING, age=INTEGER)),
+            described(
+                object_schema(
+                    name=SHORT_STRING,
+                    age={**INTEGER, 'minimum': 0},
+                ),
             ),
             '',
             id='several-properties-narrowed',
         ),
-    ],
-)
-def test_narrowed_schema(
-    *,
-    wide: DumpedSchema,
-    narrow: DumpedSchema,
-    location: str,
-    side: _Side,
-) -> None:
-    """Ensures that requests must not narrow and responses must not widen."""
-    _assert_narrowed(described(wide), described(narrow), location, side)
-
-
-@pytest.mark.parametrize('side', _SIDES)
-@pytest.mark.parametrize(
-    ('wide', 'narrow', 'location'),
-    [
+        pytest.param(
+            described({'type': ['string', 'null']}),
+            described(STRING),
+            '',
+            id='type-removed',
+        ),
         pytest.param(
             described(ref('schemas', 'Tags'), Tags=ARRAY),
             described({**ref('schemas', 'Tags'), 'minItems': 1}, Tags=ARRAY),
@@ -281,14 +249,14 @@ def test_narrowed_schema(
             described(
                 object_schema(
                     owner=ref('schemas', 'User'),
-                    members=_listing('User'),
+                    members={'type': 'array', 'items': ref('schemas', 'User')},
                 ),
                 User=object_schema(age=INTEGER),
             ),
             described(
                 object_schema(
                     owner=ref('schemas', 'User'),
-                    members=_listing('User'),
+                    members={'type': 'array', 'items': ref('schemas', 'User')},
                 ),
                 User=object_schema(age={**INTEGER, 'minimum': 0}),
             ),
@@ -312,30 +280,20 @@ def test_narrowed_schema(
         ],
     ],
 )
-def test_narrowed_schema_with_components(
+def test_narrowed_schema(
     *,
     wide: Described,
     narrow: Described,
     location: str,
     side: _Side,
 ) -> None:
-    """Ensures that narrowing is found behind references."""
+    """Ensures that requests must not narrow and responses must not widen."""
     _assert_narrowed(wide, narrow, location, side)
 
 
 @pytest.mark.parametrize(
     ('old', 'new'),
     [
-        pytest.param(
-            receiving(STRING),
-            receiving({'type': ['string', 'integer']}),
-            id='request-schema-widened',
-        ),
-        pytest.param(
-            api(responding({'type': ['string', 'null']})),
-            api(responding(STRING)),
-            id='response-schema-narrowed',
-        ),
         pytest.param(
             receiving(STRING),
             receiving({'anyOf': [STRING]}),
@@ -369,25 +327,15 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             receiving(STRING),
             receiving(INTEGER),
-            [
-                narrowed(BODY_LOCATION),
-            ],
+            [narrowed(BODY_LOCATION)],
             id='request-schema-narrowed',
-        ),
-        pytest.param(
-            returning(STRING),
-            returning({'type': ['string', 'null']}),
-            [
-                widened(RESPONSE_LOCATION),
-            ],
-            id='response-schema-widened',
         ),
         pytest.param(
             spec(
                 {
                     '/users/{user_id}': {
                         'post': operation(
-                            body={'$ref': '#/components/schemas/User'},
+                            body=ref('schemas', 'User'),
                         ),
                     },
                 },
@@ -397,7 +345,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 {
                     '/users/{user_id}': {
                         'post': operation(
-                            body={'$ref': '#/components/schemas/User'},
+                            body=ref('schemas', 'User'),
                         ),
                     },
                 },
@@ -417,17 +365,13 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             receiving({'type': 'string', 'pattern': '^a+$'}),
             receiving({'type': 'string', 'pattern': '^(a|b)+$'}),
-            [
-                unproven(BODY_LOCATION),
-            ],
+            [unproven(BODY_LOCATION)],
             id='schema-change-not-proven',
         ),
         pytest.param(
             receiving(UNCOMPARABLE),
             receiving({'type': 'string', 'pattern': r'ab\Z'}),
-            [
-                unproven(BODY_LOCATION),
-            ],
+            [unproven(BODY_LOCATION)],
             id='pattern-not-supported',
         ),
         pytest.param(
@@ -451,14 +395,10 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 **operation(),
                 'requestBody': {
                     'required': True,
-                    **media(INTEGER, '*/*'),
+                    **media_types({'*/*': INTEGER}),
                 },
             }),
-            [
-                narrowed(
-                    '#/paths/~1users/post/requestBody/content/*~1*/schema',
-                ),
-            ],
+            [narrowed('#/paths/~1users/post/requestBody/content/*~1*/schema')],
             id='request-schema-narrowed-under-range',
         ),
         pytest.param(
@@ -498,9 +438,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 mediaTypes={'Text': {'schema': INTEGER}},
             ),
-            [
-                widened('#/components/mediaTypes/Text/schema'),
-            ],
+            [widened('#/components/mediaTypes/Text/schema')],
             id='referenced-response-schema-widened',
         ),
         pytest.param(
@@ -611,9 +549,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     **object_schema(name=SHORT_STRING),
                     'patternProperties': {'^x': reference_like},
                 }),
-                [
-                    narrowed(f'{BODY_LOCATION}/properties/name'),
-                ],
+                [narrowed(f'{BODY_LOCATION}/properties/name')],
                 id=f'property-narrowed-next-to-reference-like-{keyword}',
             )
             for keyword, reference_like in (
@@ -623,12 +559,18 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ],
         pytest.param(
             receiving(
-                _beside_node({'name': INTEGER}, allOf=[_dynamic_ref('Limit')]),
+                {
+                    **object_schema(name=INTEGER, node=ref('schemas', 'Node')),
+                    'allOf': [{'$dynamicRef': '#/components/schemas/Limit'}],
+                },
                 Node=_node(),
                 Limit={'maxProperties': 5},
             ),
             receiving(
-                _beside_node({'name': STRING}, allOf=[_dynamic_ref('Limit')]),
+                {
+                    **object_schema(name=STRING, node=ref('schemas', 'Node')),
+                    'allOf': [{'$dynamicRef': '#/components/schemas/Limit'}],
+                },
                 Node=_node(),
                 Limit={'maxProperties': 1},
             ),
@@ -636,11 +578,9 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='property-and-dynamic-reference-target-changed',
         ),
         pytest.param(
-            _receiving_nested(STRING, depth=_VERY_DEEP),
-            _receiving_nested(SHORT_STRING, depth=_VERY_DEEP),
-            [
-                unproven('#/components/schemas/Level35'),
-            ],
+            _receiving_nested(STRING),
+            _receiving_nested(SHORT_STRING),
+            [unproven('#/components/schemas/Level35')],
             id='very-deeply-nested-reference-target-narrowed',
         ),
         pytest.param(
@@ -688,9 +628,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 Tag=STRING,
                 Node={'type': 'array', 'items': ref('schemas', 'Node')},
             ),
-            [
-                unproven(f'{BODY_LOCATION}/properties/name'),
-            ],
+            [unproven(f'{BODY_LOCATION}/properties/name')],
             id='property-narrowed-next-to-references',
         ),
         pytest.param(
@@ -711,9 +649,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 Tag={'type': 'object'},
             ),
-            [
-                narrowed(f'{BODY_LOCATION}/properties/name'),
-            ],
+            [narrowed(f'{BODY_LOCATION}/properties/name')],
             id='property-narrowed-and-became-optional-next-to-reference',
         ),
         pytest.param(
@@ -732,9 +668,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 Tag=STRING,
             ),
-            [
-                narrowed(f'{BODY_LOCATION}/properties/name'),
-            ],
+            [narrowed(f'{BODY_LOCATION}/properties/name')],
             id='property-narrowed-next-to-dependency-named-as-keyword',
         ),
         pytest.param(
@@ -746,9 +680,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 object_schema(name=SHORT_STRING),
                 Tag=STRING,
             ),
-            [
-                narrowed(f'{BODY_LOCATION}/properties/name'),
-            ],
+            [narrowed(f'{BODY_LOCATION}/properties/name')],
             id='property-narrowed-and-property-named-as-keyword-removed',
         ),
         pytest.param(
@@ -771,9 +703,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 User=_user({**ARRAY, 'minItems': 1}),
                 Nothing=NOTHING,
             ),
-            [
-                unproven('#/components/schemas/User', direction='response'),
-            ],
+            [unproven('#/components/schemas/User', direction='response')],
             id='recursive-response-schema-narrowed',
         ),
         pytest.param(
@@ -801,9 +731,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     _matching('^[a-z]+$'),
                 ],
             }),
-            [
-                unproven(RESPONSE_LOCATION, direction='response'),
-            ],
+            [unproven(RESPONSE_LOCATION, direction='response')],
             id='alternative-narrowed-and-another-added',
         ),
         pytest.param(
@@ -823,9 +751,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             receiving(object_schema(flag={'const': 1}, name=STRING)),
             receiving(object_schema(flag={'const': True}, name=STRING)),
-            [
-                narrowed(f'{BODY_LOCATION}/properties/flag'),
-            ],
+            [narrowed(f'{BODY_LOCATION}/properties/flag')],
             id='property-number-replaced-with-equal-boolean',
         ),
         pytest.param(
@@ -841,9 +767,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             returning(object_schema(name=STRING, age=INTEGER)),
             returning(object_schema(age=INTEGER)),
-            [
-                widened(RESPONSE_LOCATION),
-            ],
+            [widened(RESPONSE_LOCATION)],
             id='response-property-removed-next-to-unchanged',
         ),
         pytest.param(

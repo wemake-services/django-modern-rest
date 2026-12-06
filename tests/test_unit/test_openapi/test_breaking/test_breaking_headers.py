@@ -111,9 +111,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _sending({_TOTAL: _header()}),
             _sending({_TOTAL: _header(schema={'type': ['string', 'null']})}),
-            [
-                widened(f'{_HEADERS_LOCATION}/X-Total/schema'),
-            ],
+            [widened(f'{_HEADERS_LOCATION}/X-Total/schema')],
             id='response-header-schema-widened',
         ),
         pytest.param(

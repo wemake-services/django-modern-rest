@@ -28,9 +28,9 @@ RESPONSE_LOCATION: Final = (
 PARAMETER_LOCATION: Final = '#/paths/~1users/post/parameters/0'
 
 
-def media(schema: DumpedSchema, media_type: str = JSON) -> DumpedSchema:
+def media(schema: DumpedSchema) -> DumpedSchema:
     """Content with one media type."""
-    return {'content': {media_type: {'schema': schema}}}
+    return {'content': {JSON: {'schema': schema}}}
 
 
 def parameter(

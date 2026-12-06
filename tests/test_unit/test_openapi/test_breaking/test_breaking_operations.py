@@ -57,12 +57,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 {'/users': ref('pathItems', 'Users')},
                 pathItems={'Users': {'get': operation()}},
             ),
-            [
-                change(
-                    '#/components/pathItems/Users/post',
-                    'operation removed',
-                ),
-            ],
+            [change('#/components/pathItems/Users/post', 'operation removed')],
             id='referenced-path-item-operation-removed',
         ),
         pytest.param(

@@ -95,15 +95,13 @@ from tests.infra.breaking import (  # noqa: WPS235
                 'responses': {'200': media(STRING)},
             }),
             api({
-                'requestBody': media(
-                    STRING,
-                    'Application/JSON; charset=utf-8',
-                ),
+                'requestBody': media_types({
+                    'Application/JSON; charset=utf-8': STRING,
+                }),
                 'responses': {
-                    '200': media(
-                        STRING,
-                        'Application/JSON; charset=utf-8',
-                    ),
+                    '200': media_types({
+                        'Application/JSON; charset=utf-8': STRING,
+                    }),
                 },
             }),
             id='media-type-written-differently',
@@ -124,7 +122,7 @@ from tests.infra.breaking import (  # noqa: WPS235
             api({
                 'responses': {
                     'default': media(STRING),
-                    'x-internal': media(STRING, 'application/xml'),
+                    'x-internal': media_types({'application/xml': STRING}),
                 },
             }),
             api({'responses': {'default': media(STRING)}}),
@@ -179,7 +177,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             api({'requestBody': media(STRING), 'responses': {}}),
             api({
-                'requestBody': media(STRING, 'application/xml'),
+                'requestBody': media_types({'application/xml': STRING}),
                 'responses': {},
             }),
             [
@@ -206,7 +204,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             api({'responses': {'200': media(STRING)}}),
             api({
                 'responses': {
-                    '200': media(STRING, 'application/xml'),
+                    '200': media_types({'application/xml': STRING}),
                 },
             }),
             [
@@ -254,7 +252,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ),
         pytest.param(
             api({'responses': {'200': media(STRING)}}),
-            api({'responses': {'200': media(STRING, '*/*')}}),
+            api({'responses': {'200': media_types({'*/*': STRING})}}),
             [
                 change(
                     '#/paths/~1users/post/responses/200/content/application~1json',
@@ -268,12 +266,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             api({
                 'responses': {
                     '404': media(STRING),
-                    '4XX': media(STRING, 'application/xml'),
+                    '4XX': media_types({'application/xml': STRING}),
                 },
             }),
             api({
                 'responses': {
-                    '4XX': media(STRING, 'application/xml'),
+                    '4XX': media_types({'application/xml': STRING}),
                 },
             }),
             [

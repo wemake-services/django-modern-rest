@@ -183,12 +183,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     parameters=[parameter('q', required=True)],
                 ),
             ),
-            [
-                change(
-                    PARAMETER_LOCATION,
-                    'required query parameter "q" added',
-                ),
-            ],
+            [change(PARAMETER_LOCATION, 'required query parameter "q" added')],
             id='required-parameter-added',
         ),
         pytest.param(
@@ -198,12 +193,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     parameters=[parameter('q', required=True)],
                 ),
             ),
-            [
-                change(
-                    PARAMETER_LOCATION,
-                    'query parameter "q" became required',
-                ),
-            ],
+            [change(PARAMETER_LOCATION, 'query parameter "q" became required')],
             id='parameter-became-required',
         ),
         pytest.param(
@@ -237,12 +227,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     ),
                 },
             }),
-            [
-                change(
-                    PARAMETER_LOCATION,
-                    'query parameter "q" became required',
-                ),
-            ],
+            [change(PARAMETER_LOCATION, 'query parameter "q" became required')],
             id='operation-parameter-overrides-path-item',
         ),
         pytest.param(
@@ -252,9 +237,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     parameters=[parameter('q', schema={'enum': ['a']})],
                 ),
             ),
-            [
-                narrowed('#/paths/~1users/post/parameters/0/schema'),
-            ],
+            [narrowed('#/paths/~1users/post/parameters/0/schema')],
             id='parameter-schema-narrowed',
         ),
         pytest.param(
@@ -314,12 +297,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _serialized(),
             _serialized(explode=False),
-            [
-                change(
-                    PARAMETER_LOCATION,
-                    'query parameter "q" explode changed',
-                ),
-            ],
+            [change(PARAMETER_LOCATION, 'query parameter "q" explode changed')],
             id='parameter-explode-changed',
         ),
         pytest.param(
@@ -353,20 +331,13 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _serialized(schema=UNCOMPARABLE),
             _serialized(schema=UNCOMPARABLE, explode=False),
-            [
-                change(
-                    PARAMETER_LOCATION,
-                    'query parameter "q" explode changed',
-                ),
-            ],
+            [change(PARAMETER_LOCATION, 'query parameter "q" explode changed')],
             id='parameter-with-uncomparable-schema-explode-changed',
         ),
         pytest.param(
             _serialized(schema=STRING, explode=False),
             _serialized(),
-            [
-                narrowed(f'{PARAMETER_LOCATION}/schema'),
-            ],
+            [narrowed(f'{PARAMETER_LOCATION}/schema')],
             id='scalar-parameter-became-array',
         ),
     ],
