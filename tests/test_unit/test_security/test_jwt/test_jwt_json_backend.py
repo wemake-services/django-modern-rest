@@ -14,7 +14,7 @@ from dmr.internal.jwt import dmr_jwt
 from dmr.security.jwt import JWToken
 
 try:
-    import msgspec  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    import msgspec  # noqa: F401
 except ImportError:  # pragma: no cover
     _has_msgspec = False
 else:

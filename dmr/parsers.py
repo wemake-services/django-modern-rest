@@ -397,7 +397,7 @@ class FormUrlEncodedParser(
 
 
 @final
-class _NoOpParser(Parser):  # pyright: ignore[reportUnusedClass]
+class _NoOpParser(Parser):
     __slots__ = ('content_type',)
 
     def __init__(self, content_type: str) -> None:

@@ -81,7 +81,7 @@ class ParameterGenerator:
         param_in: ParameterLocation,
     ) -> list[Parameter | Reference]:
         object_schemas = self._object_schemas(loaded.schema, loaded.defs)
-        return [  # pyright: ignore[reportReturnType]
+        return [
             Parameter(
                 name=property_name,
                 param_in=param_in,

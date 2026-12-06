@@ -19,7 +19,7 @@ class BlocklistedJWToken(models.Model):
     """
 
     # TODO: add `verbose_name` to all the fields:
-    user = models.ForeignKey(  # pyright: ignore[reportAssignmentType]
+    user = models.ForeignKey(
         AuthUserModel,
         on_delete=models.SET_NULL,
         null=True,

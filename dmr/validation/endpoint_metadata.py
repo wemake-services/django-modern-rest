@@ -928,7 +928,7 @@ class EndpointMetadataBuilder:  # noqa: WPS214
         ]
         # Validate that auth matches the sync / async endpoints:
         if not all(
-            isinstance(auth_instance, base_type)  # pyright: ignore[reportUnnecessaryIsInstance]
+            isinstance(auth_instance, base_type)
             for auth_instance in resolved_auth
         ):
             raise EndpointMetadataError(
@@ -981,7 +981,7 @@ class EndpointMetadataBuilder:  # noqa: WPS214
         ]
         # Validate that throttling matches the sync / async endpoints:
         if not all(
-            isinstance(throttling_instance, base_type)  # pyright: ignore[reportUnnecessaryIsInstance]
+            isinstance(throttling_instance, base_type)
             for throttling_instance in resolved_throttling
         ):
             raise EndpointMetadataError(

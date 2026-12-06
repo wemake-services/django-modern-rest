@@ -1,5 +1,5 @@
 try:
-    import allauth  # noqa: F401  # type: ignore[import-untyped]  # pyright: ignore[reportUnusedImport, reportMissingTypeStubs]
+    import allauth  # noqa: F401  # pyright: ignore[reportUnusedImport, reportMissingTypeStubs]
 except ImportError:  # pragma: no cover
     print(  # noqa: WPS421
         'Looks like `django-allauth` is not installed, '

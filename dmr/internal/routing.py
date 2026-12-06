@@ -81,5 +81,5 @@ class PrefixRoutePattern(RoutePattern):
             if not self._is_endpoint and path.startswith(self._prefix):
                 return path[len(self._prefix) :], (), {}
         elif path.startswith(self._prefix):
-            return super().match(path)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+            return super().match(path)
         return None
