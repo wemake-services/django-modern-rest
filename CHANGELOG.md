@@ -56,7 +56,7 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Added `msgspec@0.23.0` official support, #1882
 - Added `ty@1.0` official support, #1882
 - Added `django-stubs>=6.1.3` support, it is now required
-  for proper typing of `BlocklistedJWToken` and `Token` models, 
+  for proper typing of `BlocklistedJWToken` and `Token` models,
 - Added a way to customize all default status codes and exception messages
   with overriding default exception context, #1130
 - Added a way to customize default response descriptions
