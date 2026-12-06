@@ -291,13 +291,24 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _serialized(),
             _serialized(style='pipeDelimited'),
-            [change(PARAMETER_LOCATION, 'query parameter "q" style changed')],
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" style changed '
+                    'from "form" to "pipeDelimited"',
+                ),
+            ],
             id='parameter-style-changed',
         ),
         pytest.param(
             _serialized(),
             _serialized(explode=False),
-            [change(PARAMETER_LOCATION, 'query parameter "q" explode changed')],
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" explode changed from true to false',
+                ),
+            ],
             id='parameter-explode-changed',
         ),
         pytest.param(
@@ -325,13 +336,23 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _serialized(location='path', schema=STRING),
             _serialized(location='path', schema=STRING, style='label'),
-            [change(PARAMETER_LOCATION, 'path parameter "q" style changed')],
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'path parameter "q" style changed from "simple" to "label"',
+                ),
+            ],
             id='scalar-path-parameter-style-changed',
         ),
         pytest.param(
             _serialized(schema=UNCOMPARABLE),
             _serialized(schema=UNCOMPARABLE, explode=False),
-            [change(PARAMETER_LOCATION, 'query parameter "q" explode changed')],
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" explode changed from true to false',
+                ),
+            ],
             id='parameter-with-uncomparable-schema-explode-changed',
         ),
         pytest.param(

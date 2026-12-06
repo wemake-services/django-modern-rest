@@ -1264,9 +1264,14 @@ def _style_changes(
             old.style,
             new.style,
         )):
-            yield f'{new.label} style changed'
+            yield (
+                f'{new.label} style changed from "{old.style}" to "{new.style}"'
+            )
     elif is_structured and old.is_exploded != new.is_exploded:
-        yield f'{new.label} explode changed'
+        yield (
+            f'{new.label} explode changed '
+            f'from {_dumped(old.is_exploded)} to {_dumped(new.is_exploded)}'
+        )
 
 
 def _serialization_changes(
