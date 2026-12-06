@@ -1,7 +1,7 @@
 import dataclasses
 import itertools
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Final, Literal, TypeAlias, final, get_args
 from urllib.parse import quote, unquote
 
@@ -34,6 +34,25 @@ _DEFAULT_STATUS: Final = 'default'
 _STATUS_RANGE_SUFFIX: Final = 'XX'
 _WILDCARD: Final = '*'
 _SECURITY: Final = 'security'
+_PROPERTIES: Final = 'properties'
+_PATTERNS: Final = 'patternProperties'
+_FIRST_ITEMS: Final = 'prefixItems'
+_ALTERNATIVES: Final = 'anyOf'
+_REFERENCE: Final = '$ref'
+_REFERENCE_KEYWORDS: Final = frozenset((_REFERENCE, '$dynamicRef'))
+# The change is not located behind more nested schemas:
+_MAX_COMPARED: Final = 64
+# Values of these keywords are data, not schemas:
+_DATA_KEYWORDS: Final = frozenset(('const', 'enum'))
+# Values of these keywords are schemas by name:
+_NAMED_SCHEMAS: Final = frozenset((_PROPERTIES, 'dependentSchemas'))
+_ANNOTATIONS: Final = frozenset((
+    'title',
+    'description',
+    'deprecated',
+    'default',
+    'examples',
+))
 _FORM_LOCATIONS: Final[frozenset[ParameterLocation]] = frozenset((
     'query',
     'cookie',
@@ -71,6 +90,20 @@ class Change:
     location: str
     message: str
     operations: tuple[str, ...]
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _PairKey:
+    old: str
+    new: str
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _ComparedKey:
+    direction: _Direction
+    pair: _PairKey
 
 
 @final
@@ -113,16 +146,24 @@ class _Node:
 
     def resolved(self) -> '_Node':
         """Follows references to other parts of the document."""
-        reference = self.spec.get('$ref')
-        if not isinstance(reference, str):
-            return self
+        target = self.followed()
+        return self if target is self else target.resolved()
+
+    def followed(self) -> '_Node':
+        """Follows one reference."""
+        reference = self.spec.get(_REFERENCE)
+        return (
+            self.followed_to(reference) if isinstance(reference, str) else self
+        )
+
+    def followed_to(self, reference: str) -> '_Node':
         found = self.resolver.lookup(reference)
         _, _, fragment = reference.partition('#')
         return _Node(
             spec=_as_object(found.contents),
             pointer=unquote(fragment),
             resolver=found.resolver,
-        ).resolved()
+        )
 
 
 @final
@@ -249,15 +290,323 @@ class _Finding:
     level: _Level = 'breaking'
 
 
+def _is_same(old: object, new: object) -> bool:
+    """Values are equal when their types are equal too."""
+    if _is_object(old) and _is_object(new):
+        return old.keys() == new.keys() and all(
+            _is_same(old_nested, new[key]) for key, old_nested in old.items()
+        )
+    if _is_list(old) and _is_list(new):
+        has_same_length = len(old) == len(new)
+        return has_same_length and all(map(_is_same, old, new))
+    return (old.__class__, old) == (new.__class__, new)
+
+
+def _references(found: Json) -> Iterator[str]:
+    """Everything that looks like a reference, to compare more than needed."""
+    nested: Iterable[Json] = ()
+    if isinstance(found, dict):
+        yield from (
+            reference
+            for keyword, reference in found.items()
+            if keyword in _REFERENCE_KEYWORDS and isinstance(reference, str)
+        )
+        nested = found.values()
+    elif isinstance(found, list):
+        nested = found
+    for element in nested:
+        yield from _references(element)
+
+
+def _target(schema: _Node) -> _Node:
+    """Other keywords next to a reference apply together with its target."""
+    while schema.text(_REFERENCE) is not None and _ANNOTATIONS.issuperset(
+        schema.spec.keys() - {_REFERENCE},
+    ):
+        schema = schema.followed()
+    return schema
+
+
+def _alternatives(schema: _Node) -> list[_Node]:
+    """Schemas that ``anyOf`` offers when nothing else limits the value."""
+    if _ANNOTATIONS.issuperset(schema.spec.keys() - {_ALTERNATIVES}):
+        return schema.elements(_ALTERNATIVES)
+    return []
+
+
+def _has_same(old: _JsonObject, new: _JsonObject, keyword: str) -> bool:
+    """Whether the keyword describes the same names or positions."""
+    old_described = old.get(keyword)
+    new_described = new.get(keyword)
+    return (
+        len(_as_list(old_described)) == len(_as_list(new_described))
+        and _as_object(old_described).keys() == _as_object(new_described).keys()
+    )
+
+
 @final
-class _SchemaComparison:
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _NestedKeyword:
+    """A keyword with one schema for values other keywords do not describe."""
+
+    name: str
+    described_by: tuple[str, ...]
+
+    def is_shared(self, old: _JsonObject, new: _JsonObject) -> bool:
+        """Whether both schemas exist and apply to the same values."""
+        old_schema = old.get(self.name)
+        new_schema = new.get(self.name)
+        if not (_is_object(old_schema) and _is_object(new_schema)):
+            return False
+        return all(
+            _has_same(old, new, keyword) for keyword in self.described_by
+        )
+
+
+_NESTED_KEYWORDS: Final = (
+    _NestedKeyword(name='items', described_by=(_FIRST_ITEMS,)),
+    _NestedKeyword(
+        name='additionalProperties',
+        described_by=(_PROPERTIES, _PATTERNS),
+    ),
+)
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _SchemaPair:
+    """The same schema in the old and in the new document."""
+
+    old: _Node
+    new: _Node
+
+    @property
+    def key(self) -> _PairKey:
+        return _PairKey(old=self.old.pointer, new=self.new.pointer)
+
+    @property
+    def shared_properties(self) -> list[str]:
+        old_properties = self.old.spec.get(_PROPERTIES)
+        new_properties = self.new.spec.get(_PROPERTIES)
+        if not (_is_object(old_properties) and _is_object(new_properties)):
+            return []
+        return [name for name in old_properties if name in new_properties]
+
+    @property
+    def shared_keywords(self) -> list[str]:
+        return [
+            keyword.name
+            for keyword in _NESTED_KEYWORDS
+            if keyword.is_shared(self.old.spec, self.new.spec)
+        ]
+
+    @property
+    def shared_first_items(self) -> list['_SchemaPair']:
+        old_items = self.old.elements(_FIRST_ITEMS)
+        new_items = self.new.elements(_FIRST_ITEMS)
+        if len(old_items) != len(new_items):
+            return []
+        return [
+            _SchemaPair(old=old_item, new=new_item)
+            for old_item, new_item in zip(old_items, new_items, strict=True)
+        ]
+
+    def nested(self) -> Iterator['_SchemaPair']:
+        old_properties = self.old.child(_PROPERTIES)
+        new_properties = self.new.child(_PROPERTIES)
+        for name in self.shared_properties:
+            yield _SchemaPair(
+                old=old_properties.child(name),
+                new=new_properties.child(name),
+            )
+        for keyword in self.shared_keywords:
+            yield _SchemaPair(
+                old=self.old.child(keyword),
+                new=self.new.child(keyword),
+            )
+        yield from self.shared_first_items
+
+
+@final
+class _Differences:
+    """Finds the schemas that differ behind references and alternatives."""
+
+    __slots__ = ('_resolved',)
+
+    def __init__(self) -> None:
+        self._resolved: dict[_PairKey, _SchemaPair] = {}
+
+    def resolved(self, written: _SchemaPair) -> _SchemaPair:
+        """The schemas that differ: reference targets or one alternative.
+
+        A schema replaced with another one is compared where it is used.
+        """
+        if written.key not in self._resolved:
+            self._resolved[written.key] = self._resolve(written)
+        return self._resolved[written.key]
+
+    def _resolve(self, pair: _SchemaPair) -> _SchemaPair:
+        resolved: set[_PairKey] = set()
+        while pair.key not in resolved:
+            resolved.add(pair.key)
+            old = _target(pair.old)
+            new = _target(pair.new)
+            if old.pointer != new.pointer:
+                break
+            pair = self._changed_alternative(old, new) or _SchemaPair(
+                old=old,
+                new=new,
+            )
+        return pair
+
+    def _changed_alternative(
+        self,
+        old: _Node,
+        new: _Node,
+    ) -> _SchemaPair | None:
+        """The only pair of alternatives that is not the same on both sides."""
+        added = _alternatives(new)
+        changed: list[_Node] = []
+        for alternative in _alternatives(old):
+            kept = next(
+                (found for found in added if _is_unchanged(alternative, found)),
+                None,
+            )
+            if kept is None:
+                changed.append(alternative)
+            else:
+                added.remove(kept)
+        if len(changed) != 1 or len(added) != 1:
+            return None
+        return _SchemaPair(old=changed[0], new=added[0])
+
+
+def _is_unchanged(old: _Node, new: _Node) -> bool:
+    """Equal schemas with equal reference targets accept the same values."""
+    return _is_same(old.spec, new.spec) and all(
+        _has_same_targets(old, new, reference)
+        for reference in _references(old.spec)
+    )
+
+
+def _has_same_targets(old: _Node, new: _Node, reference: str) -> bool:
+    """Whether everything the reference leads to is equal."""
+    followed: set[str] = set()
+    pending = [reference]
+    while pending:
+        found = pending.pop()
+        if found in followed:
+            continue
+        followed.add(found)
+        if not _is_same(
+            old.resolver.lookup(found).contents,
+            new.resolver.lookup(found).contents,
+        ):
+            return False
+        pending.extend(_references(old.followed_to(found).spec))
+    return True
+
+
+def _schema_pairs(old_owner: _Node, new_owner: _Node) -> Iterator[_SchemaPair]:
+    """Schemas missing on either side are not compared."""
+    for keyword in _SCHEMA_KEYWORDS:
+        pair = _SchemaPair(
+            old=old_owner.child(keyword),
+            new=new_owner.child(keyword),
+        )
+        if pair.old.exists and pair.new.exists:
+            yield pair
+
+
+def _compared(pair: _SchemaPair, direction: _Direction) -> _ComparedKey:
+    return _ComparedKey(direction=direction, pair=pair.key)
+
+
+@final
+class _Levels:
     """Compares JSON Schemas as sets of values they accept."""
 
-    __slots__ = ('_canonical', '_registry', '_scalars')
+    __slots__ = ('_canonical', '_levels', '_registry')
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._registry = registry
+        self._levels: dict[_ComparedKey, _Level | None] = {}
         self._canonical: dict[str, jsonschema_rs.CanonicalSchema] = {}
+
+    def level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
+        compared = _compared(pair, direction)
+        if compared not in self._levels:
+            self._levels[compared] = self._level(pair, direction)
+        return self._levels[compared]
+
+    def canonicalize(self, schema: _Node) -> jsonschema_rs.CanonicalSchema:
+        base_uri = schema.resolver.base_uri
+        fragment = quote(schema.pointer, safe='/~')
+        reference = f'{base_uri}#{fragment}'
+        if reference not in self._canonical:
+            self._canonical[reference] = jsonschema_rs.canonicalize(
+                {_REFERENCE: reference},
+                registry=self._registry,
+                draft=_DRAFT,
+                validate_formats=True,
+            )
+        return self._canonical[reference]
+
+    def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
+        try:
+            containment = _containment(
+                self.canonicalize(pair.old),
+                self.canonicalize(pair.new),
+                direction,
+            )
+        except jsonschema_rs.canonical.CanonicalizationError:
+            containment = _Containment.UNKNOWN
+        return _as_level(containment)
+
+
+@final
+class _Rests:
+    """Compares schemas without what both sides have nested in them."""
+
+    __slots__ = ('_kept', '_registry')
+
+    def __init__(self, registry: jsonschema_rs.Registry) -> None:
+        self._registry = registry
+        self._kept: dict[_ComparedKey, bool] = {}
+
+    def is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
+        """Whether the schemas differ only in what is compared separately."""
+        compared = _compared(pair, direction)
+        if compared not in self._kept:
+            self._kept[compared] = self._is_kept(pair, direction)
+        return self._kept[compared]
+
+    def _is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
+        old_rest = _rest(pair.old, pair)
+        new_rest = _rest(pair.new, pair)
+        if _is_unchanged(old_rest, new_rest):
+            return True
+        try:
+            containment = _containment(
+                _canonicalize_rest(old_rest, self._registry),
+                _canonicalize_rest(new_rest, self._registry),
+                direction,
+            )
+        except ValueError:
+            return False
+        return containment == _Containment.YES
+
+
+@final
+class _SchemaComparison:
+    """Finds where JSON Schemas stopped being compatible."""
+
+    __slots__ = ('_differences', '_levels', '_rests', '_scalars')
+
+    def __init__(self, registry: jsonschema_rs.Registry) -> None:
+        self._differences = _Differences()
+        self._levels = _Levels(registry)
+        self._rests = _Rests(registry)
         self._scalars = jsonschema_rs.canonicalize(
             {'type': ['string', 'number', 'boolean', 'null']},
             draft=_DRAFT,
@@ -270,69 +619,152 @@ class _SchemaComparison:
         new_owner: _Node,
         direction: _Direction,
     ) -> Iterator[_Finding]:
-        """Schemas missing on either side are not compared."""
-        for keyword in _SCHEMA_KEYWORDS:
-            old_schema = old_owner.child(keyword)
-            new_schema = new_owner.child(keyword)
-            if not (old_schema.exists and new_schema.exists):
+        """The whole schemas decide the level, nested ones the location."""
+        for pair in _schema_pairs(old_owner, new_owner):
+            level = self._levels.level(pair, direction)
+            if level is None:
                 continue
-            level = self._level(old_schema, new_schema, direction)
-            if level is not None:
-                yield _Finding(
-                    location=new_schema.pointer,
-                    message=_schema_message(level, direction),
-                    level=level,
-                )
+            located = self._located(pair, direction, {})
+            yield _Finding(
+                location=(
+                    located or self._differences.resolved(pair)
+                ).new.pointer,
+                message=_schema_message(level, direction),
+                level=level,
+            )
 
     def is_scalar(self, owner: _Node) -> bool:
         """Whether the schema accepts neither arrays nor objects."""
         try:
             containment = self._scalars.covers(
-                self._canonicalize(owner.child('schema')),
+                self._levels.canonicalize(owner.child('schema')),
             )
         except jsonschema_rs.canonical.CanonicalizationError:
             return False
         return containment == _Containment.YES
 
-    def _level(
+    def _located(
         self,
-        old_schema: _Node,
-        new_schema: _Node,
+        written: _SchemaPair,
         direction: _Direction,
-    ) -> _Level | None:
-        try:
-            containment = self._containment(old_schema, new_schema, direction)
-        except jsonschema_rs.canonical.CanonicalizationError:
-            return 'unknown'
-        if containment == _Containment.YES:
-            return None
-        return 'breaking' if containment == _Containment.NO else 'unknown'
+        located: dict[_PairKey, _SchemaPair | None],
+    ) -> _SchemaPair | None:
+        """The most nested schema that alone explains the change.
 
-    def _containment(
+        Nothing when the schema only leads back to one that is being located.
+        """
+        pair = self._differences.resolved(written)
+        if pair.key not in located:
+            located[pair.key] = None
+            located[pair.key] = self._cause(pair, direction, located)
+        return located[pair.key]
+
+    def _cause(
         self,
-        old_schema: _Node,
-        new_schema: _Node,
+        pair: _SchemaPair,
         direction: _Direction,
-    ) -> jsonschema_rs.canonical.Containment:
-        """Requests must stay accepted, responses must stay expected."""
-        old_accepted = self._canonicalize(old_schema)
-        new_accepted = self._canonicalize(new_schema)
-        if direction == 'request':
-            return new_accepted.covers(old_accepted)
-        return old_accepted.covers(new_accepted)
+        located: dict[_PairKey, _SchemaPair | None],
+    ) -> _SchemaPair | None:
+        if len(located) > _MAX_COMPARED or not self._rests.is_kept(
+            pair,
+            direction,
+        ):
+            return pair
+        located_nested = [
+            self._located(nested, direction, located)
+            for nested in pair.nested()
+            if not self._is_covered(nested, direction)
+        ]
+        causes = {
+            cause.key: cause for cause in located_nested if cause is not None
+        }
+        if len(causes) == 1:
+            return next(iter(causes.values()))
+        return pair if causes else None
 
-    def _canonicalize(self, schema: _Node) -> jsonschema_rs.CanonicalSchema:
-        base_uri = schema.resolver.base_uri
-        fragment = quote(schema.pointer, safe='/~')
-        reference = f'{base_uri}#{fragment}'
-        if reference not in self._canonical:
-            self._canonical[reference] = jsonschema_rs.canonicalize(
-                {'$ref': reference},
-                registry=self._registry,
-                draft=_DRAFT,
-                validate_formats=True,
-            )
-        return self._canonical[reference]
+    def _is_covered(self, written: _SchemaPair, direction: _Direction) -> bool:
+        """Compatible where the schemas differ, or as they are written."""
+        resolved = self._differences.resolved(written)
+        return (
+            self._levels.level(resolved, direction) is None
+            or self._levels.level(written, direction) is None
+        )
+
+
+def _as_level(
+    containment: jsonschema_rs.canonical.Containment,
+) -> _Level | None:
+    if containment == _Containment.YES:
+        return None
+    return 'breaking' if containment == _Containment.NO else 'unknown'
+
+
+def _containment(
+    old_accepted: jsonschema_rs.CanonicalSchema,
+    new_accepted: jsonschema_rs.CanonicalSchema,
+    direction: _Direction,
+) -> jsonschema_rs.canonical.Containment:
+    """Requests must stay accepted, responses must stay expected."""
+    if direction == 'request':
+        return new_accepted.covers(old_accepted)
+    return old_accepted.covers(new_accepted)
+
+
+def _with_absolute_references(spec: _JsonObject, base_uri: str) -> _JsonObject:
+    """References must keep their targets outside of the document."""
+    absolute = {
+        keyword: _absolute(keyword, found, base_uri)
+        for keyword, found in spec.items()
+    }
+    reference = spec.get(_REFERENCE)
+    if isinstance(reference, str):
+        absolute[_REFERENCE] = f'{base_uri}{reference}'
+    return absolute
+
+
+def _absolute(keyword: str, found: Json, base_uri: str) -> Json:
+    if keyword in _DATA_KEYWORDS:
+        return found
+    if keyword in _NAMED_SCHEMAS and isinstance(found, dict):
+        return {
+            name: _absolute_schema(schema, base_uri)
+            for name, schema in found.items()
+        }
+    if isinstance(found, list):
+        return [_absolute_schema(schema, base_uri) for schema in found]
+    return _absolute_schema(found, base_uri)
+
+
+def _absolute_schema(schema: Json, base_uri: str) -> Json:
+    if isinstance(schema, dict):
+        return _with_absolute_references(schema, base_uri)
+    return schema
+
+
+def _rest(schema: _Node, pair: _SchemaPair) -> _Node:
+    """Nested schemas that both sides have accept anything here."""
+    rest = {**schema.spec, **{keyword: {} for keyword in pair.shared_keywords}}
+    if pair.shared_first_items:
+        rest[_FIRST_ITEMS] = [{} for _ in pair.shared_first_items]
+    properties = rest.get(_PROPERTIES)
+    if _is_object(properties):
+        rest[_PROPERTIES] = {
+            **properties,
+            **{name: {} for name in pair.shared_properties},
+        }
+    return dataclasses.replace(schema, spec=rest)
+
+
+def _canonicalize_rest(
+    rest: _Node,
+    registry: jsonschema_rs.Registry,
+) -> jsonschema_rs.CanonicalSchema:
+    return jsonschema_rs.canonicalize(
+        _with_absolute_references(rest.spec, rest.resolver.base_uri),
+        registry=registry,
+        draft=_DRAFT,
+        validate_formats=True,
+    )
 
 
 def find_breaking_changes(
@@ -369,6 +801,14 @@ def _validate_version(document: DumpedSchema) -> None:
 
 def _is_object(found: object) -> TypeIs[_JsonObject]:
     return isinstance(found, dict)
+
+
+def _is_list(found: object) -> TypeIs[list[Json]]:
+    return isinstance(found, list)
+
+
+def _as_list(found: Json) -> list[Json]:
+    return found if isinstance(found, list) else []
 
 
 def _as_object(found: object) -> _JsonObject:
