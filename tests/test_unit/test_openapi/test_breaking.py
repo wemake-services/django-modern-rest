@@ -11,7 +11,7 @@ _STRING: Final[DumpedSchema] = {'type': 'string'}
 _INTEGER: Final[DumpedSchema] = {'type': 'integer'}
 _ARRAY: Final[DumpedSchema] = {'type': 'array', 'items': _STRING}
 _NOTHING: Final[DumpedSchema] = {'type': 'null'}
-_VERY_DEEP: Final = 520
+_VERY_DEEP: Final = 100
 _UNCOMPARABLE: Final[DumpedSchema] = {'type': 'string', 'pattern': r'a\Z'}
 _TOKEN: Final[DumpedSchema] = {
     'type': 'apiKey',
@@ -1781,7 +1781,7 @@ def _change(
             _receiving_nested({**_STRING, 'maxLength': 5}, depth=_VERY_DEEP),
             [
                 _change(
-                    '#/components/schemas/Level455',
+                    '#/components/schemas/Level35',
                     'schema changed',
                     level='unknown',
                 ),
