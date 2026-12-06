@@ -42,6 +42,8 @@ _PATTERNS: Final = 'patternProperties'
 _FIRST_ITEMS: Final = 'prefixItems'
 _ALTERNATIVES: Final = 'anyOf'
 _REFERENCE: Final = '$ref'
+_REQUIRED: Final = 'required'
+_UNDECLARED: Final = 'additionalProperties'
 _REFERENCE_KEYWORDS: Final = frozenset((_REFERENCE, '$dynamicRef'))
 # The change is not located behind more nested schemas:
 _MAX_COMPARED: Final = 64
@@ -561,26 +563,38 @@ class _Levels:
         level: _Level,
         direction: _Direction,
     ) -> str:
-        """Names the values the change concerns when they are simple."""
+        """Says what exactly changed when the change is simple."""
         if level == 'unknown':
             return 'schema changed'
-        concerned = None
+        explained = None
         with contextlib.suppress(jsonschema_rs.canonical.CanonicalizationError):
-            concerned = self._concerned(pair, direction)
-        if concerned is None:
-            return _DIRECTION_MESSAGES[direction]
-        return concerned.message(direction)
+            explained = self._explained(pair, direction)
+        return explained or _DIRECTION_MESSAGES[direction]
 
-    def _concerned(
+    def _explained(
         self,
         pair: _SchemaPair,
         direction: _Direction,
-    ) -> '_Subject | None':
+    ) -> str | None:
         """Requests lose accepted values, responses gain returned ones."""
-        old = self.canonicalize(pair.old)
-        new = self.canonicalize(pair.new)
-        wider, narrower = (old, new) if direction == 'request' else (new, old)
-        return _named(_defined(wider.subtract(narrower)), _defined(wider))
+        wider, narrower = (
+            (pair.old, pair.new)
+            if direction == 'request'
+            else (pair.new, pair.old)
+        )
+        accepted = self.canonicalize(wider)
+        kept = self.canonicalize(narrower)
+        subject = _named(_defined(accepted.subtract(kept)), _defined(accepted))
+        if subject is not None:
+            return subject.message(direction)
+        return next(
+            (
+                limit.messages[direction]
+                for limit in _object_limits(wider.spec, narrower.spec)
+                if _is_limited_to(accepted, kept, limit.schema)
+            ),
+            None,
+        )
 
     def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
         try:
@@ -1332,6 +1346,69 @@ _TYPE_NAMES: Final = frozen({
 _MAX_NAME_LENGTH: Final = 60
 
 
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Limit:
+    """A restriction that might be the whole change of an object schema."""
+
+    schema: _JsonObject
+    messages: Mapping[_Direction, str]
+
+
+def _object_limits(
+    wider: _JsonObject,
+    narrower: _JsonObject,
+) -> Iterator[_Limit]:
+    optional = _as_list(wider.get(_REQUIRED))
+    required = [
+        f'"{name}"'
+        for name in _as_list(narrower.get(_REQUIRED))
+        if isinstance(name, str) and name not in optional
+    ]
+    if required:
+        noun = 'properties' if len(required) > 1 else 'property'
+        names = _listed(required, is_plural=True).name
+        yield _Limit(
+            schema={_REQUIRED: _as_list(narrower.get(_REQUIRED))},
+            messages={
+                'request': f'{noun} {names} became required',
+                'response': f'{noun} {names} may now be missing',
+            },
+        )
+    if (
+        narrower.get(_UNDECLARED) is False
+        and wider.get(_UNDECLARED) is not False
+    ):
+        yield _Limit(
+            schema={
+                _UNDECLARED: False,
+                **{
+                    keyword: dict.fromkeys(
+                        _as_object(narrower.get(keyword)),
+                        True,
+                    )
+                    for keyword in (_PROPERTIES, _PATTERNS)
+                },
+            },
+            messages={
+                'request': 'undeclared properties are no longer accepted',
+                'response': 'undeclared properties may now be returned',
+            },
+        )
+
+
+def _is_limited_to(
+    accepted: jsonschema_rs.CanonicalSchema,
+    kept: jsonschema_rs.CanonicalSchema,
+    limit: _JsonObject,
+) -> bool:
+    """Whether everything that satisfies the limit is kept."""
+    limited = accepted.intersect(
+        jsonschema_rs.canonicalize(limit, draft=_DRAFT, validate_formats=True),
+    )
+    return kept.covers(limited) == _Containment.YES
+
+
 def _named(differing: _JsonObject, whole: _JsonObject) -> _Subject | None:
     """Names what a simple schema accepts."""
     keywords = differing.keys()
@@ -1354,13 +1431,9 @@ def _types(found: Json) -> _Subject:
 
 def _constants(found: Json) -> _Subject | None:
     """Long lists of values do not make a readable message."""
-    names = [_dumped(element) for element in _elements(found)]
+    names = [_dumped(element) for element in _as_list(found)]
     subject = _listed(names, is_plural=len(names) > 1)
     return subject if len(subject.name) <= _MAX_NAME_LENGTH else None
-
-
-def _elements(found: Json) -> list[Json]:
-    return found if isinstance(found, list) else []
 
 
 def _listed(names: list[str], *, is_plural: bool) -> _Subject:

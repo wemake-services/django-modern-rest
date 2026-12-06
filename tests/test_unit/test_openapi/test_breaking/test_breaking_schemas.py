@@ -433,6 +433,117 @@ def _assert_narrowed(
             MORE_VALUES,
             id='long-enum-value-removed',
         ),
+        pytest.param(
+            described(object_schema(name=STRING, age=INTEGER)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name'],
+            }),
+            '',
+            'property "name" became required',
+            'property "name" may now be missing',
+            id='property-became-required',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name'],
+            }),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            '',
+            'property "age" became required',
+            'property "age" may now be missing',
+            id='another-property-became-required',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING, age=INTEGER)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            '',
+            'properties "name" and "age" became required',
+            'properties "name" and "age" may now be missing',
+            id='several-properties-became-required',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'patternProperties': {'^x-': STRING},
+            }),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'patternProperties': {'^x-': STRING},
+                'additionalProperties': False,
+            }),
+            '',
+            'undeclared properties are no longer accepted',
+            'undeclared properties may now be returned',
+            id='undeclared-properties-forbidden',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING, age=INTEGER)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name'],
+                'additionalProperties': False,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-became-required-and-undeclared-forbidden',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING, age=INTEGER)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'maxProperties': 1,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='max-properties-added',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'additionalProperties': False,
+            }),
+            described({
+                **object_schema(name=STRING),
+                'additionalProperties': False,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-removed-where-undeclared-forbidden',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described({
+                **object_schema(name=SHORT_STRING),
+                'additionalProperties': False,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-narrowed-and-undeclared-forbidden',
+        ),
+        pytest.param(
+            described({'type': 'object', 'patternProperties': {'^x-': STRING}}),
+            described({
+                'type': 'object',
+                'patternProperties': {'^x-': SHORT_STRING},
+                'additionalProperties': False,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='pattern-property-narrowed-and-undeclared-forbidden',
+        ),
         *[
             pytest.param(
                 described(
@@ -512,6 +623,15 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='bounded-request-schema-replaced',
         ),
         pytest.param(
+            receiving(object_schema(name=STRING, age=INTEGER)),
+            receiving({
+                **object_schema(name=STRING, age={'type': ['integer', 'null']}),
+                'required': ['name'],
+            }),
+            [narrowed(BODY_LOCATION, 'property "name" became required')],
+            id='property-became-required-and-another-widened',
+        ),
+        pytest.param(
             spec(
                 {
                     '/users/{user_id}': {
@@ -537,7 +657,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     level='breaking',
                     direction='request',
                     location=_USER_LOCATION,
-                    message='schema accepts fewer values',
+                    message='property "name" became required',
                     operations=('POST /users/{user_id}',),
                 ),
             ],
@@ -658,7 +778,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     level='breaking',
                     direction='request',
                     location=_USER_LOCATION,
-                    message='schema accepts fewer values',
+                    message='property "name" became required',
                     operations=('POST /users', 'PUT /users'),
                 ),
             ],
