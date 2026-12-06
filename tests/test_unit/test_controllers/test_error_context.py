@@ -108,7 +108,7 @@ class _BodyModel(pydantic.BaseModel):
     age: int
 
 
-_FULL_ERROR_CONTEXT: Final[ErrorContext] = {  # noqa: WPS407
+_FULL_ERROR_CONTEXT: Final[ErrorContext] = {
     NotAuthenticatedError: _CustomAuthError,
     TooManyRequestsError: _CustomThrottlingError,
     NotAcceptableError: _CustomNotAcceptableError,

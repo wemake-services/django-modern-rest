@@ -7,19 +7,19 @@ from dmr.openapi.breaking import Change, find_breaking_changes
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 
 _JSON: Final = 'application/json'
-_STRING: Final[DumpedSchema] = {'type': 'string'}  # noqa: WPS407
-_INTEGER: Final[DumpedSchema] = {'type': 'integer'}  # noqa: WPS407
-_ARRAY: Final[DumpedSchema] = {'type': 'array', 'items': _STRING}  # noqa: WPS407
-_NOTHING: Final[DumpedSchema] = {'type': 'null'}  # noqa: WPS407
+_STRING: Final[DumpedSchema] = {'type': 'string'}
+_INTEGER: Final[DumpedSchema] = {'type': 'integer'}
+_ARRAY: Final[DumpedSchema] = {'type': 'array', 'items': _STRING}
+_NOTHING: Final[DumpedSchema] = {'type': 'null'}
 _VERY_DEEP: Final = 520
-_UNCOMPARABLE: Final[DumpedSchema] = {'type': 'string', 'pattern': r'a\Z'}  # noqa: WPS407
-_TOKEN: Final[DumpedSchema] = {  # noqa: WPS407
+_UNCOMPARABLE: Final[DumpedSchema] = {'type': 'string', 'pattern': r'a\Z'}
+_TOKEN: Final[DumpedSchema] = {
     'type': 'apiKey',
     'name': 'X-Token',
     'in': 'header',
 }
-_BEARER: Final[DumpedSchema] = {'type': 'http', 'scheme': 'Bearer'}  # noqa: WPS407
-_OAUTH: Final[DumpedSchema] = {'type': 'oauth2', 'flows': {}}  # noqa: WPS407
+_BEARER: Final[DumpedSchema] = {'type': 'http', 'scheme': 'Bearer'}
+_OAUTH: Final[DumpedSchema] = {'type': 'oauth2', 'flows': {}}
 _SECURITY_LOCATION: Final = '#/paths/~1users/post/security'
 _BODY_LOCATION: Final = (
     '#/paths/~1users/post/requestBody/content/application~1json/schema'
@@ -99,7 +99,7 @@ def _secured(
     )
 
 
-_ROOT_SECURED: Final[DumpedSchema] = {  # noqa: WPS407
+_ROOT_SECURED: Final[DumpedSchema] = {
     **_spec(
         {'/users': {'post': _operation()}},
         securitySchemes={'token': _TOKEN},
