@@ -1,7 +1,9 @@
+import contextlib
 import dataclasses
 import itertools
+import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from typing import Final, Literal, TypeAlias, final, get_args
 from urllib.parse import quote, unquote
 
@@ -17,6 +19,7 @@ except ImportError:  # pragma: no cover
     )
     raise
 
+from dmr.internal.compat import frozen
 from dmr.openapi.config import MIN_OPENAPI_VERSION
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from dmr.openapi.objects.parameter import ParameterLocation
@@ -552,6 +555,33 @@ class _Levels:
             )
         return self._canonical[reference]
 
+    def message(
+        self,
+        pair: _SchemaPair,
+        level: _Level,
+        direction: _Direction,
+    ) -> str:
+        """Names the values the change concerns when they are simple."""
+        if level == 'unknown':
+            return 'schema changed'
+        concerned = None
+        with contextlib.suppress(jsonschema_rs.canonical.CanonicalizationError):
+            concerned = self._concerned(pair, direction)
+        if concerned is None:
+            return _DIRECTION_MESSAGES[direction]
+        return concerned.message(direction)
+
+    def _concerned(
+        self,
+        pair: _SchemaPair,
+        direction: _Direction,
+    ) -> '_Subject | None':
+        """Requests lose accepted values, responses gain returned ones."""
+        old = self.canonicalize(pair.old)
+        new = self.canonicalize(pair.new)
+        wider, narrower = (old, new) if direction == 'request' else (new, old)
+        return _named(_defined(wider.subtract(narrower)), _defined(wider))
+
     def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
         try:
             containment = _containment(
@@ -627,11 +657,10 @@ class _SchemaComparison:
             if level is None:
                 continue
             located = self._located(pair, direction, {})
+            reported = located or self._differences.resolved(pair)
             yield _Finding(
-                location=(
-                    located or self._differences.resolved(pair)
-                ).new.pointer,
-                message=_schema_message(level, direction),
+                location=reported.new.pointer,
+                message=self._levels.message(reported, level, direction),
                 level=level,
             )
 
@@ -1198,12 +1227,180 @@ def _response_changes(
     yield from _header_changes(old, new, schemas)
 
 
-def _schema_message(level: _Level, direction: _Direction) -> str:
-    if level == 'unknown':
-        return 'schema changed'
-    if direction == 'request':
-        return 'schema accepts fewer values'
-    return 'schema allows more values'
+_DIRECTION_MESSAGES: Final[Mapping[_Direction, str]] = frozen({
+    'request': 'schema accepts fewer values',
+    'response': 'schema allows more values',
+})
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Subject:
+    """What a schema change concerns, as messages name it."""
+
+    name: str
+    is_plural: bool = True
+
+    def message(self, direction: _Direction) -> str:
+        if direction == 'response':
+            return f'{self.name} may now be returned'
+        verb = 'are' if self.is_plural else 'is'
+        return f'{self.name} {verb} no longer accepted'
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Measure:
+    """Names schemas of one type by the bounds of their size."""
+
+    lower: str
+    upper: str
+    named: str
+    above: str
+    below: str
+    between: str
+    unit: str = ''
+
+    def subject(
+        self,
+        differing: _JsonObject,
+        whole: _JsonObject,
+    ) -> _Subject | None:
+        """Bounds that the whole schema has do not tell the difference."""
+        bounds = (self.lower, self.upper)
+        if _without(differing, bounds) != _without(whole, bounds):
+            return None
+        limits = self._limits(
+            _own_bound(differing, whole, self.lower),
+            _own_bound(differing, whole, self.upper),
+        )
+        return _Subject(name=' '.join((self.named, *limits)))
+
+    def _limits(self, lower: int | None, upper: int | None) -> tuple[str, ...]:
+        if lower is not None and upper is not None:
+            return (self.between, f'{lower} to', self._counted(upper))
+        if lower is not None:
+            return (self.above, self._counted(lower - 1))
+        if upper is not None:
+            return (self.below, self._counted(upper + 1))
+        return ()
+
+    def _counted(self, count: int) -> str:
+        if not self.unit:
+            return str(count)
+        suffix = '' if count == 1 else 's'
+        return f'{count} {self.unit}{suffix}'
+
+
+_MEASURES: Final = frozen({
+    'string': _Measure(
+        lower='minLength',
+        upper='maxLength',
+        named='strings',
+        above='longer than',
+        below='shorter than',
+        between='with',
+        unit='character',
+    ),
+    'integer': _Measure(
+        lower='minimum',
+        upper='maximum',
+        named='integers',
+        above='above',
+        below='below',
+        between='from',
+    ),
+    'array': _Measure(
+        lower='minItems',
+        upper='maxItems',
+        named='arrays',
+        above='with more than',
+        below='with fewer than',
+        between='with',
+        unit='item',
+    ),
+})
+_TYPE_NAMES: Final = frozen({
+    'string': 'strings',
+    'integer': 'integers',
+    'number': 'numbers',
+    'boolean': 'booleans',
+    'array': 'arrays',
+    'object': 'objects',
+    'null': 'null',
+})
+_MAX_NAME_LENGTH: Final = 60
+
+
+def _named(differing: _JsonObject, whole: _JsonObject) -> _Subject | None:
+    """Names what a simple schema accepts."""
+    keywords = differing.keys()
+    if keywords == {'type'}:
+        return _types(differing['type'])
+    if keywords == {'const'}:
+        return _constants([differing['const']])
+    if keywords == {'enum'}:
+        return _constants(differing['enum'])
+    type_name = differing.get('type')
+    measure = _MEASURES.get(type_name) if isinstance(type_name, str) else None
+    return None if measure is None else measure.subject(differing, whole)
+
+
+def _types(found: Json) -> _Subject:
+    types = found if isinstance(found, list) else [found]
+    names = [named for name, named in _TYPE_NAMES.items() if name in types]
+    return _listed(names, is_plural=types != ['null'])
+
+
+def _constants(found: Json) -> _Subject | None:
+    """Long lists of values do not make a readable message."""
+    names = [_dumped(element) for element in _elements(found)]
+    subject = _listed(names, is_plural=len(names) > 1)
+    return subject if len(subject.name) <= _MAX_NAME_LENGTH else None
+
+
+def _elements(found: Json) -> list[Json]:
+    return found if isinstance(found, list) else []
+
+
+def _listed(names: list[str], *, is_plural: bool) -> _Subject:
+    *first, last = names
+    name = ' and '.join((', '.join(first), last)) if first else last
+    return _Subject(name=name, is_plural=is_plural)
+
+
+def _own_bound(
+    differing: _JsonObject,
+    whole: _JsonObject,
+    keyword: str,
+) -> int | None:
+    bound = differing.get(keyword)
+    if isinstance(bound, int) and bound != whole.get(keyword):
+        return bound
+    return None
+
+
+def _defined(
+    schema: jsonschema_rs.CanonicalSchema,
+) -> _JsonObject:
+    """The schema itself when it is written as a reference."""
+    view = schema.view()
+    if isinstance(view, jsonschema_rs.canonical.ReferenceView):
+        schema = schema.definition(view.uri) or schema
+    dumped: object = schema.to_json_schema()
+    return _without(dumped, ('$schema',)) if _is_object(dumped) else {}
+
+
+def _dumped(found: Json) -> str:
+    return json.dumps(found, ensure_ascii=False)
+
+
+def _without(schema: _JsonObject, keywords: Iterable[str]) -> _JsonObject:
+    return {
+        keyword: found
+        for keyword, found in schema.items()
+        if keyword not in keywords
+    }
 
 
 def _escape(key: str | int) -> str:

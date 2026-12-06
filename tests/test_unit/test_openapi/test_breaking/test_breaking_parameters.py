@@ -337,7 +337,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             _serialized(schema=STRING, explode=False),
             _serialized(),
-            [narrowed(f'{PARAMETER_LOCATION}/schema')],
+            [
+                narrowed(
+                    f'{PARAMETER_LOCATION}/schema',
+                    'strings are no longer accepted',
+                ),
+            ],
             id='scalar-parameter-became-array',
         ),
     ],

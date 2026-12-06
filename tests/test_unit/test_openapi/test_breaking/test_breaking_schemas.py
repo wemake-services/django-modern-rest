@@ -10,8 +10,10 @@ from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from tests.infra.breaking import (  # noqa: WPS235
     ARRAY,
     BODY_LOCATION,
+    FEWER_VALUES,
     INTEGER,
     JSON,
+    MORE_VALUES,
     NOTHING,
     RESPONSE_LOCATION,
     SHORT_STRING,
@@ -38,6 +40,10 @@ _VERY_DEEP: Final = 100
 
 
 _USER_LOCATION: Final = '#/components/schemas/User'
+_LONG_REJECTED: Final = (
+    'strings longer than 5 characters are no longer accepted'
+)
+_LONG_RETURNED: Final = 'strings longer than 5 characters may now be returned'
 
 
 def _node() -> DumpedSchema:
@@ -89,7 +95,7 @@ def _user(tags: DumpedSchema) -> DumpedSchema:
 class _Side:
     document: Callable[..., DumpedSchema]
     location: str
-    change: Callable[[str], Change]
+    change: Callable[[str, str], Change]
 
 
 _REQUEST: Final = _Side(receiving, BODY_LOCATION, narrowed)
@@ -104,34 +110,39 @@ def _assert_narrowed(
     wide: Described,
     narrow: Described,
     location: str,
+    message: str,
     side: _Side,
 ) -> None:
-    accepted = (wide, narrow) if side is _REQUEST else (narrow, wide)
+    sides = (wide, narrow) if side is _REQUEST else (narrow, wide)
     old, new = (
         side.document(described.schema, **described.components)
-        for described in accepted
+        for described in sides
     )
     absolute = (
         location if location.startswith('#') else side.location + location
     )
-    assert find_breaking_changes(old, new) == [side.change(absolute)]
+    assert find_breaking_changes(old, new) == [side.change(absolute, message)]
     assert not find_breaking_changes(new, old)
 
 
 @pytest.mark.parametrize('side', _SIDES)
 @pytest.mark.parametrize(
-    ('wide', 'narrow', 'location'),
+    ('wide', 'narrow', 'location', 'accepted', 'returned'),
     [
         pytest.param(
             described(object_schema(name=STRING)),
             described(object_schema(name=SHORT_STRING)),
             '/properties/name',
+            _LONG_REJECTED,
+            _LONG_RETURNED,
             id='property-schema-narrowed',
         ),
         pytest.param(
             described(ARRAY),
             described({'type': 'array', 'items': SHORT_STRING}),
             '/items',
+            _LONG_REJECTED,
+            _LONG_RETURNED,
             id='array-items-schema-narrowed',
         ),
         pytest.param(
@@ -141,6 +152,8 @@ def _assert_narrowed(
                 'additionalProperties': SHORT_STRING,
             }),
             '/additionalProperties',
+            _LONG_REJECTED,
+            _LONG_RETURNED,
             id='additional-properties-schema-narrowed',
         ),
         pytest.param(
@@ -149,6 +162,8 @@ def _assert_narrowed(
                 'anyOf': [STRING, {**INTEGER, 'minimum': 0}, NOTHING],
             }),
             '/anyOf/1',
+            'integers below 0 are no longer accepted',
+            'integers below 0 may now be returned',
             id='one-of-several-alternatives-narrowed',
         ),
         pytest.param(
@@ -159,6 +174,8 @@ def _assert_narrowed(
             }),
             described(ARRAY),
             '',
+            FEWER_VALUES,
+            MORE_VALUES,
             id='first-item-schema-moved-to-items',
         ),
         pytest.param(
@@ -168,12 +185,16 @@ def _assert_narrowed(
             }),
             described({'type': 'object', 'additionalProperties': STRING}),
             '',
+            FEWER_VALUES,
+            MORE_VALUES,
             id='property-schema-moved-to-additional-properties',
         ),
         pytest.param(
             described({'type': 'object', 'additionalProperties': True}),
             described({'type': 'object', 'additionalProperties': STRING}),
             '',
+            FEWER_VALUES,
+            MORE_VALUES,
             id='additional-properties-flag-replaced-with-schema',
         ),
         pytest.param(
@@ -190,6 +211,8 @@ def _assert_narrowed(
                 ),
             ),
             '/properties/age',
+            'integers below 0 are no longer accepted',
+            'integers below 0 may now be returned',
             id='property-narrowed-next-to-alternative-narrowed-within-wider',
         ),
         pytest.param(
@@ -201,18 +224,24 @@ def _assert_narrowed(
                 ),
             ),
             '',
+            FEWER_VALUES,
+            MORE_VALUES,
             id='several-properties-narrowed',
         ),
         pytest.param(
             described({'type': ['string', 'null']}),
             described(STRING),
             '',
+            'null is no longer accepted',
+            'null may now be returned',
             id='type-removed',
         ),
         pytest.param(
             described(ref('schemas', 'Tags'), Tags=ARRAY),
             described({**ref('schemas', 'Tags'), 'minItems': 1}, Tags=ARRAY),
             '',
+            '[] is no longer accepted',
+            '[] may now be returned',
             id='keyword-added-next-to-reference',
         ),
         pytest.param(
@@ -227,6 +256,8 @@ def _assert_narrowed(
                 Tag={**ARRAY, 'maxItems': 1},
             ),
             '/properties/tags',
+            FEWER_VALUES,
+            MORE_VALUES,
             id='property-reference-replaced',
         ),
         pytest.param(
@@ -243,6 +274,8 @@ def _assert_narrowed(
                 Tags={**ARRAY, 'minItems': 1},
             ),
             '#/components/schemas/Tags',
+            '[] is no longer accepted',
+            '[] may now be returned',
             id='optional-reference-target-narrowed',
         ),
         pytest.param(
@@ -261,7 +294,144 @@ def _assert_narrowed(
                 User=object_schema(age={**INTEGER, 'minimum': 0}),
             ),
             f'{_USER_LOCATION}/properties/age',
+            'integers below 0 are no longer accepted',
+            'integers below 0 may now be returned',
             id='component-changed-behind-property-and-array',
+        ),
+        pytest.param(
+            described({'type': ['string', 'integer', 'boolean', 'null']}),
+            described(STRING),
+            '',
+            'integers, booleans and null are no longer accepted',
+            'integers, booleans and null may now be returned',
+            id='several-types-removed',
+        ),
+        pytest.param(
+            described({'enum': ['a', 'b', 'c']}),
+            described({'enum': ['a', 'b']}),
+            '',
+            '"c" is no longer accepted',
+            '"c" may now be returned',
+            id='enum-value-removed',
+        ),
+        pytest.param(
+            described({'enum': ['a', 'b', 'c']}),
+            described({'enum': ['a']}),
+            '',
+            '"b" and "c" are no longer accepted',
+            '"b" and "c" may now be returned',
+            id='several-enum-values-removed',
+        ),
+        pytest.param(
+            described(STRING),
+            described({**STRING, 'minLength': 2}),
+            '',
+            'strings shorter than 2 characters are no longer accepted',
+            'strings shorter than 2 characters may now be returned',
+            id='min-length-added',
+        ),
+        pytest.param(
+            described(STRING),
+            described({**STRING, 'maxLength': 1}),
+            '',
+            'strings longer than 1 character are no longer accepted',
+            'strings longer than 1 character may now be returned',
+            id='max-length-of-one-added',
+        ),
+        pytest.param(
+            described(STRING),
+            described({
+                'anyOf': [
+                    {**STRING, 'maxLength': 1},
+                    {**STRING, 'minLength': 6},
+                ],
+            }),
+            '',
+            'strings with 2 to 5 characters are no longer accepted',
+            'strings with 2 to 5 characters may now be returned',
+            id='length-range-excluded',
+        ),
+        pytest.param(
+            described(INTEGER),
+            described({**INTEGER, 'maximum': 9}),
+            '',
+            'integers above 9 are no longer accepted',
+            'integers above 9 may now be returned',
+            id='maximum-added',
+        ),
+        pytest.param(
+            described({**INTEGER, 'minimum': 0}),
+            described({**INTEGER, 'minimum': 3}),
+            '',
+            'integers below 3 are no longer accepted',
+            'integers below 3 may now be returned',
+            id='minimum-raised',
+        ),
+        pytest.param(
+            described(INTEGER),
+            described({
+                'anyOf': [
+                    {**INTEGER, 'maximum': -1},
+                    {**INTEGER, 'minimum': 3},
+                ],
+            }),
+            '',
+            'integers from 0 to 2 are no longer accepted',
+            'integers from 0 to 2 may now be returned',
+            id='integer-range-excluded',
+        ),
+        pytest.param(
+            described(ARRAY),
+            described({**ARRAY, 'maxItems': 1}),
+            '',
+            'arrays with more than 1 item are no longer accepted',
+            'arrays with more than 1 item may now be returned',
+            id='max-items-added',
+        ),
+        pytest.param(
+            described(ARRAY),
+            described({**ARRAY, 'minItems': 2}),
+            '',
+            'arrays with fewer than 2 items are no longer accepted',
+            'arrays with fewer than 2 items may now be returned',
+            id='min-items-raised',
+        ),
+        pytest.param(
+            described({'anyOf': [{**STRING, 'maxLength': 10}, INTEGER]}),
+            described(INTEGER),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='bounded-type-removed',
+        ),
+        pytest.param(
+            described(INTEGER),
+            described({**INTEGER, 'multipleOf': 2}),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='multiple-of-added',
+        ),
+        pytest.param(
+            described({'type': 'number'}),
+            described(INTEGER),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='number-became-integer',
+        ),
+        pytest.param(
+            described({
+                'enum': [
+                    'a',
+                    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                ],
+            }),
+            described({'enum': ['a']}),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='long-enum-value-removed',
         ),
         *[
             pytest.param(
@@ -274,6 +444,8 @@ def _assert_narrowed(
                     User=object_schema(name=SHORT_STRING),
                 ),
                 f'{_USER_LOCATION}/properties/name',
+                _LONG_REJECTED,
+                _LONG_RETURNED,
                 id=f'reference-target-narrowed-next-to-{keyword}',
             )
             for keyword, annotation in _annotations().items()
@@ -285,10 +457,13 @@ def test_narrowed_schema(
     wide: Described,
     narrow: Described,
     location: str,
+    accepted: str,
+    returned: str,
     side: _Side,
 ) -> None:
     """Ensures that requests must not narrow and responses must not widen."""
-    _assert_narrowed(wide, narrow, location, side)
+    message = accepted if side is _REQUEST else returned
+    _assert_narrowed(wide, narrow, location, message, side)
 
 
 @pytest.mark.parametrize(
@@ -327,8 +502,14 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             receiving(STRING),
             receiving(INTEGER),
-            [narrowed(BODY_LOCATION)],
+            [narrowed(BODY_LOCATION, 'strings are no longer accepted')],
             id='request-schema-narrowed',
+        ),
+        pytest.param(
+            receiving({**STRING, 'maxLength': 10}),
+            receiving(INTEGER),
+            [narrowed(BODY_LOCATION, 'strings are no longer accepted')],
+            id='bounded-request-schema-replaced',
         ),
         pytest.param(
             spec(
@@ -385,6 +566,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 widened(
                     '#/paths/~1users/post/responses/200/content/application~1json/itemSchema',
+                    'null may now be returned',
                 ),
             ],
             id='response-item-schema-widened',
@@ -398,7 +580,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     **media_types({'*/*': INTEGER}),
                 },
             }),
-            [narrowed('#/paths/~1users/post/requestBody/content/*~1*/schema')],
+            [
+                narrowed(
+                    '#/paths/~1users/post/requestBody/content/*~1*/schema',
+                    'strings are no longer accepted',
+                ),
+            ],
             id='request-schema-narrowed-under-range',
         ),
         pytest.param(
@@ -419,6 +606,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 narrowed(
                     '#/components/requestBodies/User/content/application~1json/schema',
+                    'strings are no longer accepted',
                 ),
             ],
             id='referenced-request-body-schema-narrowed',
@@ -438,7 +626,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 mediaTypes={'Text': {'schema': INTEGER}},
             ),
-            [widened('#/components/mediaTypes/Text/schema')],
+            [
+                widened(
+                    '#/components/mediaTypes/Text/schema',
+                    'integers may now be returned',
+                ),
+            ],
             id='referenced-response-schema-widened',
         ),
         pytest.param(
@@ -506,7 +699,10 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [
                 narrowed(_USER_LOCATION),
-                widened(f'{_USER_LOCATION}/properties/tags'),
+                widened(
+                    f'{_USER_LOCATION}/properties/tags',
+                    '[] may now be returned',
+                ),
             ],
             id='schema-narrowed-for-requests-and-widened-for-responses',
         ),
@@ -533,8 +729,14 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
             ),
             [
-                narrowed(f'{_USER_LOCATION}/properties/name'),
-                widened(f'{_USER_LOCATION}/properties/tags'),
+                narrowed(
+                    f'{_USER_LOCATION}/properties/name',
+                    _LONG_REJECTED,
+                ),
+                widened(
+                    f'{_USER_LOCATION}/properties/tags',
+                    '[] may now be returned',
+                ),
             ],
             id='properties-narrowed-for-requests-and-widened-for-responses',
         ),
@@ -549,7 +751,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     **object_schema(name=SHORT_STRING),
                     'patternProperties': {'^x': reference_like},
                 }),
-                [narrowed(f'{BODY_LOCATION}/properties/name')],
+                [
+                    narrowed(
+                        f'{BODY_LOCATION}/properties/name',
+                        _LONG_REJECTED,
+                    ),
+                ],
                 id=f'property-narrowed-next-to-reference-like-{keyword}',
             )
             for keyword, reference_like in (
@@ -649,7 +856,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 Tag={'type': 'object'},
             ),
-            [narrowed(f'{BODY_LOCATION}/properties/name')],
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/name',
+                    _LONG_REJECTED,
+                ),
+            ],
             id='property-narrowed-and-became-optional-next-to-reference',
         ),
         pytest.param(
@@ -668,7 +880,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 Tag=STRING,
             ),
-            [narrowed(f'{BODY_LOCATION}/properties/name')],
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/name',
+                    _LONG_REJECTED,
+                ),
+            ],
             id='property-narrowed-next-to-dependency-named-as-keyword',
         ),
         pytest.param(
@@ -680,7 +897,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 object_schema(name=SHORT_STRING),
                 Tag=STRING,
             ),
-            [narrowed(f'{BODY_LOCATION}/properties/name')],
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/name',
+                    _LONG_REJECTED,
+                ),
+            ],
             id='property-narrowed-and-property-named-as-keyword-removed',
         ),
         pytest.param(
@@ -751,7 +973,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             receiving(object_schema(flag={'const': 1}, name=STRING)),
             receiving(object_schema(flag={'const': True}, name=STRING)),
-            [narrowed(f'{BODY_LOCATION}/properties/flag')],
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/flag',
+                    '1 is no longer accepted',
+                ),
+            ],
             id='property-number-replaced-with-equal-boolean',
         ),
         pytest.param(

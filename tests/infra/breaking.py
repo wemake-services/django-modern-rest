@@ -26,6 +26,8 @@ RESPONSE_LOCATION: Final = (
     '#/paths/~1users/post/responses/200/content/application~1json/schema'
 )
 PARAMETER_LOCATION: Final = '#/paths/~1users/post/parameters/0'
+FEWER_VALUES: Final = 'schema accepts fewer values'
+MORE_VALUES: Final = 'schema allows more values'
 
 
 def media(schema: DumpedSchema) -> DumpedSchema:
@@ -155,14 +157,14 @@ def described(schema: DumpedSchema, **components: DumpedSchema) -> Described:
     return Described(schema=schema, components=components)
 
 
-def narrowed(location: str) -> Change:
+def narrowed(location: str, message: str = FEWER_VALUES) -> Change:
     """Breaking change of a request schema."""
-    return change(location, 'schema accepts fewer values')
+    return change(location, message)
 
 
-def widened(location: str) -> Change:
+def widened(location: str, message: str = MORE_VALUES) -> Change:
     """Breaking change of a response schema."""
-    return change(location, 'schema allows more values', direction='response')
+    return change(location, message, direction='response')
 
 
 def unproven(
