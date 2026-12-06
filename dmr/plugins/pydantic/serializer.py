@@ -282,7 +282,7 @@ class PydanticSerializer(BaseSerializer):
             }
             typed_dict = TypedDict(  # type: ignore[misc]
                 name,  # pyright: ignore[reportArgumentType]  # pyrefly: ignore[name-mismatch]
-                annotations,  # pyright: ignore[reportArgumentType]
+                annotations,
                 total=True,
                 closed=True,
             )

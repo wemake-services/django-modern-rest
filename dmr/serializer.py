@@ -338,7 +338,7 @@ class BaseSerializer:  # noqa: WPS214
         raise RequestError.from_msg(
             _CANNOT_DESERIALIZE_MSG.format(
                 value=to_deserialize,
-                type=type(to_deserialize),
+                type=type(to_deserialize),  # pyright: ignore[reportUnknownArgumentType]
                 target_type=target_type,
             ),
         )

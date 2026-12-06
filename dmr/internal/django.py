@@ -161,7 +161,7 @@ def parse_as_post(request: HttpRequest) -> None:
         request_data = getattr(request, '_stream', request)
 
         # This was introduced in Django 6.1:
-        multipart_parser_cls: type[MultiPartParser] = getattr(  # pyrefly: ignore[bad-assignment]
+        multipart_parser_cls: type[MultiPartParser] = getattr(
             request,
             'multipart_parser_class',
             MultiPartParser,

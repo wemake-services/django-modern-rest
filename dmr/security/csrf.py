@@ -241,7 +241,7 @@ def csrf_message(reason: str) -> str:
     from django.conf import settings  # noqa: PLC0415
 
     if reason and settings.DEBUG:
-        return _CSRF_FAILED_WITH_REASON_MSG.format(reason=reason)  # type: ignore[no-any-return]
+        return _CSRF_FAILED_WITH_REASON_MSG.format(reason=reason)
 
     return str(CSRFError.default_message)
 

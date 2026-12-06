@@ -110,7 +110,7 @@ def _fixed_date_bounds(
 
 
 @final
-class _PydanticExampleFactory(ModelFactory[Any]):  # pyright: ignore[reportUnusedClass]
+class _PydanticExampleFactory(ModelFactory[Any]):
     """
     Base factory for pydantic models with fixed bounds for constrained dates.
 
@@ -120,6 +120,10 @@ class _PydanticExampleFactory(ModelFactory[Any]):  # pyright: ignore[reportUnuse
     This class is registered as a base factory when this module
     is imported, and polyfactory prefers the most recently
     registered base factory for pydantic models.
+
+    It is not used directly, but it is registered as a based factory.
+
+    .. versionadded:: 0.18.0
     """
 
     __is_base_factory__ = True

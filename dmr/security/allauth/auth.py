@@ -99,8 +99,8 @@ def _authenticate(token: str) -> tuple['AbstractBaseUser', 'SessionBase']:
     # Imported lazily, so this module stays importable
     # without calling `django.setup()` first.
     # `django-allauth` ships no type information, hence the ignores:
-    from allauth.headless.internal.sessionkit import (  # noqa: PLC0415  # type: ignore[import-untyped]  # pyright: ignore[reportMissingTypeStubs]
-        authenticate_by_x_session_token,  # pyright: ignore[reportUnknownVariableType]
+    from allauth.headless.internal.sessionkit import (  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+        authenticate_by_x_session_token,
     )
 
     # `django-allauth` already checks that the user is active,

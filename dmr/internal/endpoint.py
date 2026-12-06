@@ -1006,7 +1006,7 @@ class ValidateEndpoint(Generic[_ExtrasT]):
         extras: _ExtrasT | EMPTY = EMPTY,
     ) -> ValidateSyncCallable: ...
 
-    def __call__(  # noqa: WPS211  # pyright: ignore[reportInconsistentOverload]
+    def __call__(  # noqa: WPS211
         self,
         response: ResponseSpec,
         /,

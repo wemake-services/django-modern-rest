@@ -230,7 +230,6 @@ def resolve_expiry(
 
     .. versionadded:: 0.12.0
     """
-    # TODO: fix after sentinels are fully supported
     if expires_at is not EMPTY:
         return expires_at
 

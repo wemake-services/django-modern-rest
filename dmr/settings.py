@@ -249,4 +249,4 @@ def resolve_setting(
     )
     if import_string and isinstance(setting, str):
         return module_loading.import_string(setting)
-    return setting  # pyright: ignore[reportUnknownVariableType]
+    return setting

@@ -15,7 +15,7 @@ from dmr.plugins.pydantic import PydanticSerializer
 from dmr.security import AsyncAuth, SyncAuth
 from dmr.security.allauth import XSessionTokenAsyncAuth, XSessionTokenSyncAuth
 from dmr.security.base import (
-    _combined_www_authenticate,  # pyright: ignore[reportPrivateUsage]
+    _combined_www_authenticate,
 )
 from dmr.security.django_session import (
     DjangoSessionAsyncAuth,
@@ -23,7 +23,7 @@ from dmr.security.django_session import (
 )
 from dmr.security.http import (
     HttpBasicSyncAuth,
-    _quote_auth_param,  # pyright: ignore[reportPrivateUsage]
+    _quote_auth_param,
     basic_auth,
 )
 from dmr.security.jwt import (
