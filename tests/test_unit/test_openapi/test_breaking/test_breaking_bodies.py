@@ -1,0 +1,297 @@
+import pytest
+
+from dmr.openapi.breaking import Change, find_breaking_changes
+from dmr.openapi.mappers.schema_normalization import DumpedSchema
+from tests.infra.breaking import (  # noqa: WPS235
+    INTEGER,
+    JSON,
+    STRING,
+    api,
+    change,
+    media,
+    media_types,
+    operation,
+    receiving,
+)
+
+
+@pytest.mark.parametrize(
+    ('old', 'new'),
+    [
+        pytest.param(
+            api({
+                'requestBody': media(STRING),
+                'responses': {'200': media(STRING)},
+            }),
+            api({
+                'requestBody': media_types({
+                    JSON: STRING,
+                    'application/xml': INTEGER,
+                }),
+                'responses': {
+                    '200': media_types({
+                        JSON: STRING,
+                        'application/xml': INTEGER,
+                    }),
+                },
+            }),
+            id='media-type-added',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    '200': media(STRING),
+                    '404': media(STRING),
+                },
+            }),
+            api({'responses': {'200': media(STRING)}}),
+            id='documented-status-removed',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    '4XX': media(STRING),
+                    'default': media(INTEGER),
+                },
+            }),
+            api({
+                'responses': {
+                    '404': media(STRING),
+                    '500': media(INTEGER),
+                },
+            }),
+            id='status-covered-by-range-or-default',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({
+                'responses': {
+                    '200': media(STRING),
+                    'x-internal': {'owner': 'team'},
+                },
+            }),
+            id='responses-extension-added',
+        ),
+        pytest.param(
+            api({
+                'requestBody': media_types({
+                    JSON: STRING,
+                    'text/plain': STRING,
+                }),
+                'responses': {},
+            }),
+            api({
+                'requestBody': media_types({
+                    'application/*': STRING,
+                    '*/*': STRING,
+                }),
+                'responses': {},
+            }),
+            id='request-media-type-covered-by-range',
+        ),
+        pytest.param(
+            api({
+                'requestBody': media(STRING),
+                'responses': {'200': media(STRING)},
+            }),
+            api({
+                'requestBody': media(
+                    STRING,
+                    'Application/JSON; charset=utf-8',
+                ),
+                'responses': {
+                    '200': media(
+                        STRING,
+                        'Application/JSON; charset=utf-8',
+                    ),
+                },
+            }),
+            id='media-type-written-differently',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    '200': media_types({
+                        'application/*': STRING,
+                        '*/*': STRING,
+                    }),
+                },
+            }),
+            api({'responses': {'200': media(STRING)}}),
+            id='response-media-type-range-narrowed',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    'default': media(STRING),
+                    'x-internal': media(STRING, 'application/xml'),
+                },
+            }),
+            api({'responses': {'default': media(STRING)}}),
+            id='responses-extension-removed',
+        ),
+    ],
+)
+def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
+    """Ensures that compatible changes are not reported."""
+    assert find_breaking_changes(old, new) == []
+
+
+@pytest.mark.parametrize(
+    ('old', 'new', 'expected'),
+    [
+        pytest.param(
+            api(operation()),
+            receiving(STRING),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody',
+                    'required request body added',
+                ),
+            ],
+            id='required-request-body-added',
+        ),
+        pytest.param(
+            api({'requestBody': media(STRING), 'responses': {}}),
+            api({
+                'requestBody': {'required': True, **media(STRING)},
+                'responses': {},
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody',
+                    'request body became required',
+                ),
+            ],
+            id='request-body-became-required',
+        ),
+        pytest.param(
+            receiving(STRING),
+            api(operation()),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody',
+                    'request body removed',
+                ),
+            ],
+            id='request-body-removed',
+        ),
+        pytest.param(
+            api({'requestBody': media(STRING), 'responses': {}}),
+            api({
+                'requestBody': media(STRING, 'application/xml'),
+                'responses': {},
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody/content/application~1json',
+                    'media type removed',
+                ),
+            ],
+            id='request-media-type-removed',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({'responses': {'201': media(STRING)}}),
+            [
+                change(
+                    '#/paths/~1users/post/responses/201',
+                    'status code added',
+                    direction='response',
+                ),
+            ],
+            id='status-code-added',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({
+                'responses': {
+                    '200': media(STRING, 'application/xml'),
+                },
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/responses/200/content/application~1json',
+                    'media type removed',
+                    direction='response',
+                ),
+            ],
+            id='response-media-type-removed',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    '400': media(STRING),
+                    '404': media(STRING),
+                },
+            }),
+            api({'responses': {'4XX': media(STRING)}}),
+            [
+                change(
+                    '#/paths/~1users/post/responses/4XX',
+                    'status code range added',
+                    direction='response',
+                ),
+            ],
+            id='status-code-range-added',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({
+                'responses': {
+                    '200': media(STRING),
+                    'default': media(STRING),
+                },
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/responses/default',
+                    'default response added',
+                    direction='response',
+                ),
+            ],
+            id='default-response-added',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({'responses': {'200': media(STRING, '*/*')}}),
+            [
+                change(
+                    '#/paths/~1users/post/responses/200/content/application~1json',
+                    'media type removed',
+                    direction='response',
+                ),
+            ],
+            id='response-media-type-replaced-by-range',
+        ),
+        pytest.param(
+            api({
+                'responses': {
+                    '404': media(STRING),
+                    '4XX': media(STRING, 'application/xml'),
+                },
+            }),
+            api({
+                'responses': {
+                    '4XX': media(STRING, 'application/xml'),
+                },
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/responses/404/content/application~1json',
+                    'media type removed',
+                    direction='response',
+                ),
+            ],
+            id='status-code-replaced-by-range',
+        ),
+    ],
+)
+def test_breaking(
+    *,
+    old: DumpedSchema,
+    new: DumpedSchema,
+    expected: list[Change],
+) -> None:
+    """Ensures that breaking changes are reported where they happen."""
+    assert find_breaking_changes(old, new) == expected
