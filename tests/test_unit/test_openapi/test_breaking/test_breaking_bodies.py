@@ -183,7 +183,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/requestBody/content/application~1json',
-                    'media type removed',
+                    'media type "application/json" is no longer accepted',
                 ),
             ],
             id='request-media-type-removed',
@@ -194,7 +194,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/201',
-                    'status code added',
+                    'status code 201 may now be returned',
                     direction='response',
                 ),
             ],
@@ -210,7 +210,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/200/content/application~1json',
-                    'media type removed',
+                    'media type "application/json" is no longer returned',
                     direction='response',
                 ),
             ],
@@ -227,7 +227,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/4XX',
-                    'status code range added',
+                    'status codes 4XX may now be returned',
                     direction='response',
                 ),
             ],
@@ -244,7 +244,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/default',
-                    'default response added',
+                    'other status codes may now be returned',
                     direction='response',
                 ),
             ],
@@ -256,7 +256,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/200/content/application~1json',
-                    'media type removed',
+                    'media type "application/json" is no longer returned',
                     direction='response',
                 ),
             ],
@@ -277,7 +277,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/404/content/application~1json',
-                    'media type removed',
+                    'media type "application/json" is no longer returned',
                     direction='response',
                 ),
             ],

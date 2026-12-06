@@ -3,7 +3,7 @@ import dataclasses
 import itertools
 import json
 import re
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Final, Literal, TypeAlias, final, get_args
 from urllib.parse import quote, unquote
 
@@ -268,8 +268,8 @@ class _SecurityRequirement:
     def message(self) -> str:
         if not self.names:
             return 'authentication became required'
-        label = ' and '.join(f'"{name}"' for name in self.names)
-        return f'authentication with {label} is no longer accepted'
+        quoted = [f'"{name}"' for name in self.names]
+        return _counted(quoted, 'security scheme').message('request')
 
     def is_satisfied_by(self, client: '_SecurityRequirement') -> bool:
         return all(
@@ -563,7 +563,7 @@ class _Levels:
     ) -> str:
         """Says what exactly changed when the change is simple."""
         if level == 'unknown':
-            return 'schema changed'
+            return 'schema changed, compatibility unknown'
         explained = None
         with contextlib.suppress(jsonschema_rs.canonical.CanonicalizationError):
             explained = self._explained(pair, direction)
@@ -1158,10 +1158,10 @@ def _parameter_changes(
 
 def _added_status_message(status: str) -> str:
     if status == _DEFAULT_STATUS:
-        return 'default response added'
+        return 'other status codes may now be returned'
     if status.endswith(_STATUS_RANGE_SUFFIX):
-        return 'status code range added'
-    return 'status code added'
+        return f'status codes {status} may now be returned'
+    return f'status code {status} may now be returned'
 
 
 def _media_type_parts(media_type: str) -> tuple[str, str]:
@@ -1203,7 +1203,7 @@ def _media_type_changes(
         if not kept:
             yield _Finding(
                 location=old_media.pointer,
-                message='media type removed',
+                message=_REMOVED_MEDIA_TYPE[direction].format(media_type),
             )
         for new_media_type in kept:
             yield from schemas.findings(
@@ -1258,7 +1258,7 @@ def _header_changes(
         if _is_required(old_header) and not _is_required(new_header):
             yield _Finding(
                 location=new_header.pointer,
-                message=f'response header "{name}" became optional',
+                message=f'response header "{name}" may now be missing',
             )
         yield from schemas.findings(old_header, new_header, 'response')
 
@@ -1278,8 +1278,12 @@ def _response_changes(
 
 
 _DIRECTION_MESSAGES: Final[Mapping[_Direction, str]] = frozen({
-    'request': 'schema accepts fewer values',
-    'response': 'schema allows more values',
+    'request': 'some values are no longer accepted',
+    'response': 'new values may now be returned',
+})
+_REMOVED_MEDIA_TYPE: Final[Mapping[_Direction, str]] = frozen({
+    'request': 'media type "{0}" is no longer accepted',
+    'response': 'media type "{0}" is no longer returned',
 })
 
 
@@ -1423,7 +1427,9 @@ def _described_limits(wider: _JsonObject, narrower: _Node) -> Iterator[_Limit]:
     ])
     if described is not None:
         named = described.subject.name
-        verb = 'are' if described.subject.is_plural else 'is'
+        schema = (
+            'their schemas' if described.subject.is_plural else 'its schema'
+        )
         yield _Limit(
             schema={
                 _PROPERTIES: {
@@ -1432,8 +1438,8 @@ def _described_limits(wider: _JsonObject, narrower: _Node) -> Iterator[_Limit]:
                 },
             },
             messages={
-                'request': f'{named} became restricted',
-                'response': f'{named} {verb} no longer described',
+                'request': f'{named} must now match {schema}',
+                'response': f'{named} may now have any value',
             },
         )
 
@@ -1448,12 +1454,10 @@ class _Properties:
 def _properties(names: list[str]) -> _Properties | None:
     if not names:
         return None
-    is_plural = len(names) > 1
-    noun = 'properties' if is_plural else 'property'
-    listed = _listed([f'"{name}"' for name in names], is_plural=is_plural)
+    quoted = [f'"{name}"' for name in names]
     return _Properties(
         names=names,
-        subject=_Subject(name=f'{noun} {listed.name}', is_plural=is_plural),
+        subject=_counted(quoted, 'property', plural='properties'),
     )
 
 
@@ -1498,8 +1502,8 @@ def _undeclared_limits(
                 },
             },
             messages={
-                'request': 'undeclared properties are no longer accepted',
-                'response': 'undeclared properties may now be returned',
+                'request': 'additional properties are no longer accepted',
+                'response': 'additional properties may now be returned',
             },
         )
 
@@ -1527,8 +1531,21 @@ def _types(found: Json) -> _Subject:
 def _constants(found: Json) -> _Subject | None:
     """Long lists of values do not make a readable message."""
     names = [_dumped(element) for element in _as_list(found)]
-    subject = _listed(names, is_plural=len(names) > 1)
+    subject = _counted(names, 'value')
     return subject if len(subject.name) <= _MAX_NAME_LENGTH else None
+
+
+def _counted(
+    names: Sequence[str],
+    noun: str,
+    *,
+    plural: str | None = None,
+) -> _Subject:
+    is_plural = len(names) > 1
+    listed = _listed(list(names), is_plural=is_plural)
+    if is_plural:
+        noun = plural or f'{noun}s'
+    return _Subject(name=f'{noun} {listed.name}', is_plural=is_plural)
 
 
 def _listed(names: list[str], *, is_plural: bool) -> _Subject:

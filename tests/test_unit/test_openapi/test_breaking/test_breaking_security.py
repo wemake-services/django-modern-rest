@@ -108,7 +108,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "token" is no longer accepted',
+                    'security scheme "token" is no longer accepted',
                 ),
             ],
             id='security-alternative-removed',
@@ -119,7 +119,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "token" is no longer accepted',
+                    'security scheme "token" is no longer accepted',
                 ),
             ],
             id='security-scheme-added-to-requirement',
@@ -130,7 +130,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "token" is no longer accepted',
+                    'security scheme "token" is no longer accepted',
                 ),
             ],
             id='security-scheme-changed',
@@ -144,7 +144,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "token" is no longer accepted',
+                    'security scheme "token" is no longer accepted',
                 ),
             ],
             id='security-cookie-name-case-changed',
@@ -155,7 +155,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "oauth" is no longer accepted',
+                    'security scheme "oauth" is no longer accepted',
                 ),
             ],
             id='security-scope-added',
@@ -183,8 +183,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'authentication with "token" and "jwt" '
-                    'is no longer accepted',
+                    'security schemes "token" and "jwt" are no longer accepted',
                 ),
             ],
             id='security-scheme-replaced-in-requirement',

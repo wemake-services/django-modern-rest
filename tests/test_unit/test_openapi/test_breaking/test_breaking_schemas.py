@@ -227,8 +227,8 @@ def _assert_narrowed(
             described(ref('schemas', 'Tags'), Tags=ARRAY),
             described({**ref('schemas', 'Tags'), 'minItems': 1}, Tags=ARRAY),
             '',
-            '[] is no longer accepted',
-            '[] may now be returned',
+            'value [] is no longer accepted',
+            'value [] may now be returned',
             id='keyword-added-next-to-reference',
         ),
         pytest.param(
@@ -261,8 +261,8 @@ def _assert_narrowed(
                 Tags={**ARRAY, 'minItems': 1},
             ),
             '#/components/schemas/Tags',
-            '[] is no longer accepted',
-            '[] may now be returned',
+            'value [] is no longer accepted',
+            'value [] may now be returned',
             id='optional-reference-target-narrowed',
         ),
         pytest.param(
@@ -297,16 +297,16 @@ def _assert_narrowed(
             described({'enum': ['a', 'b', 'c']}),
             described({'enum': ['a', 'b']}),
             '',
-            '"c" is no longer accepted',
-            '"c" may now be returned',
+            'value "c" is no longer accepted',
+            'value "c" may now be returned',
             id='enum-value-removed',
         ),
         pytest.param(
             described({'enum': ['a', 'b', 'c']}),
             described({'enum': ['a']}),
             '',
-            '"b" and "c" are no longer accepted',
-            '"b" and "c" may now be returned',
+            'values "b" and "c" are no longer accepted',
+            'values "b" and "c" may now be returned',
             id='several-enum-values-removed',
         ),
         pytest.param(
@@ -467,8 +467,8 @@ def _assert_narrowed(
                 'additionalProperties': False,
             }),
             '',
-            'undeclared properties are no longer accepted',
-            'undeclared properties may now be returned',
+            'additional properties are no longer accepted',
+            'additional properties may now be returned',
             id='undeclared-properties-forbidden',
         ),
         pytest.param(
@@ -535,16 +535,16 @@ def _assert_narrowed(
             described(object_schema(name=STRING)),
             described(object_schema(name=STRING, age=INTEGER)),
             '',
-            'property "age" became restricted',
-            'property "age" is no longer described',
+            'property "age" must now match its schema',
+            'property "age" may now have any value',
             id='property-described',
         ),
         pytest.param(
             described(object_schema(name=STRING)),
             described(object_schema(name=STRING, age=INTEGER, tag=STRING)),
             '',
-            'properties "age" and "tag" became restricted',
-            'properties "age" and "tag" are no longer described',
+            'properties "age" and "tag" must now match their schemas',
+            'properties "age" and "tag" may now have any value',
             id='several-properties-described',
         ),
         pytest.param(
@@ -554,8 +554,8 @@ def _assert_narrowed(
                 Tag=SHORT_STRING,
             ),
             '',
-            'property "tag" became restricted',
-            'property "tag" is no longer described',
+            'property "tag" must now match its schema',
+            'property "tag" may now have any value',
             id='property-described-with-reference',
         ),
         pytest.param(
@@ -1004,7 +1004,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 narrowed(_USER_LOCATION),
                 widened(
                     f'{_USER_LOCATION}/properties/tags',
-                    '[] may now be returned',
+                    'value [] may now be returned',
                 ),
             ],
             id='schema-narrowed-for-requests-and-widened-for-responses',
@@ -1038,7 +1038,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
                 widened(
                     f'{_USER_LOCATION}/properties/tags',
-                    '[] may now be returned',
+                    'value [] may now be returned',
                 ),
             ],
             id='properties-narrowed-for-requests-and-widened-for-responses',
@@ -1279,7 +1279,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 narrowed(
                     f'{BODY_LOCATION}/properties/flag',
-                    '1 is no longer accepted',
+                    'value 1 is no longer accepted',
                 ),
             ],
             id='property-number-replaced-with-equal-boolean',
@@ -1300,7 +1300,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 widened(
                     RESPONSE_LOCATION,
-                    'property "name" is no longer described',
+                    'property "name" may now have any value',
                 ),
             ],
             id='response-property-removed-next-to-unchanged',

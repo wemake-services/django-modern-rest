@@ -26,8 +26,8 @@ RESPONSE_LOCATION: Final = (
     '#/paths/~1users/post/responses/200/content/application~1json/schema'
 )
 PARAMETER_LOCATION: Final = '#/paths/~1users/post/parameters/0'
-FEWER_VALUES: Final = 'schema accepts fewer values'
-MORE_VALUES: Final = 'schema allows more values'
+FEWER_VALUES: Final = 'some values are no longer accepted'
+MORE_VALUES: Final = 'new values may now be returned'
 
 
 def media(schema: DumpedSchema) -> DumpedSchema:
@@ -175,7 +175,7 @@ def unproven(
     """Schema change that is neither proven safe nor breaking."""
     return change(
         location,
-        'schema changed',
+        'schema changed, compatibility unknown',
         direction=direction,
         level='unknown',
     )

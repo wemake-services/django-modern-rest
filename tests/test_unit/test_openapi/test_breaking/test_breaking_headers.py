@@ -102,7 +102,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     f'{_HEADERS_LOCATION}/X-Total',
-                    'response header "X-Total" became optional',
+                    'response header "X-Total" may now be missing',
                     direction='response',
                 ),
             ],
@@ -128,7 +128,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/components/headers/Total',
-                    'response header "X-Total" became optional',
+                    'response header "X-Total" may now be missing',
                     direction='response',
                 ),
             ],
