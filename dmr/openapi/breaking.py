@@ -545,9 +545,7 @@ class _Levels:
         return self._levels[compared]
 
     def canonicalize(self, schema: _Node) -> jsonschema_rs.CanonicalSchema:
-        base_uri = schema.resolver.base_uri
-        fragment = quote(schema.pointer, safe='/~')
-        reference = f'{base_uri}#{fragment}'
+        reference = _uri(schema)
         if reference not in self._canonical:
             self._canonical[reference] = jsonschema_rs.canonicalize(
                 {_REFERENCE: reference},
@@ -590,11 +588,28 @@ class _Levels:
         return next(
             (
                 limit.messages[direction]
-                for limit in _object_limits(wider.spec, narrower.spec)
-                if _is_limited_to(accepted, kept, limit.schema)
+                for limit in _object_limits(wider, narrower)
+                if self._is_limited_to(accepted, kept, limit.schema)
             ),
             None,
         )
+
+    def _is_limited_to(
+        self,
+        accepted: jsonschema_rs.CanonicalSchema,
+        kept: jsonschema_rs.CanonicalSchema,
+        limit: _JsonObject,
+    ) -> bool:
+        """Whether everything that satisfies the limit is kept."""
+        limited = accepted.intersect(
+            jsonschema_rs.canonicalize(
+                limit,
+                registry=self._registry,
+                draft=_DRAFT,
+                validate_formats=True,
+            ),
+        )
+        return kept.covers(limited) == _Containment.YES
 
     def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
         try:
@@ -1355,26 +1370,97 @@ class _Limit:
     messages: Mapping[_Direction, str]
 
 
-def _object_limits(
+def _object_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
+    yield from _required_limits(wider.spec, narrower.spec)
+    yield from _undeclared_limits(wider.spec, narrower.spec)
+    old_declared = wider.child(_PROPERTIES)
+    new_declared = narrower.child(_PROPERTIES)
+    yield from _dropped_limits(old_declared.spec, new_declared.spec)
+    yield from _described_limits(old_declared.spec, new_declared)
+
+
+def _dropped_limits(
+    wider: _JsonObject,
+    narrower: _JsonObject,
+) -> Iterator[_Limit]:
+    """Properties that a schema without undeclared ones stops having."""
+    dropped = _properties([name for name in wider if name not in narrower])
+    if dropped is not None:
+        yield _Limit(
+            schema={'propertyNames': {'not': {'enum': list(dropped.names)}}},
+            messages={
+                'request': dropped.subject.message('request'),
+                'response': dropped.subject.message('response'),
+            },
+        )
+
+
+def _described_limits(wider: _JsonObject, narrower: _Node) -> Iterator[_Limit]:
+    """Properties that only the narrower schema describes."""
+    described = _properties([
+        name for name in narrower.spec if name not in wider
+    ])
+    if described is not None:
+        named = described.subject.name
+        verb = 'are' if described.subject.is_plural else 'is'
+        yield _Limit(
+            schema={
+                _PROPERTIES: {
+                    name: {_REFERENCE: _uri(narrower.child(name))}
+                    for name in described.names
+                },
+            },
+            messages={
+                'request': f'{named} became restricted',
+                'response': f'{named} {verb} no longer described',
+            },
+        )
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Properties:
+    names: list[str]
+    subject: _Subject
+
+
+def _properties(names: list[str]) -> _Properties | None:
+    if not names:
+        return None
+    is_plural = len(names) > 1
+    noun = 'properties' if is_plural else 'property'
+    listed = _listed([f'"{name}"' for name in names], is_plural=is_plural)
+    return _Properties(
+        names=names,
+        subject=_Subject(name=f'{noun} {listed.name}', is_plural=is_plural),
+    )
+
+
+def _required_limits(
     wider: _JsonObject,
     narrower: _JsonObject,
 ) -> Iterator[_Limit]:
     optional = _as_list(wider.get(_REQUIRED))
-    required = [
-        f'"{name}"'
+    required = _properties([
+        name
         for name in _as_list(narrower.get(_REQUIRED))
         if isinstance(name, str) and name not in optional
-    ]
-    if required:
-        noun = 'properties' if len(required) > 1 else 'property'
-        names = _listed(required, is_plural=True).name
+    ])
+    if required is not None:
+        named = required.subject.name
         yield _Limit(
             schema={_REQUIRED: _as_list(narrower.get(_REQUIRED))},
             messages={
-                'request': f'{noun} {names} became required',
-                'response': f'{noun} {names} may now be missing',
+                'request': f'{named} became required',
+                'response': f'{named} may now be missing',
             },
         )
+
+
+def _undeclared_limits(
+    wider: _JsonObject,
+    narrower: _JsonObject,
+) -> Iterator[_Limit]:
     if (
         narrower.get(_UNDECLARED) is False
         and wider.get(_UNDECLARED) is not False
@@ -1395,18 +1481,6 @@ def _object_limits(
                 'response': 'undeclared properties may now be returned',
             },
         )
-
-
-def _is_limited_to(
-    accepted: jsonschema_rs.CanonicalSchema,
-    kept: jsonschema_rs.CanonicalSchema,
-    limit: _JsonObject,
-) -> bool:
-    """Whether everything that satisfies the limit is kept."""
-    limited = accepted.intersect(
-        jsonschema_rs.canonicalize(limit, draft=_DRAFT, validate_formats=True),
-    )
-    return kept.covers(limited) == _Containment.YES
 
 
 def _named(differing: _JsonObject, whole: _JsonObject) -> _Subject | None:
@@ -1474,6 +1548,12 @@ def _without(schema: _JsonObject, keywords: Iterable[str]) -> _JsonObject:
         for keyword, found in schema.items()
         if keyword not in keywords
     }
+
+
+def _uri(node: _Node) -> str:
+    base_uri = node.resolver.base_uri
+    fragment = quote(node.pointer, safe='/~')
+    return f'{base_uri}#{fragment}'
 
 
 def _escape(key: str | int) -> str:

@@ -517,8 +517,8 @@ def _assert_narrowed(
                 'additionalProperties': False,
             }),
             '',
-            FEWER_VALUES,
-            MORE_VALUES,
+            'property "age" is no longer accepted',
+            'property "age" may now be returned',
             id='property-removed-where-undeclared-forbidden',
         ),
         pytest.param(
@@ -543,6 +543,80 @@ def _assert_narrowed(
             FEWER_VALUES,
             MORE_VALUES,
             id='pattern-property-narrowed-and-undeclared-forbidden',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described(object_schema(name=STRING, age=INTEGER)),
+            '',
+            'property "age" became restricted',
+            'property "age" is no longer described',
+            id='property-described',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described(object_schema(name=STRING, age=INTEGER, tag=STRING)),
+            '',
+            'properties "age" and "tag" became restricted',
+            'properties "age" and "tag" are no longer described',
+            id='several-properties-described',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING), Tag=SHORT_STRING),
+            described(
+                object_schema(name=STRING, tag=ref('schemas', 'Tag')),
+                Tag=SHORT_STRING,
+            ),
+            '',
+            'property "tag" became restricted',
+            'property "tag" is no longer described',
+            id='property-described-with-reference',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described(object_schema(name=SHORT_STRING, age=INTEGER)),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-described-and-another-narrowed',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING, age=INTEGER, tag=STRING),
+                'additionalProperties': False,
+            }),
+            described({
+                **object_schema(name=STRING),
+                'additionalProperties': False,
+            }),
+            '',
+            'properties "age" and "tag" are no longer accepted',
+            'properties "age" and "tag" may now be returned',
+            id='several-properties-removed-where-undeclared-forbidden',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'additionalProperties': False,
+            }),
+            described({
+                **object_schema(name=SHORT_STRING),
+                'additionalProperties': False,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-removed-and-another-narrowed',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'dependentRequired': {'age': ['name']},
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-described-and-made-dependent',
         ),
         *[
             pytest.param(
@@ -1114,7 +1188,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         pytest.param(
             returning(object_schema(name=STRING, age=INTEGER)),
             returning(object_schema(age=INTEGER)),
-            [widened(RESPONSE_LOCATION)],
+            [
+                widened(
+                    RESPONSE_LOCATION,
+                    'property "name" is no longer described',
+                ),
+            ],
             id='response-property-removed-next-to-unchanged',
         ),
         pytest.param(
