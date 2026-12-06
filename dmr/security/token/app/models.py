@@ -9,12 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 from typing_extensions import override
 
-from dmr.internal.model_fields import (
-    CharField,
-    DateTimeField,
-    DateTimeFieldNullable,
-    UserForeignKey,
-)
+from dmr.internal.model_fields import AuthUserModel
 from dmr.internal.types import EMPTY
 from dmr.security.token.token import (
     TokenLikeAsync,
@@ -34,42 +29,45 @@ class Token(TokenLikeSync, TokenLikeAsync, models.Model):  # noqa: WPS214
     Model representing a DB-backed opaque auth token.
 
     .. versionadded:: 0.12.0
+    .. versionchanged:: 0.18.0
+        Removes explicit annotations from model.
+
     """
 
-    user: UserForeignKey = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+    user = models.ForeignKey(
+        AuthUserModel,
         on_delete=models.CASCADE,
         related_name='dmr_tokens',
     )
-    name: CharField = models.CharField(
+    name = models.CharField(
         max_length=_MAX_HASH_LENGTH,
         verbose_name=_('Name'),
     )
-    token_hash: CharField = models.CharField(
+    token_hash = models.CharField(
         max_length=_MAX_HASH_LENGTH,
         unique=True,
         verbose_name=_('Token hash'),
     )
-    expires_at: DateTimeFieldNullable = models.DateTimeField(
+    expires_at = models.DateTimeField(
         null=True,
         blank=True,
         verbose_name=_('Expires at'),
     )
-    revoked_at: DateTimeFieldNullable = models.DateTimeField(
+    revoked_at = models.DateTimeField(
         null=True,
         blank=True,
         verbose_name=_('Revoked at'),
     )
-    last_used_at: DateTimeFieldNullable = models.DateTimeField(
+    last_used_at = models.DateTimeField(
         null=True,
         blank=True,
         verbose_name=_('Last used at'),
     )
-    created_at: DateTimeField = models.DateTimeField(
+    created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name=_('Created at'),
     )
-    updated_at: DateTimeField = models.DateTimeField(
+    updated_at = models.DateTimeField(
         auto_now=True,
         verbose_name=_('Updated at'),
     )

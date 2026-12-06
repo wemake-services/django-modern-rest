@@ -5,31 +5,30 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from typing_extensions import override
 
-from dmr.internal.model_fields import CharField, DateTimeField, UserForeignKey
+from dmr.internal.model_fields import AuthUserModel
 
 
 @final
 class BlocklistedJWToken(models.Model):
-    """Model for Blocklisted token."""
+    """
+    Model for Blocklisted token.
+
+    .. versionchanged:: 0.18.0
+        Removes explicit annotations from model.
+
+    """
 
     # TODO: add `verbose_name` to all the fields:
-    user: UserForeignKey = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+    user = models.ForeignKey(  # pyright: ignore[reportAssignmentType]
+        AuthUserModel,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
     )
-    jti: CharField = models.CharField(
-        unique=True,
-        max_length=255,
-    )
-    expires_at: DateTimeField = models.DateTimeField()
-    created_at: DateTimeField = models.DateTimeField(
-        auto_now_add=True,
-    )
-    updated_at: DateTimeField = models.DateTimeField(
-        auto_now=True,
-    )
+    jti = models.CharField(unique=True, max_length=255)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         abstract = 'dmr.security.jwt.blocklist' not in settings.INSTALLED_APPS

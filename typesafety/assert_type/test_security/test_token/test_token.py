@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import assert_type
 
-from django.contrib.auth.models import AbstractBaseUser
+from django.contrib.auth.models import AbstractBaseUser, User
 from django.http import HttpRequest
 
 from dmr.security.token import request_token
@@ -9,8 +9,9 @@ from dmr.security.token.app.models import Token
 from dmr.security.token.token import TokenLikeAsync, TokenLikeSync
 
 
-def accepts_token(token: Token) -> None:
+def accepts_token(token: Token, user: User) -> None:
     assert_type(token.user, AbstractBaseUser)
+    token.user = User()
     assert_type(token.name, str)
     assert_type(token.token_hash, str)
     assert_type(token.expires_at, dt.datetime | None)

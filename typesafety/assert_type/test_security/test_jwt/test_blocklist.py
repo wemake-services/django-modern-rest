@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import assert_type
 
-from django.contrib.auth.models import AbstractBaseUser
+from django.contrib.auth.models import AbstractBaseUser, User
 
 from dmr.security.jwt.auth import HeaderJWTAsyncAuth, HeaderJWTSyncAuth
 from dmr.security.jwt.blocklist import (
@@ -12,8 +12,10 @@ from dmr.security.jwt.blocklist.models import BlocklistedJWToken
 from dmr.security.jwt.token import JWToken
 
 
-def accepts_token(token: BlocklistedJWToken) -> None:
-    assert_type(token.user, AbstractBaseUser)
+def accepts_token(token: BlocklistedJWToken, user: User) -> None:
+    assert_type(token.user, AbstractBaseUser | None)
+    token.user = User()
+    token.user = None
     assert_type(token.jti, str)
     assert_type(token.expires_at, dt.datetime)
 
