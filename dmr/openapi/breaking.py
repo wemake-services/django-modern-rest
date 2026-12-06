@@ -1,4 +1,5 @@
 import contextlib
+import copy
 import dataclasses
 import itertools
 import json
@@ -57,6 +58,16 @@ _ANNOTATIONS: Final = frozenset((
     'deprecated',
     'default',
     'examples',
+))
+# Keywords that leave the values of undeclared properties free:
+_OWN_PROPERTIES: Final = frozenset((
+    'type',
+    _PROPERTIES,
+    _REQUIRED,
+    _UNDECLARED,
+    'dependentRequired',
+    'minProperties',
+    'maxProperties',
 ))
 _FORM_LOCATIONS: Final[frozenset[ParameterLocation]] = frozenset((
     'query',
@@ -604,7 +615,6 @@ class _Levels:
         limited = accepted.intersect(
             jsonschema_rs.canonicalize(
                 limit,
-                registry=self._registry,
                 draft=_DRAFT,
                 validate_formats=True,
             ),
@@ -654,6 +664,158 @@ class _Rests:
         except ValueError:
             return False
         return containment == _Containment.YES
+
+
+@final
+class _ComparedSchemas:
+    """Collects the schemas that get compared."""
+
+    __slots__ = ('pairs',)
+
+    def __init__(self) -> None:
+        self.pairs: list[_SchemaPair] = []
+
+    def findings(
+        self,
+        old_owner: _Node,
+        new_owner: _Node,
+        direction: _Direction,
+    ) -> Iterator[_Finding]:
+        self.pairs.extend(_schema_pairs(old_owner, new_owner))
+        return iter(())
+
+    def is_scalar(self, owner: _Node) -> bool:
+        return False
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Declaring:
+    """An object schema in one of the documents."""
+
+    document: str
+    schema: str
+
+
+@final
+class _OneSidedProperties:
+    """Properties that only one of the compared schemas declares."""
+
+    __slots__ = ('_names',)
+
+    def __init__(self) -> None:
+        self._names: dict[_Declaring, frozenset[str]] = {}
+
+    def compare(self, declaring: _Node, other: _Node) -> None:
+        """A schema compared with several others keeps what any of them has."""
+        schema = _Declaring(
+            document=declaring.resolver.base_uri,
+            schema=declaring.pointer,
+        )
+        names = _declared_only_by(declaring, other)
+        self._names[schema] = self._names.get(schema, names) & names
+
+    def pointers(self, document: str) -> list[str]:
+        return [
+            _join(declaring.schema, _PROPERTIES, name)
+            for declaring, names in self._names.items()
+            if declaring.document == document
+            for name in names
+        ]
+
+
+def _declared_alike(
+    old: DumpedSchema,
+    new: DumpedSchema,
+) -> tuple[DumpedSchema, DumpedSchema]:
+    """Declaring or forgetting an optional property changes nothing.
+
+    Objects that allow undeclared properties take them with any value,
+    but clients do not send, and do not rely on, what was never declared.
+    """
+    compared = _ComparedSchemas()
+    _Detector(old, new, compared).detect()
+    one_sided = _OneSidedProperties()
+    for pair in _compared_pairs(compared.pairs):
+        one_sided.compare(pair.old, pair.new)
+        one_sided.compare(pair.new, pair.old)
+    return (
+        _forgetting(old, one_sided.pointers(_OLD_URI)),
+        _forgetting(new, one_sided.pointers(_NEW_URI)),
+    )
+
+
+def _forgetting(document: DumpedSchema, pointers: list[str]) -> DumpedSchema:
+    forgotten = [
+        pointer for pointer in pointers if not _is_referenced(document, pointer)
+    ]
+    if not forgotten:
+        return document
+    document = copy.deepcopy(document)
+    for pointer in forgotten:
+        _forget(document, pointer)
+    return document
+
+
+def _compared_pairs(compared: list[_SchemaPair]) -> Iterator[_SchemaPair]:
+    differences = _Differences()
+    pending = list(compared)
+    seen: set[_PairKey] = set()
+    while pending:
+        differing = differences.resolved(pending.pop())
+        pair = _SchemaPair(
+            old=_target(differing.old),
+            new=_target(differing.new),
+        )
+        if pair.key not in seen:
+            seen.add(pair.key)
+            yield pair
+            pending.extend(pair.nested())
+
+
+def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
+    if not (_is_open_object(declaring.spec) and _is_open_object(other.spec)):
+        return frozenset()
+    return frozenset(
+        declaring.child(_PROPERTIES).spec.keys()
+        - other.child(_PROPERTIES).spec.keys(),
+    )
+
+
+def _is_open_object(schema: _JsonObject) -> bool:
+    """Whether undeclared properties are accepted with any value."""
+    return (
+        schema.get('type') == 'object'
+        and schema.get(_UNDECLARED, True) is True
+        and (_ANNOTATIONS | _OWN_PROPERTIES).issuperset(schema.keys())
+    )
+
+
+def _is_referenced(document: _JsonObject, pointer: str) -> bool:
+    """Whether a reference leads to the schema or into it."""
+    return any(
+        target == pointer or target.startswith(f'{pointer}/')
+        for reference in _references(document)
+        for target in (unquote(reference.partition('#')[2]),)
+    )
+
+
+def _forget(document: _JsonObject, pointer: str) -> None:
+    *schema, name = pointer.split('/')[1:]
+    found: Json = document
+    for escaped in schema:
+        found = _element(found, _unescape(escaped))
+    _as_object(found).pop(_unescape(name))
+
+
+def _unescape(key: str) -> str:
+    return key.replace('~1', '/').replace('~0', '~')
+
+
+def _element(found: Json, key: str) -> Json:
+    if isinstance(found, list):
+        return found[int(key)]
+    return _as_object(found)[key]
 
 
 @final
@@ -863,7 +1025,7 @@ def find_breaking_changes(
     """
     for document in (old, new):
         _validate_version(document)
-    return _Detector(old, new).detect()
+    return _Detector(*_declared_alike(old, new)).detect()
 
 
 def _validate_version(document: DumpedSchema) -> None:
@@ -1093,7 +1255,7 @@ def _is_withdrawn(
 def _style_changes(
     old: _Parameter,
     new: _Parameter,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[str]:
     """Most styles only affect arrays and objects."""
     is_structured = not schemas.is_scalar(old.node)
@@ -1110,7 +1272,7 @@ def _style_changes(
 def _serialization_changes(
     old: _Parameter,
     new: _Parameter,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[str]:
     yield from _style_changes(old, new, schemas)
     if _is_withdrawn(old, new, 'allowReserved'):
@@ -1122,7 +1284,7 @@ def _serialization_changes(
 def _kept_parameter_changes(
     old: _Parameter,
     new: _Parameter,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     for message in _serialization_changes(old, new, schemas):
         yield _Finding(location=new.node.pointer, message=message)
@@ -1132,7 +1294,7 @@ def _kept_parameter_changes(
 def _parameter_changes(
     old: dict[_ParameterKey, _Parameter],
     new: dict[_ParameterKey, _Parameter],
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     for key, new_parameter in new.items():
         old_parameter = old.get(key)
@@ -1191,7 +1353,7 @@ def _media_type_changes(
     old_content: _Node,
     new_content: _Node,
     direction: _Direction,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     for media_type in old_content.spec:
         old_media = old_content.referenced(media_type)
@@ -1240,7 +1402,7 @@ def _same_header(headers: _Node, name: str) -> _Node:
 def _header_changes(
     old: _Node,
     new: _Node,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     """Clients can only rely on required headers."""
     old_headers = old.child('headers')
@@ -1266,7 +1428,7 @@ def _header_changes(
 def _response_changes(
     old: _Node,
     new: _Node,
-    schemas: _SchemaComparison,
+    schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     yield from _media_type_changes(
         old.child('content'),
@@ -1398,10 +1560,10 @@ class _Limit:
 def _object_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
     yield from _required_limits(wider.spec, narrower.spec)
     yield from _undeclared_limits(wider.spec, narrower.spec)
-    old_declared = wider.child(_PROPERTIES)
-    new_declared = narrower.child(_PROPERTIES)
-    yield from _dropped_limits(old_declared.spec, new_declared.spec)
-    yield from _described_limits(old_declared.spec, new_declared)
+    yield from _dropped_limits(
+        wider.child(_PROPERTIES).spec,
+        narrower.child(_PROPERTIES).spec,
+    )
 
 
 def _dropped_limits(
@@ -1416,30 +1578,6 @@ def _dropped_limits(
             messages={
                 'request': dropped.subject.message('request'),
                 'response': dropped.subject.message('response'),
-            },
-        )
-
-
-def _described_limits(wider: _JsonObject, narrower: _Node) -> Iterator[_Limit]:
-    """Properties that only the narrower schema describes."""
-    described = _properties([
-        name for name in narrower.spec if name not in wider
-    ])
-    if described is not None:
-        named = described.subject.name
-        schema = (
-            'their schemas' if described.subject.is_plural else 'its schema'
-        )
-        yield _Limit(
-            schema={
-                _PROPERTIES: {
-                    name: {_REFERENCE: _uri(narrower.child(name))}
-                    for name in described.names
-                },
-            },
-            messages={
-                'request': f'{named} must now match {schema}',
-                'response': f'{named} may now have any value',
             },
         )
 
@@ -1637,11 +1775,19 @@ class _Report:
         ]
 
 
+_Schemas: TypeAlias = '_SchemaComparison | _ComparedSchemas'
+
+
 @final
 class _Detector:
     __slots__ = ('_new', '_old', '_report', '_schemas')
 
-    def __init__(self, old: DumpedSchema, new: DumpedSchema) -> None:
+    def __init__(
+        self,
+        old: DumpedSchema,
+        new: DumpedSchema,
+        schemas: '_Schemas | None' = None,
+    ) -> None:
         registry = jsonschema_rs.Registry(
             [(_OLD_URI, old), (_NEW_URI, new)],
             draft=_DRAFT,
@@ -1649,7 +1795,7 @@ class _Detector:
         self._old = _root(old, registry.resolver(_OLD_URI))
         self._new = _root(new, registry.resolver(_NEW_URI))
         self._report = _Report()
-        self._schemas = _SchemaComparison(registry)
+        self._schemas = schemas or _SchemaComparison(registry)
 
     def detect(self) -> list[Change]:
         new_operations = {

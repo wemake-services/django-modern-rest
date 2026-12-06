@@ -1,3 +1,4 @@
+import copy
 import dataclasses
 import itertools
 from collections.abc import Callable
@@ -533,38 +534,11 @@ def _assert_narrowed(
         ),
         pytest.param(
             described(object_schema(name=STRING)),
-            described(object_schema(name=STRING, age=INTEGER)),
-            '',
-            'property "age" must now match its schema',
-            'property "age" may now have any value',
-            id='property-described',
-        ),
-        pytest.param(
-            described(object_schema(name=STRING)),
-            described(object_schema(name=STRING, age=INTEGER, tag=STRING)),
-            '',
-            'properties "age" and "tag" must now match their schemas',
-            'properties "age" and "tag" may now have any value',
-            id='several-properties-described',
-        ),
-        pytest.param(
-            described(object_schema(name=STRING), Tag=SHORT_STRING),
-            described(
-                object_schema(name=STRING, tag=ref('schemas', 'Tag')),
-                Tag=SHORT_STRING,
-            ),
-            '',
-            'property "tag" must now match its schema',
-            'property "tag" may now have any value',
-            id='property-described-with-reference',
-        ),
-        pytest.param(
-            described(object_schema(name=STRING)),
             described(object_schema(name=SHORT_STRING, age=INTEGER)),
-            '',
-            FEWER_VALUES,
-            MORE_VALUES,
-            id='property-described-and-another-narrowed',
+            '/properties/name',
+            _LONG_REJECTED,
+            _LONG_RETURNED,
+            id='property-narrowed-next-to-added-property',
         ),
         pytest.param(
             described({
@@ -603,7 +577,63 @@ def _assert_narrowed(
             '',
             FEWER_VALUES,
             MORE_VALUES,
-            id='property-described-and-made-dependent',
+            id='property-added-and-made-dependent',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['age'],
+            }),
+            '',
+            'property "age" became required',
+            'property "age" may now be missing',
+            id='required-property-added',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING),
+                'additionalProperties': STRING,
+            }),
+            described({
+                **object_schema(name=STRING, age=SHORT_STRING),
+                'additionalProperties': STRING,
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-added-against-additional-properties-schema',
+        ),
+        pytest.param(
+            described({
+                **object_schema(name=STRING),
+                'patternProperties': {'^a': STRING},
+            }),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'patternProperties': {'^a': STRING},
+            }),
+            '',
+            FEWER_VALUES,
+            MORE_VALUES,
+            id='property-added-against-pattern-properties-schema',
+        ),
+        pytest.param(
+            described(
+                {
+                    **object_schema(name=STRING, tag=ref('schemas', 'Tag')),
+                    'additionalProperties': False,
+                },
+                Tag=SHORT_STRING,
+            ),
+            described(
+                {**object_schema(name=STRING), 'additionalProperties': False},
+                Tag=SHORT_STRING,
+            ),
+            '',
+            'property "tag" is no longer accepted',
+            'property "tag" may now be returned',
+            id='referencing-property-removed-where-undeclared-forbidden',
         ),
         *[
             pytest.param(
@@ -660,6 +690,113 @@ def test_narrowed_schema(
             receiving(ref('schemas', 'Tag'), Tag=UNCOMPARABLE),
             receiving(ref('schemas', 'Tag'), Tag=UNCOMPARABLE),
             id='uncomparable-reference-target-unchanged',
+        ),
+        pytest.param(
+            returning({'anyOf': [STRING, NOTHING]}),
+            returning({
+                'anyOf': [
+                    STRING,
+                    {
+                        'type': 'object',
+                        'properties': {'flag': False},
+                        'required': ['flag'],
+                    },
+                ],
+            }),
+            id='response-alternative-replaced-with-impossible-object',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING)),
+            receiving(object_schema(name=STRING, age=INTEGER)),
+            id='optional-request-property-added',
+        ),
+        pytest.param(
+            returning(object_schema(name=STRING, age=INTEGER)),
+            returning(object_schema(name=STRING)),
+            id='optional-response-property-removed',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING)),
+            receiving(object_schema(name=STRING, age=INTEGER, tag=STRING)),
+            id='several-optional-request-properties-added',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING, age=INTEGER)),
+            receiving(object_schema(name=STRING, tag=STRING)),
+            id='optional-request-property-replaced',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING), Tag=SHORT_STRING),
+            receiving(
+                object_schema(name=STRING, tag=ref('schemas', 'Tag')),
+                Tag=SHORT_STRING,
+            ),
+            id='optional-request-property-added-with-reference',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'User'), User=object_schema(name=STRING)),
+            receiving(
+                ref('schemas', 'User'),
+                User=object_schema(name=STRING, age=INTEGER),
+            ),
+            id='optional-request-property-added-to-component',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'User'), User=object_schema(name=STRING)),
+            receiving(
+                ref('schemas', 'Person'),
+                Person=object_schema(name=STRING, age=INTEGER),
+            ),
+            id='optional-request-property-added-to-renamed-component',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    members={'type': 'array', 'items': ref('schemas', 'User')},
+                ),
+                User=object_schema(name=STRING),
+            ),
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    members={'type': 'array', 'items': ref('schemas', 'User')},
+                ),
+                User=object_schema(name=STRING, age=INTEGER),
+            ),
+            id='optional-request-property-added-behind-property-and-array',
+        ),
+        pytest.param(
+            receiving({'anyOf': [object_schema(name=STRING), NOTHING]}),
+            receiving({
+                'anyOf': [object_schema(name=STRING, age=INTEGER), NOTHING],
+            }),
+            id='optional-request-property-added-to-alternative',
+        ),
+        pytest.param(
+            api(
+                {
+                    'requestBody': media(ref('schemas', 'User')),
+                    'responses': {'200': media(ref('schemas', 'User'))},
+                },
+                schemas={'User': object_schema(name=STRING)},
+            ),
+            api(
+                {
+                    'requestBody': media(ref('schemas', 'User')),
+                    'responses': {'200': media(ref('schemas', 'User'))},
+                },
+                schemas={'User': object_schema(name=STRING, age=INTEGER)},
+            ),
+            id='optional-property-added-to-request-and-response',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'Node'), Node=_node()),
+            receiving(
+                ref('schemas', 'Node'),
+                Node=object_schema(next=ref('schemas', 'Node'), age=INTEGER),
+            ),
+            id='optional-request-property-added-to-recursive-schema',
         ),
     ],
 )
@@ -1193,11 +1330,14 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ),
         pytest.param(
             receiving(
-                object_schema(name=STRING, const=ref('schemas', 'Tag')),
+                {
+                    **object_schema(name=STRING, const=ref('schemas', 'Tag')),
+                    'not': False,
+                },
                 Tag=STRING,
             ),
             receiving(
-                object_schema(name=SHORT_STRING),
+                {**object_schema(name=SHORT_STRING), 'not': False},
                 Tag=STRING,
             ),
             [
@@ -1295,17 +1435,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='pattern-property-schema-moved-to-additional-properties',
         ),
         pytest.param(
-            returning(object_schema(name=STRING, age=INTEGER)),
-            returning(object_schema(age=INTEGER)),
-            [
-                widened(
-                    RESPONSE_LOCATION,
-                    'property "name" may now have any value',
-                ),
-            ],
-            id='response-property-removed-next-to-unchanged',
-        ),
-        pytest.param(
             receiving(
                 object_schema(
                     node={'anyOf': [ref('schemas', 'Node'), NOTHING]},
@@ -1321,6 +1450,54 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [unproven(BODY_LOCATION)],
             id='optional-recursive-reference-target-became-only-alternative',
         ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'User'),
+                User=object_schema(name=STRING, score=INTEGER),
+            ),
+            receiving(
+                ref('schemas', 'User'),
+                User=object_schema(
+                    name=STRING,
+                    score={'$ref': f'{_USER_LOCATION}/properties/age'},
+                    age=INTEGER,
+                ),
+            ),
+            [narrowed(_USER_LOCATION)],
+            id='added-property-is-a-reference-target',
+        ),
+        pytest.param(
+            receiving({
+                **object_schema(name=STRING, age=INTEGER),
+                'additionalProperties': False,
+            }),
+            receiving({**object_schema(name=STRING), 'maxProperties': 1}),
+            [unproven(BODY_LOCATION)],
+            id='property-removed-and-properties-limited',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    pet=ref('schemas', 'Pet'),
+                ),
+                User=object_schema(name=STRING),
+                Pet=object_schema(age=INTEGER),
+            ),
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    pet=ref('schemas', 'User'),
+                ),
+                User=object_schema(name=SHORT_STRING),
+                Pet=object_schema(age=INTEGER),
+            ),
+            [
+                narrowed(f'{_USER_LOCATION}/properties/name', _LONG_REJECTED),
+                narrowed(f'{BODY_LOCATION}/properties/pet'),
+            ],
+            id='component-narrowed-and-used-instead-of-another',
+        ),
     ],
 )
 def test_breaking(
@@ -1331,3 +1508,13 @@ def test_breaking(
 ) -> None:
     """Ensures that breaking changes are reported where they happen."""
     assert find_breaking_changes(old, new) == expected
+
+
+def test_documents_are_not_changed() -> None:
+    """Ensures that the compared documents stay as they were given."""
+    old = receiving(object_schema(name=STRING))
+    new = receiving(object_schema(name=STRING, age=INTEGER))
+    expected = copy.deepcopy(new)
+
+    assert find_breaking_changes(old, new) == []
+    assert new == expected
