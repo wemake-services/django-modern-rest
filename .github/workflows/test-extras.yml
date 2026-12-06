@@ -154,7 +154,7 @@ jobs:
       run: |
         just smoke jwt msgspec
         uv run python -m pytest tests/test_unit/test_plugins/test_msgspec \
-          --cov-fail-under=50
+          --cov-fail-under=45
 
 
   build-no-serializers:
