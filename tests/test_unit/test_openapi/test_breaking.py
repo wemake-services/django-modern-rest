@@ -673,6 +673,16 @@ def _sending(headers: DumpedSchema, **components: DumpedSchema) -> DumpedSchema:
             _serialized(schema=_STRING, explode=False),
             id='scalar-parameter-explode-changed',
         ),
+        pytest.param(
+            _receiving(_UNCOMPARABLE),
+            _receiving(_UNCOMPARABLE),
+            id='uncomparable-schema-unchanged',
+        ),
+        pytest.param(
+            _receiving(_ref('schemas', 'Tag'), Tag=_UNCOMPARABLE),
+            _receiving(_ref('schemas', 'Tag'), Tag=_UNCOMPARABLE),
+            id='uncomparable-reference-target-unchanged',
+        ),
     ],
 )
 def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
@@ -1510,11 +1520,6 @@ def _change(
                 _change(
                     _PARAMETER_LOCATION,
                     'query parameter "q" explode changed',
-                ),
-                _change(
-                    f'{_PARAMETER_LOCATION}/schema',
-                    'schema changed',
-                    level='unknown',
                 ),
             ],
             id='parameter-with-uncomparable-schema-explode-changed',

@@ -621,6 +621,8 @@ class _SchemaComparison:
     ) -> Iterator[_Finding]:
         """The whole schemas decide the level, nested ones the location."""
         for pair in _schema_pairs(old_owner, new_owner):
+            if _is_unchanged(pair.old, pair.new):
+                continue
             level = self._levels.level(pair, direction)
             if level is None:
                 continue
