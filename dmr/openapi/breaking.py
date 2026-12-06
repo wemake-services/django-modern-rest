@@ -685,13 +685,21 @@ class _SchemaComparison:
             level = self._levels.level(pair, direction)
             if level is None:
                 continue
-            located = self._located(pair, direction, {})
-            reported = located or self._differences.resolved(pair)
-            yield _Finding(
-                location=reported.new.pointer,
-                message=self._levels.message(reported, level, direction),
-                level=level,
-            )
+            causes = self._located(pair, direction, {}) or [
+                self._differences.resolved(pair),
+            ]
+            for cause in causes:
+                cause_level = self._cause_level(
+                    cause,
+                    level,
+                    len(causes),
+                    direction,
+                )
+                yield _Finding(
+                    location=cause.new.pointer,
+                    message=self._levels.message(cause, cause_level, direction),
+                    level=cause_level,
+                )
 
     def is_scalar(self, owner: _Node) -> bool:
         """Whether the schema accepts neither arrays nor objects."""
@@ -703,44 +711,57 @@ class _SchemaComparison:
             return False
         return containment == _Containment.YES
 
+    def _cause_level(
+        self,
+        cause: _SchemaPair,
+        level: _Level,
+        causes: int,
+        direction: _Direction,
+    ) -> _Level:
+        """One of several causes is as certain as its own schemas are."""
+        if causes == 1 or self._levels.level(cause, direction) == level:
+            return level
+        return 'unknown'
+
     def _located(
         self,
         written: _SchemaPair,
         direction: _Direction,
-        located: dict[_PairKey, _SchemaPair | None],
-    ) -> _SchemaPair | None:
-        """The most nested schema that alone explains the change.
+        located: dict[_PairKey, list[_SchemaPair]],
+    ) -> list[_SchemaPair]:
+        """The most nested schemas that explain the change.
 
         Nothing when the schema only leads back to one that is being located.
         """
         pair = self._differences.resolved(written)
         if pair.key not in located:
-            located[pair.key] = None
-            located[pair.key] = self._cause(pair, direction, located)
+            located[pair.key] = []
+            located[pair.key] = self._causes(pair, direction, located)
         return located[pair.key]
 
-    def _cause(
+    def _causes(
         self,
         pair: _SchemaPair,
         direction: _Direction,
-        located: dict[_PairKey, _SchemaPair | None],
-    ) -> _SchemaPair | None:
+        located: dict[_PairKey, list[_SchemaPair]],
+    ) -> list[_SchemaPair]:
         if len(located) > _MAX_COMPARED or not self._rests.is_kept(
             pair,
             direction,
         ):
-            return pair
-        located_nested = [
-            self._located(nested, direction, located)
+            return [pair]
+        causes = {
+            cause.key: cause
             for nested in pair.nested()
             if not self._is_covered(nested, direction)
-        ]
-        causes = {
-            cause.key: cause for cause in located_nested if cause is not None
+            for cause in self._located(nested, direction, located)
         }
-        if len(causes) == 1:
-            return next(iter(causes.values()))
-        return pair if causes else None
+        if len(causes) > 1 and not any(
+            self._levels.level(cause, direction) == 'breaking'
+            for cause in causes.values()
+        ):
+            return [pair]
+        return list(causes.values())
 
     def _is_covered(self, written: _SchemaPair, direction: _Direction) -> bool:
         """Compatible where the schemas differ, or as they are written."""

@@ -216,19 +216,6 @@ def _assert_narrowed(
             id='property-narrowed-next-to-alternative-narrowed-within-wider',
         ),
         pytest.param(
-            described(object_schema(name=STRING, age=INTEGER)),
-            described(
-                object_schema(
-                    name=SHORT_STRING,
-                    age={**INTEGER, 'minimum': 0},
-                ),
-            ),
-            '',
-            FEWER_VALUES,
-            MORE_VALUES,
-            id='several-properties-narrowed',
-        ),
-        pytest.param(
             described({'type': ['string', 'null']}),
             described(STRING),
             '',
@@ -695,6 +682,128 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             receiving(INTEGER),
             [narrowed(BODY_LOCATION, 'strings are no longer accepted')],
             id='bounded-request-schema-replaced',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING, age=INTEGER)),
+            receiving(
+                object_schema(name=SHORT_STRING, age={**INTEGER, 'minimum': 0}),
+            ),
+            [
+                narrowed(f'{BODY_LOCATION}/properties/name', _LONG_REJECTED),
+                narrowed(
+                    f'{BODY_LOCATION}/properties/age',
+                    'integers below 0 are no longer accepted',
+                ),
+            ],
+            id='several-properties-narrowed',
+        ),
+        pytest.param(
+            returning(
+                object_schema(name=SHORT_STRING, age={**INTEGER, 'minimum': 0}),
+            ),
+            returning(object_schema(name=STRING, age=INTEGER)),
+            [
+                widened(f'{RESPONSE_LOCATION}/properties/name', _LONG_RETURNED),
+                widened(
+                    f'{RESPONSE_LOCATION}/properties/age',
+                    'integers below 0 may now be returned',
+                ),
+            ],
+            id='several-response-properties-widened',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    user=object_schema(name=STRING),
+                    tags={'type': 'array', 'items': INTEGER},
+                ),
+            ),
+            receiving(
+                object_schema(
+                    user=object_schema(name=SHORT_STRING),
+                    tags={'type': 'array', 'items': {**INTEGER, 'minimum': 0}},
+                ),
+            ),
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/user/properties/name',
+                    _LONG_REJECTED,
+                ),
+                narrowed(
+                    f'{BODY_LOCATION}/properties/tags/items',
+                    'integers below 0 are no longer accepted',
+                ),
+            ],
+            id='schemas-narrowed-in-several-nested-schemas',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    author=ref('schemas', 'User'),
+                    title=STRING,
+                ),
+                User=object_schema(name=STRING),
+            ),
+            receiving(
+                object_schema(
+                    owner=ref('schemas', 'User'),
+                    author=ref('schemas', 'User'),
+                    title=SHORT_STRING,
+                ),
+                User=object_schema(name=SHORT_STRING),
+            ),
+            [
+                narrowed(f'{_USER_LOCATION}/properties/name', _LONG_REJECTED),
+                narrowed(f'{BODY_LOCATION}/properties/title', _LONG_REJECTED),
+            ],
+            id='property-narrowed-next-to-component-used-twice',
+        ),
+        pytest.param(
+            receiving(object_schema(name=STRING, code=_matching('^[a-z]+$'))),
+            receiving(
+                object_schema(name=SHORT_STRING, code=_matching('^[a-c]+$')),
+            ),
+            [
+                narrowed(f'{BODY_LOCATION}/properties/name', _LONG_REJECTED),
+                unproven(f'{BODY_LOCATION}/properties/code'),
+            ],
+            id='property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    name=_matching('^[a-z]+$'),
+                    code=_matching('^[a-z]+$'),
+                ),
+            ),
+            receiving(
+                object_schema(
+                    name=_matching('^[a-c]+$'),
+                    code=_matching('^[a-c]+$'),
+                ),
+            ),
+            [unproven(BODY_LOCATION)],
+            id='several-unproven-changes',
+        ),
+        pytest.param(
+            returning(
+                {'anyOf': [STRING, NOTHING]},
+                Node=_node(),
+                Tree=_node(),
+            ),
+            returning(
+                {
+                    'anyOf': [
+                        {'anyOf': [ref('schemas', 'Tree'), NOTHING]},
+                        NOTHING,
+                    ],
+                },
+                Node=_node(),
+                Tree=_node(),
+            ),
+            [widened(f'{RESPONSE_LOCATION}/anyOf/0')],
+            id='alternative-replaced-with-optional-recursive-schema',
         ),
         pytest.param(
             receiving(object_schema(name=STRING, age=INTEGER)),
