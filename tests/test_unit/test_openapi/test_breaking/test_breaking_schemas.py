@@ -117,6 +117,27 @@ _EVENTS: Final = {
     'Event': object_schema(reason=STRING),
 }
 
+_OTHER_UNCOMPARABLE: Final = {'type': 'string', 'pattern': r'b\Z'}
+
+
+def _phone_of_kinds(kinds: list[str]) -> DumpedSchema:
+    return {**object_schema(kind={'enum': kinds}), 'required': ['kind']}
+
+
+def _with_phone(code: DumpedSchema) -> DumpedSchema:
+    return {
+        **object_schema(code=code, phone=ref('schemas', 'Phone')),
+        'required': ['phone'],
+    }
+
+
+def _node_of_kinds(kinds: list[str], code: DumpedSchema) -> DumpedSchema:
+    return object_schema(
+        next=ref('schemas', 'Node'),
+        kind={'enum': kinds},
+        code=code,
+    )
+
 
 def _node() -> DumpedSchema:
     return object_schema(next=ref('schemas', 'Node'))
@@ -1120,6 +1141,135 @@ def test_narrowed_schema(
             id='alternatives-reordered',
         ),
         pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_listed_or_named('Cat', NOTHING)),
+                Cat=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            id='renamed-union-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Owner')),
+                operation(body=_listed_or_named('Owner')),
+                Owner=object_schema(pet=ref('schemas', 'Pet')),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Walker')),
+                operation(body=_listed_or_named('Keeper', NOTHING)),
+                Walker=object_schema(pet=ref('schemas', 'Stray')),
+                Keeper=object_schema(pet=ref('schemas', 'Pet')),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            id='renamed-union-of-holders-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contacts={'items': _CONTACT}),
+                    'allOf': [object_schema(contacts=STRING)],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contacts={'items': _CONTACT}),
+                    'allOf': [object_schema(contacts=STRING)],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            id='item-property-narrowed-where-arrays-are-rejected',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contact=_TYPELESS_CONTACT),
+                    'allOf': [object_schema(contact=STRING)],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contact=_TYPELESS_CONTACT),
+                    'allOf': [object_schema(contact=STRING)],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            id='property-narrowed-where-objects-are-rejected',
+        ),
+        pytest.param(
+            _accepting_pet_and_node(
+                pet=object_schema(name=STRING, score=INTEGER),
+                node=_node(),
+            ),
+            _accepting_pet_and_node(
+                pet=object_schema(
+                    name=STRING,
+                    score={'$ref': '#/components/schemas/Pet/properties/age'},
+                    age=INTEGER,
+                ),
+                node={'anyOf': [_node()]},
+            ),
+            id='recursive-schema-wrapped-after-added-property-in-another-operation',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    node={'anyOf': [ref('schemas', 'Node'), NOTHING]},
+                ),
+                Node=_node(),
+            ),
+            receiving(
+                object_schema(
+                    node={'anyOf': [ref('schemas', 'Node'), NOTHING]},
+                ),
+                Node={'anyOf': [_node()]},
+            ),
+            id='optional-recursive-reference-target-became-only-alternative',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_FAX_ONLY)],
+                },
+                **_contact_parts(['fax', 'Landline']),
+            ),
+            receiving(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_FAX_ONLY)],
+                },
+                **_contact_parts(['fax'], 'New'),
+            ),
+            id='property-narrowed-within-rejected-values',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
+                    'allOf': [object_schema(contacts={'maxItems': 0})],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
+                    'allOf': [object_schema(contacts={'maxItems': 0})],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            id='item-property-narrowed-in-empty-array',
+        ),
+        pytest.param(
             receiving(_BY_ANCHOR, User=_ANCHORED_CHOICE),
             receiving(_BY_ANCHOR, User=_ANCHORED_CHOICE),
             id='schema-referenced-by-anchor-untouched',
@@ -1985,22 +2135,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='pattern-property-schema-moved-to-additional-properties',
         ),
         pytest.param(
-            receiving(
-                object_schema(
-                    node={'anyOf': [ref('schemas', 'Node'), NOTHING]},
-                ),
-                Node=_node(),
-            ),
-            receiving(
-                object_schema(
-                    node={'anyOf': [ref('schemas', 'Node'), NOTHING]},
-                ),
-                Node={'anyOf': [_node()]},
-            ),
-            [unproven(BODY_LOCATION)],
-            id='optional-recursive-reference-target-became-only-alternative',
-        ),
-        pytest.param(
             receiving({'anyOf': [STRING, NOTHING], 'x-added-in': '1'}),
             receiving({'anyOf': [SHORT_STRING, NOTHING], 'x-added-in': '1'}),
             [narrowed(f'{BODY_LOCATION}/anyOf/0', _LONG_REJECTED)],
@@ -2295,39 +2429,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ),
         pytest.param(
             _with_pets(
-                operation(body=ref('schemas', 'Pet')),
-                operation(body=_PETS),
-                Pet=_TAGGED_PET,
-            ),
-            _with_pets(
-                operation(body=ref('schemas', 'Stray')),
-                operation(body=_listed_or_named('Cat', NOTHING)),
-                Cat=_TAGGED_PET,
-                Stray=_PET,
-            ),
-            [unproven(BODY_LOCATION)],
-            id='renamed-union-next-to-property-dropped-elsewhere',
-        ),
-        pytest.param(
-            _with_pets(
-                operation(body=ref('schemas', 'Owner')),
-                operation(body=_listed_or_named('Owner')),
-                Owner=object_schema(pet=ref('schemas', 'Pet')),
-                Pet=_TAGGED_PET,
-            ),
-            _with_pets(
-                operation(body=ref('schemas', 'Walker')),
-                operation(body=_listed_or_named('Keeper', NOTHING)),
-                Walker=object_schema(pet=ref('schemas', 'Stray')),
-                Keeper=object_schema(pet=ref('schemas', 'Pet')),
-                Pet=_TAGGED_PET,
-                Stray=_PET,
-            ),
-            [unproven(BODY_LOCATION)],
-            id='renamed-union-of-holders-next-to-property-dropped-elsewhere',
-        ),
-        pytest.param(
-            _with_pets(
                 operation(body=ref('schemas', 'Stray')),
                 operation(body=_PETS),
                 Pet=_NAMED_PET,
@@ -2416,6 +2517,24 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='required-item-property-narrowed-next-to-unproven-change',
         ),
         pytest.param(
+            returning(
+                _with_phone(UNCOMPARABLE),
+                Phone=_phone_of_kinds(['Landline']),
+            ),
+            returning(
+                _with_phone(_OTHER_UNCOMPARABLE),
+                Phone=_phone_of_kinds(_PHONE_KINDS),
+            ),
+            [
+                unproven(
+                    f'{RESPONSE_LOCATION}/properties/code',
+                    direction='response',
+                ),
+                unproven(_PHONE_KIND_LOCATION, direction='response'),
+            ],
+            id='required-property-widened-next-to-uncomparable-change',
+        ),
+        pytest.param(
             receiving(
                 _limited(
                     contact={'anyOf': [_CONTACT, STRING]},
@@ -2432,8 +2551,44 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
                 **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
             ),
-            [unproven(_PHONE_KIND_LOCATION)],
+            [narrowed(_PHONE_KIND_LOCATION, _PHONE_KINDS_REJECTED)],
             id='alternative-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    code=UNCOMPARABLE,
+                    contact={'anyOf': [ref('schemas', 'Phone'), INTEGER]},
+                ),
+                Phone=_phone_of_kinds(_PHONE_KINDS),
+            ),
+            receiving(
+                object_schema(
+                    code=_OTHER_UNCOMPARABLE,
+                    contact={'anyOf': [ref('schemas', 'Phone'), INTEGER]},
+                ),
+                Phone=_phone_of_kinds(_RENAMED_PHONE_KINDS),
+            ),
+            [
+                unproven(f'{BODY_LOCATION}/properties/code'),
+                unproven(_PHONE_KIND_LOCATION),
+            ],
+            id='alternative-property-narrowed-next-to-uncomparable-change',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Node'),
+                Node=_node_of_kinds(_PHONE_KINDS, UNCOMPARABLE),
+            ),
+            receiving(
+                ref('schemas', 'Node'),
+                Node=_node_of_kinds(_RENAMED_PHONE_KINDS, _OTHER_UNCOMPARABLE),
+            ),
+            [
+                unproven('#/components/schemas/Node/properties/code'),
+                unproven('#/components/schemas/Node/properties/kind'),
+            ],
+            id='recursive-schema-property-narrowed-next-to-uncomparable-change',
         ),
         pytest.param(
             receiving(
@@ -2472,78 +2627,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [unproven(_PHONE_KIND_LOCATION)],
             id='undeclared-property-narrowed-next-to-unproven-change',
-        ),
-        pytest.param(
-            receiving(
-                {
-                    **_limited(contact=_CONTACT),
-                    'allOf': [object_schema(contact=_FAX_ONLY)],
-                },
-                **_contact_parts(['fax', 'Landline']),
-            ),
-            receiving(
-                {
-                    **_limited(contact=_CONTACT),
-                    'allOf': [object_schema(contact=_FAX_ONLY)],
-                },
-                **_contact_parts(['fax'], 'New'),
-            ),
-            [unproven(_PHONE_KIND_LOCATION)],
-            id='property-narrowed-within-rejected-values',
-        ),
-        pytest.param(
-            receiving(
-                {
-                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
-                    'allOf': [object_schema(contacts={'maxItems': 0})],
-                },
-                **_contact_parts(_PHONE_KINDS),
-            ),
-            receiving(
-                {
-                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
-                    'allOf': [object_schema(contacts={'maxItems': 0})],
-                },
-                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
-            ),
-            [unproven(_PHONE_KIND_LOCATION)],
-            id='item-property-narrowed-in-empty-array',
-        ),
-        pytest.param(
-            receiving(
-                {
-                    **_limited(contacts={'items': _CONTACT}),
-                    'allOf': [object_schema(contacts=STRING)],
-                },
-                **_contact_parts(_PHONE_KINDS),
-            ),
-            receiving(
-                {
-                    **_limited(contacts={'items': _CONTACT}),
-                    'allOf': [object_schema(contacts=STRING)],
-                },
-                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
-            ),
-            [unproven(_PHONE_KIND_LOCATION)],
-            id='item-property-narrowed-where-arrays-are-rejected',
-        ),
-        pytest.param(
-            receiving(
-                {
-                    **_limited(contact=_TYPELESS_CONTACT),
-                    'allOf': [object_schema(contact=STRING)],
-                },
-                **_contact_parts(_PHONE_KINDS),
-            ),
-            receiving(
-                {
-                    **_limited(contact=_TYPELESS_CONTACT),
-                    'allOf': [object_schema(contact=STRING)],
-                },
-                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
-            ),
-            [unproven(_PHONE_KIND_LOCATION)],
-            id='property-narrowed-where-objects-are-rejected',
         ),
         pytest.param(
             receiving(
@@ -2770,22 +2853,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [unproven(f'{BODY_LOCATION}/properties/code')],
             id='unproven-change-next-to-object-with-added-property',
-        ),
-        pytest.param(
-            _accepting_pet_and_node(
-                pet=object_schema(name=STRING, score=INTEGER),
-                node=_node(),
-            ),
-            _accepting_pet_and_node(
-                pet=object_schema(
-                    name=STRING,
-                    score={'$ref': '#/components/schemas/Pet/properties/age'},
-                    age=INTEGER,
-                ),
-                node={'anyOf': [_node()]},
-            ),
-            [unproven(BODY_LOCATION)],
-            id='unproven-change-after-added-property-in-another-operation',
         ),
         pytest.param(
             receiving(object_schema(name=STRING)),
