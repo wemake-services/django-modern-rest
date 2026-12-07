@@ -138,6 +138,18 @@ def _accepting_pet_and_node(
     )
 
 
+_LIMITED_SIZE: Final = {'maximum': 100}
+_NAMED_USER: Final = {
+    **object_schema(name=STRING, kind={'anyOf': [{'const': True}, NOTHING]}),
+    'required': ['kind', 'name'],
+}
+_LEGAL_USER: Final = object_schema(kind=object_schema(code=INTEGER))
+
+
+def _with_base(schema: DumpedSchema) -> DumpedSchema:
+    return {'allOf': [ref('schemas', 'Base'), schema]}
+
+
 def _either(keyword: str, *names: str) -> DumpedSchema:
     return {keyword: [ref('schemas', name) for name in names]}
 
@@ -1064,6 +1076,44 @@ def test_narrowed_schema(
                 Unused=object_schema(pet=ref('schemas', 'Pet')),
             ),
             id='optional-property-added-to-schema-an-unused-schema-holds',
+        ),
+        pytest.param(
+            receiving(
+                _with_base(object_schema(extra=STRING)),
+                Base=object_schema(status=STRING),
+            ),
+            receiving(
+                _with_base(object_schema(extra=STRING, more=INTEGER)),
+                Base=object_schema(status=STRING, other=INTEGER),
+            ),
+            id='optional-properties-added-to-schemas-applied-together',
+        ),
+        pytest.param(
+            returning({'anyOf': [_NAMED_USER, _LEGAL_USER, INTEGER]}),
+            returning({'anyOf': [INTEGER, _NAMED_USER, _LEGAL_USER]}),
+            id='alternatives-reordered',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Limits'),
+                Limits={
+                    'oneOf': [
+                        NOTHING,
+                        object_schema(size=_LIMITED_SIZE, tag={}),
+                    ],
+                },
+            ),
+            receiving(
+                ref('schemas', 'Tagged'),
+                Limits={'oneOf': [{'properties': {'size': _LIMITED_SIZE}}]},
+                Tagged={
+                    'anyOf': [
+                        {**object_schema(tag={}), 'required': ['id']},
+                        {'oneOf': [ref('schemas', 'Limits')]},
+                    ],
+                },
+            ),
+            id='property-limit-kept-under-nested-alternatives',
         ),
         pytest.param(
             _with_pets(
@@ -2690,6 +2740,78 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='property-value-dropped-from-alternative-and-kept-by-another',
+        ),
+        pytest.param(
+            receiving(
+                _with_base(object_schema(extra=STRING)),
+                Base=object_schema(status=STRING),
+            ),
+            receiving(
+                _with_base(object_schema(extra=STRING, status=INTEGER)),
+                Base=object_schema(status=STRING),
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='inherited-property-retyped-in-another-schema',
+        ),
+        pytest.param(
+            returning(
+                _with_base(object_schema(extra=STRING, status=INTEGER)),
+                Base=object_schema(status=STRING),
+            ),
+            returning(
+                _with_base(object_schema(extra=STRING)),
+                Base=object_schema(status=STRING),
+            ),
+            [widened(RESPONSE_LOCATION)],
+            id='inherited-property-no-longer-retyped-in-another-schema',
+        ),
+        pytest.param(
+            receiving(
+                _with_base(object_schema(status=STRING)),
+                Base=object_schema(id=INTEGER),
+            ),
+            receiving(
+                _with_base(object_schema(status=STRING)),
+                Base=object_schema(id=INTEGER, status=INTEGER),
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='property-retyped-in-inherited-schema',
+        ),
+        pytest.param(
+            receiving(
+                _with_base(object_schema(extra=STRING, code=INTEGER)),
+                Base=object_schema(id=INTEGER),
+            ),
+            receiving(
+                _with_base(object_schema(extra=STRING)),
+                Base=object_schema(id=INTEGER, code=STRING),
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='property-moved-to-inherited-schema-and-retyped',
+        ),
+        pytest.param(
+            receiving({
+                **object_schema(name=STRING),
+                'required': ['name', 'age'],
+            }),
+            receiving({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            [narrowed(BODY_LOCATION)],
+            id='required-undeclared-property-declared',
+        ),
+        pytest.param(
+            returning({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            returning({
+                **object_schema(name=STRING),
+                'required': ['name', 'age'],
+            }),
+            [widened(RESPONSE_LOCATION)],
+            id='required-property-no-longer-declared',
         ),
     ],
 )

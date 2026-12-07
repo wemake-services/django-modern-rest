@@ -46,6 +46,7 @@ _ALTERNATIVES: Final = 'anyOf'
 _EXCLUSIVE: Final = 'oneOf'
 _REFERENCE: Final = '$ref'
 _REQUIRED: Final = 'required'
+_ALL_OF: Final = 'allOf'
 _UNDECLARED: Final = 'additionalProperties'
 _REFERENCE_KEYWORDS: Final = frozenset((_REFERENCE, '$dynamicRef'))
 _SCALAR_TYPES: Final = frozenset((
@@ -957,7 +958,7 @@ class _Witnesses:
     ) -> jsonschema_rs.CanonicalSchema:
         """Old values that hold a value only the old nested schema accepts."""
         witness: _JsonObject = {
-            'allOf': [
+            _ALL_OF: [
                 {_REFERENCE: _uri(cause.old)},
                 {'not': {_REFERENCE: _uri(cause.new)}},
             ],
@@ -1094,7 +1095,7 @@ def _declared_alike(
     return (
         _forgetting(
             old,
-            one_sided.pointers(_OLD_URI),
+            _declared_apart(old, new, one_sided.pointers(_OLD_URI)),
             _Walk(
                 compared=frozenset(pair.old.pointer for pair in compared.pairs),
                 followed=frozenset(key.old for key in differences.followed),
@@ -1102,7 +1103,7 @@ def _declared_alike(
         ),
         _forgetting(
             new,
-            one_sided.pointers(_NEW_URI),
+            _declared_apart(new, old, one_sided.pointers(_NEW_URI)),
             _Walk(
                 compared=frozenset(pair.new.pointer for pair in compared.pairs),
                 followed=frozenset(key.new for key in differences.followed),
@@ -1143,6 +1144,106 @@ def _forgetting(
             pointer for pointer in forgotten if pointer not in remembered
         ]
     return document
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _DeclaredProperties:
+    """Names of the properties an object schema declares."""
+
+    schema: str
+    names: frozenset[str]
+
+
+def _declared_apart(
+    document: DumpedSchema,
+    counterpart: DumpedSchema,
+    pointers: list[str],
+) -> list[str]:
+    together = _declared_together(document, counterpart)
+    return [pointer for pointer in pointers if pointer not in together]
+
+
+def _declared_together(
+    document: DumpedSchema,
+    counterpart: DumpedSchema,
+) -> set[str]:
+    """Properties several schemas applied to the same value declare.
+
+    Such schemas can declare a property in either document.
+    """
+    pointers: set[str] = set()
+    for applied in _applied_together(document, document, ''):
+        elsewhere = [
+            *applied.members,
+            *_members(counterpart, applied.pointer),
+        ]
+        pointers.update(
+            _join(declared.schema, _PROPERTIES, name)
+            for declared in applied.members
+            for name in declared.names
+            if any(
+                name in other.names and other.schema != declared.schema
+                for other in elsewhere
+            )
+        )
+    return pointers
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _AppliedTogether:
+    """A schema with ``allOf`` and the schemas listed there."""
+
+    pointer: str
+    members: list[_DeclaredProperties]
+
+
+def _members(document: DumpedSchema, pointer: str) -> list[_DeclaredProperties]:
+    listed = _as_list(_as_object(_found_at(document, pointer)).get(_ALL_OF))
+    return [
+        _declared_properties(document, pointer),
+        *(
+            _declared_properties(document, _join(pointer, _ALL_OF, index))
+            for index in range(len(listed))
+        ),
+    ]
+
+
+def _applied_together(
+    document: DumpedSchema,
+    found: Json,
+    pointer: str,
+) -> Iterator[_AppliedTogether]:
+    nested: Iterable[tuple[str | int, Json]] = ()
+    if _is_list(found):
+        nested = enumerate(found)
+    elif _is_object(found):
+        nested = found.items()
+        if _as_list(found.get(_ALL_OF)):
+            yield _AppliedTogether(
+                pointer=pointer,
+                members=_members(document, pointer),
+            )
+    for key, element in nested:
+        yield from _applied_together(document, element, _join(pointer, key))
+
+
+def _declared_properties(
+    document: DumpedSchema,
+    pointer: str,
+) -> _DeclaredProperties:
+    """Properties of the schema, or of the one it refers to."""
+    seen: set[str] = set()
+    schema = _as_object(_found_at(document, pointer))
+    while pointer not in seen and isinstance(schema.get(_REFERENCE), str):
+        seen.add(pointer)
+        pointer = _pointer(str(schema[_REFERENCE]))
+        schema = _as_object(_found_at(document, pointer))
+    return _DeclaredProperties(
+        schema=pointer,
+        names=frozenset(_as_object(schema.get(_PROPERTIES))),
+    )
 
 
 def _kept_schemas(document: DumpedSchema, walk: _Walk) -> set[str]:
@@ -1269,25 +1370,38 @@ def _paired(old: _Node, new: _Node) -> _SchemaPair:
 
 
 def _alternatives_alike(pair: _SchemaPair) -> Iterator[_SchemaPair]:
-    """Alternatives with the same reference, or all for a single schema."""
-    old_alternatives = _alternatives(pair.old)
-    new_alternatives = _alternatives(pair.new)
-    if not new_alternatives:
-        return (
-            _SchemaPair(old=alternative, new=pair.new)
-            for alternative in old_alternatives
-        )
-    if not old_alternatives:
-        return (
-            _SchemaPair(old=pair.old, new=alternative)
-            for alternative in new_alternatives
-        )
-    new_referring = _referring(new_alternatives)
-    return (
-        _SchemaPair(old=alternative, new=new_referring[reference])
-        for reference, alternative in _referring(old_alternatives).items()
-        if reference in new_referring
-    )
+    """Alternatives that may describe the same values, in any order."""
+    old_alternatives = _alternatives(pair.old) or [pair.old]
+    new_alternatives = _alternatives(pair.new) or [pair.new]
+    if len(old_alternatives) == len(new_alternatives) == 1:
+        return
+    is_single = 1 in {len(old_alternatives), len(new_alternatives)}
+    for old, new in itertools.product(
+        _nested_alternatives(old_alternatives),
+        _nested_alternatives(new_alternatives),
+    ):
+        if is_single or _are_alike(old, new):
+            yield _SchemaPair(old=old, new=new)
+
+
+def _nested_alternatives(alternatives: list[_Node]) -> list[_Node]:
+    """Alternatives with the alternatives they consist of."""
+    found: dict[str, _Node] = {}
+    pending = list(alternatives)
+    while pending:
+        alternative = pending.pop()
+        if _uri(alternative) not in found:
+            found[_uri(alternative)] = alternative
+            pending.extend(_alternatives(_target(alternative)))
+    return list(found.values())
+
+
+def _are_alike(old: _Node, new: _Node) -> bool:
+    """The same reference, or schemas that declare the same property."""
+    if old.text(_REFERENCE) is not None:
+        return old.text(_REFERENCE) == new.text(_REFERENCE)
+    declared = old.child(_PROPERTIES).spec.keys()
+    return not declared.isdisjoint(new.child(_PROPERTIES).spec)
 
 
 def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
@@ -1298,7 +1412,8 @@ def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
     known = other.child(_PROPERTIES).spec.keys()
     if known and not known & declared:
         return frozenset()
-    return frozenset(declared - known)
+    required = _as_list(other.spec.get(_REQUIRED))
+    return frozenset(declared - known).difference(map(str, required))
 
 
 def _is_open_object(schema: _JsonObject) -> bool:
@@ -2359,8 +2474,12 @@ def _replaced_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
         for name in declared.spec
         if name not in wider.child(_PROPERTIES).spec
     ]
-    required = _as_list(narrower.spec.get(_REQUIRED))
-    replaced = _properties([name for name in own if name in required])
+    replaced = _properties([
+        name
+        for name in own
+        if name in _as_list(narrower.spec.get(_REQUIRED))
+        and name not in _as_list(wider.spec.get(_REQUIRED))
+    ])
     if replaced is not None:
         named = replaced.subject.name
         yield _Limit(
