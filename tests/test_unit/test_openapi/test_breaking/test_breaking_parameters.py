@@ -7,6 +7,7 @@ from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from tests.infra.breaking import (  # noqa: WPS235
     ARRAY,
     INTEGER,
+    JSON,
     PARAMETER_LOCATION,
     STRING,
     UNCOMPARABLE,
@@ -31,6 +32,15 @@ def _serialized(
     **fields: str | bool,
 ) -> DumpedSchema:
     described = {**parameter('q', location=location, schema=schema), **fields}
+    return api(operation(parameters=[described]))
+
+
+def _encoded(media_type: str, schema: DumpedSchema) -> DumpedSchema:
+    described = {
+        'name': 'q',
+        'in': 'query',
+        'content': {media_type: {'schema': schema}},
+    }
     return api(operation(parameters=[described]))
 
 
@@ -171,6 +181,11 @@ def _serialized(
             _serialized(schema=STRING),
             _serialized(schema=STRING, explode=False),
             id='scalar-parameter-explode-changed',
+        ),
+        pytest.param(
+            _encoded(JSON, STRING),
+            _encoded(JSON, {'type': ['string', 'null']}),
+            id='parameter-content-schema-widened',
         ),
         pytest.param(
             api(
@@ -358,6 +373,28 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='parameter-explode-changed',
+        ),
+        pytest.param(
+            _encoded(JSON, {'type': ['string', 'null']}),
+            _encoded(JSON, STRING),
+            [
+                change(
+                    f'{PARAMETER_LOCATION}/content/application~1json/schema',
+                    'null is no longer accepted',
+                ),
+            ],
+            id='parameter-content-schema-narrowed',
+        ),
+        pytest.param(
+            _encoded(JSON, STRING),
+            _encoded('text/plain', STRING),
+            [
+                change(
+                    f'{PARAMETER_LOCATION}/content/application~1json',
+                    'media type "application/json" is no longer accepted',
+                ),
+            ],
+            id='parameter-content-media-type-replaced',
         ),
         pytest.param(
             api(operation(parameters=[{'name': 'q', 'in': 'query'}])),

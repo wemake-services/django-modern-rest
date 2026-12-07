@@ -98,8 +98,9 @@ _PREFIXED_STYLES: Final = frozenset(('label', 'matrix'))
 _EXPLODED_STYLES: Final = frozenset(('form', 'cookie'))
 _CONTENT_TYPE: Final = 'content-type'
 _SCHEMA: Final = 'schema'
+_MEDIA_TYPES: Final = 'content'
 _SCHEMA_KEYWORDS: Final = (_SCHEMA, 'itemSchema')
-_DESCRIBED_BY: Final = frozenset((*_SCHEMA_KEYWORDS, 'content'))
+_DESCRIBED_BY: Final = frozenset((*_SCHEMA_KEYWORDS, _MEDIA_TYPES))
 _OLD_URI: Final = 'urn:dmr:old'
 _NEW_URI: Final = 'urn:dmr:new'
 _DRAFT: Final = jsonschema_rs.Draft202012
@@ -2249,6 +2250,7 @@ def _kept_parameter_changes(
 ) -> Iterator[_Finding]:
     yield from _serialization_changes(old, new, schemas)
     yield from schemas.findings(old.node, new.node, 'request')
+    yield from _encoded_changes(old.node, new.node, 'request', schemas)
 
 
 def _parameter_changes(
@@ -2388,6 +2390,24 @@ def _media_type_changes(
         )
 
 
+def _encoded_changes(
+    old: _Node,
+    new: _Node,
+    direction: _Direction,
+    schemas: '_Schemas',
+) -> Iterator[_Finding]:
+    """Changes of a parameter or a header that both sides describe as media."""
+    old_content = old.child(_MEDIA_TYPES)
+    new_content = new.child(_MEDIA_TYPES)
+    if old_content.exists and new_content.exists:
+        yield from _media_type_changes(
+            old_content,
+            new_content,
+            direction,
+            schemas,
+        )
+
+
 def _header_key(name: str) -> str:
     """Header names are case-insensitive, names of cookies are not."""
     header, separator, cookie = name.partition(':')
@@ -2436,6 +2456,7 @@ def _header_changes(
                 message=f'response header "{name}" may now be missing',
             )
         yield from schemas.findings(old_header, new_header, 'response')
+        yield from _encoded_changes(old_header, new_header, 'response', schemas)
 
 
 def _response_changes(
@@ -2444,8 +2465,8 @@ def _response_changes(
     schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     yield from _media_type_changes(
-        old.child('content'),
-        new.child('content'),
+        old.child(_MEDIA_TYPES),
+        new.child(_MEDIA_TYPES),
         'response',
         schemas,
     )
@@ -2966,8 +2987,8 @@ class _Detector:
                 operation=new.label,
             )
         for finding in _media_type_changes(
-            old_body.child('content'),
-            new_body.child('content'),
+            old_body.child(_MEDIA_TYPES),
+            new_body.child(_MEDIA_TYPES),
             'request',
             self._schemas,
         ):

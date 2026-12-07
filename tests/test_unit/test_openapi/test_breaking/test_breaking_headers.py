@@ -5,6 +5,7 @@ import pytest
 from dmr.openapi.breaking import Change, find_breaking_changes
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from tests.infra.breaking import (
+    JSON,
     STRING,
     api,
     change,
@@ -24,6 +25,10 @@ def _header(
     schema: DumpedSchema = STRING,
 ) -> DumpedSchema:
     return {'required': required, 'schema': schema}
+
+
+def _encoded(media_type: str, schema: DumpedSchema) -> DumpedSchema:
+    return {'required': True, 'content': {media_type: {'schema': schema}}}
 
 
 def _sending(headers: DumpedSchema, **components: DumpedSchema) -> DumpedSchema:
@@ -73,6 +78,11 @@ def _sending(headers: DumpedSchema, **components: DumpedSchema) -> DumpedSchema:
             _sending({'Content-Type': _header()}),
             _sending({}),
             id='response-content-type-header-removed',
+        ),
+        pytest.param(
+            _sending({_TOTAL: _encoded(JSON, {'type': ['string', 'null']})}),
+            _sending({_TOTAL: _encoded(JSON, STRING)}),
+            id='response-header-content-schema-narrowed',
         ),
     ],
 )
@@ -145,6 +155,30 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='response-cookie-name-case-changed',
+        ),
+        pytest.param(
+            _sending({_TOTAL: _encoded(JSON, STRING)}),
+            _sending({_TOTAL: _encoded(JSON, {'type': ['string', 'null']})}),
+            [
+                change(
+                    f'{_HEADERS_LOCATION}/X-Total/content/application~1json/schema',
+                    'null may now be returned',
+                    direction='response',
+                ),
+            ],
+            id='response-header-content-schema-widened',
+        ),
+        pytest.param(
+            _sending({_TOTAL: _encoded(JSON, STRING)}),
+            _sending({_TOTAL: _encoded('text/plain', STRING)}),
+            [
+                change(
+                    f'{_HEADERS_LOCATION}/X-Total/content/application~1json',
+                    'media type "application/json" is no longer returned',
+                    direction='response',
+                ),
+            ],
+            id='response-header-content-media-type-replaced',
         ),
     ],
 )
