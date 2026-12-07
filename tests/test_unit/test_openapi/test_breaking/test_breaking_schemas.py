@@ -46,6 +46,12 @@ _LONG_REJECTED: Final = (
     'strings longer than 5 characters are no longer accepted'
 )
 _LONG_RETURNED: Final = 'strings longer than 5 characters may now be returned'
+_LEGAL_ENTITY_TYPES: Final = (
+    'soleProprietorship',
+    'trust',
+    'ultimateParentCompany',
+    'unincorporatedPartnership',
+)
 _EVENTS: Final = {
     'Old/Event': object_schema(event=ref('schemas', 'Event')),
     'Event': object_schema(reason=STRING),
@@ -425,6 +431,16 @@ def _assert_narrowed(
             FEWER_VALUES,
             MORE_VALUES,
             id='long-enum-value-removed',
+        ),
+        pytest.param(
+            described({'enum': ['a', *_LEGAL_ENTITY_TYPES]}),
+            described({'enum': ['a']}),
+            '',
+            'values "soleProprietorship", "trust", "ultimateParentCompany" '
+            'and 1 more are no longer accepted',
+            'values "soleProprietorship", "trust", "ultimateParentCompany" '
+            'and 1 more may now be returned',
+            id='many-enum-values-removed',
         ),
         pytest.param(
             described(object_schema(name=STRING, age=INTEGER)),

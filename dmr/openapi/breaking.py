@@ -1691,10 +1691,25 @@ def _types(found: Json) -> _Subject:
 
 
 def _constants(found: Json) -> _Subject | None:
-    """Long lists of values do not make a readable message."""
+    """Names the first values when all of them make the message too long."""
     names = [_dumped(element) for element in _as_list(found)]
-    subject = _counted(names, 'value')
-    return subject if len(subject.name) <= _MAX_NAME_LENGTH else None
+    shown = _fitting(names)
+    if len(shown) == len(names):
+        return _counted(names, 'value')
+    if not shown:
+        return None
+    listed = ', '.join(shown)
+    more = len(names) - len(shown)
+    return _Subject(name=f'values {listed} and {more} more', is_plural=True)
+
+
+def _fitting(names: list[str]) -> list[str]:
+    lengths = itertools.accumulate(len(name) for name in names)
+    return [
+        name
+        for name, length in zip(names, lengths, strict=True)
+        if length <= _MAX_NAME_LENGTH
+    ]
 
 
 def _counted(
