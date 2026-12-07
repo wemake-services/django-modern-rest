@@ -119,10 +119,26 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "token" is no longer accepted',
+                    'security scheme "jwt" became required',
                 ),
             ],
             id='security-scheme-added-to-requirement',
+        ),
+        pytest.param(
+            _secured({'token': []}, token=_TOKEN),
+            _secured(
+                {'token': [], 'jwt': [], 'oauth': []},
+                token=_TOKEN,
+                jwt=_BEARER,
+                oauth=_OAUTH,
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security schemes "jwt" and "oauth" became required',
+                ),
+            ],
+            id='security-schemes-added-to-requirement',
         ),
         pytest.param(
             _secured({'token': []}, token=_TOKEN),
@@ -155,10 +171,83 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "oauth" is no longer accepted',
+                    'security scheme "oauth" requires scope "write"',
                 ),
             ],
             id='security-scope-added',
+        ),
+        pytest.param(
+            _secured({'oauth': ['read']}, oauth=_OAUTH),
+            _secured({'oauth': ['read', 'write', 'admin']}, oauth=_OAUTH),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" requires scopes '
+                    '"admin" and "write"',
+                ),
+            ],
+            id='security-scopes-added',
+        ),
+        pytest.param(
+            _secured(
+                {'token': [], 'oauth': ['read']},
+                token=_TOKEN,
+                oauth=_OAUTH,
+            ),
+            _secured(
+                {'token': [], 'oauth': ['read', 'write']},
+                token=_TOKEN,
+                oauth=_OAUTH,
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" requires scope "write"',
+                ),
+            ],
+            id='security-scope-added-next-to-another-scheme',
+        ),
+        pytest.param(
+            _secured({'users': [], 'pets': []}, users=_OAUTH, pets=_OAUTH),
+            _secured(
+                {'users': ['read'], 'pets': ['write']},
+                users=_OAUTH,
+                pets=_OAUTH,
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "users" requires scope "read" and '
+                    'security scheme "pets" requires scope "write"',
+                ),
+            ],
+            id='security-scope-added-to-each-scheme',
+        ),
+        pytest.param(
+            _secured(
+                {'token': []},
+                {'oauth': ['read']},
+                token=_TOKEN,
+                oauth=_OAUTH,
+            ),
+            _secured(
+                {'token': [], 'jwt': []},
+                {'oauth': ['read', 'write']},
+                token=_TOKEN,
+                jwt=_BEARER,
+                oauth=_OAUTH,
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "jwt" became required',
+                ),
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" requires scope "write"',
+                ),
+            ],
+            id='security-alternatives-each-ask-for-more',
         ),
         pytest.param(
             api(operation()),
@@ -183,7 +272,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security schemes "token" and "jwt" are no longer accepted',
+                    'security scheme "jwt" is no longer accepted',
                 ),
             ],
             id='security-scheme-replaced-in-requirement',

@@ -277,15 +277,19 @@ class _Credential:
 class _SecurityRequirement:
     """One of the ways to authenticate."""
 
-    names: tuple[str, ...]
+    schemes: dict[str, _Credential]
     credentials: dict[_Credential, frozenset[str]]
 
-    @property
-    def message(self) -> str:
-        if not self.names:
-            return 'authentication became required'
-        quoted = [f'"{name}"' for name in self.names]
-        return _counted(quoted, 'security scheme').message('request')
+    def shared_with(self, other: '_SecurityRequirement') -> int:
+        return len(self.credentials.keys() & other.credentials.keys())
+
+    def names_missing_in(self, other: '_SecurityRequirement') -> list[str]:
+        """Schemes for credentials the other requirement does not ask for."""
+        return [
+            f'"{name}"'
+            for name, sent in self.schemes.items()
+            if sent not in other.credentials
+        ]
 
     def is_satisfied_by(self, client: '_SecurityRequirement') -> bool:
         return all(
@@ -1700,14 +1704,13 @@ def _security_requirement(
     schemes: _Node,
 ) -> _SecurityRequirement:
     credentials: dict[_Credential, frozenset[str]] = {}
+    sent_by: dict[str, _Credential] = {}
     for name, scopes in requirement.spec.items():
         sent = _credential(name, schemes.referenced(name))
+        sent_by[name] = sent
         # Several schemes can describe the same credential:
         credentials[sent] = credentials.get(sent, frozenset()) | _scopes(scopes)
-    return _SecurityRequirement(
-        names=tuple(requirement.spec),
-        credentials=credentials,
-    )
+    return _SecurityRequirement(schemes=sent_by, credentials=credentials)
 
 
 def _security_owner(operation: _Operation) -> _Node:
@@ -1723,7 +1726,7 @@ def _security_requirements(operation: _Operation) -> list[_SecurityRequirement]:
     return [
         _security_requirement(requirement, schemes)
         for requirement in requirements
-    ] or [_SecurityRequirement(names=(), credentials={})]
+    ] or [_SecurityRequirement(schemes={}, credentials={})]
 
 
 def _security_changes(old: _Operation, new: _Operation) -> Iterator[_Finding]:
@@ -1736,8 +1739,37 @@ def _security_changes(old: _Operation, new: _Operation) -> Iterator[_Finding]:
         ):
             yield _Finding(
                 location=location,
-                message=client.message,
+                message=_unmet_message(client, new_requirements),
             )
+
+
+def _unmet_message(
+    client: _SecurityRequirement,
+    requirements: list[_SecurityRequirement],
+) -> str:
+    """What the closest way to authenticate asks of old clients."""
+    if not client.schemes:
+        return 'authentication became required'
+    closest = max(requirements, key=client.shared_with)
+    dropped = client.names_missing_in(closest)
+    if dropped:
+        return _counted(dropped, 'security scheme').message('request')
+    added = closest.names_missing_in(client)
+    if added:
+        return f'{_counted(added, "security scheme").name} became required'
+    return ' and '.join(_scope_messages(client, closest))
+
+
+def _scope_messages(
+    client: _SecurityRequirement,
+    closest: _SecurityRequirement,
+) -> Iterator[str]:
+    for name, sent in client.schemes.items():
+        scopes = closest.credentials[sent] - client.credentials[sent]
+        if scopes:
+            quoted = [f'"{scope}"' for scope in sorted(scopes)]
+            required = _counted(quoted, 'scope').name
+            yield f'security scheme "{name}" requires {required}'
 
 
 def _is_parameter_location(location: Json) -> TypeIs[ParameterLocation]:
