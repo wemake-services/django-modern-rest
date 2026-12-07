@@ -173,6 +173,21 @@ def _serialized(
             id='scalar-parameter-explode-changed',
         ),
         pytest.param(
+            api(
+                operation(
+                    parameters=[
+                        {
+                            'name': 'q',
+                            'in': 'query',
+                            'content': {'application/json': {'schema': STRING}},
+                        },
+                    ],
+                ),
+            ),
+            api(operation(parameters=[parameter('q', schema=STRING)])),
+            id='parameter-content-replaced-with-schema',
+        ),
+        pytest.param(
             _serialized(location='header'),
             _serialized(location='header', explode=True),
             id='header-array-parameter-explode-changed',
@@ -343,6 +358,18 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='parameter-explode-changed',
+        ),
+        pytest.param(
+            api(operation(parameters=[{'name': 'q', 'in': 'query'}])),
+            api(operation(parameters=[parameter('q', schema=STRING)])),
+            [
+                change(
+                    f'{PARAMETER_LOCATION}/schema',
+                    'numbers, booleans, arrays, objects and null '
+                    'are no longer accepted',
+                ),
+            ],
+            id='parameter-schema-added',
         ),
         pytest.param(
             _serialized(location='header', schema={'type': 'object'}),

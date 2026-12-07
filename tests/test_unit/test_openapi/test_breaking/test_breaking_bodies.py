@@ -1,3 +1,5 @@
+from typing import Final
+
 import pytest
 
 from dmr.openapi.breaking import Change, find_breaking_changes
@@ -13,6 +15,13 @@ from tests.infra.breaking import (  # noqa: WPS235
     operation,
     receiving,
 )
+
+_ANY_JSON: Final[DumpedSchema] = {'content': {JSON: {}}}
+_JSON_LOCATION: Final = 'content/application~1json'
+
+
+def _receiving(body: DumpedSchema) -> DumpedSchema:
+    return api({'requestBody': {'required': True, **body}, 'responses': {}})
 
 
 @pytest.mark.parametrize(
@@ -142,6 +151,21 @@ from tests.infra.breaking import (  # noqa: WPS235
                 },
             }),
             id='media-type-next-to-range-untouched',
+        ),
+        pytest.param(
+            _receiving(media(STRING)),
+            _receiving(_ANY_JSON),
+            id='request-schema-removed',
+        ),
+        pytest.param(
+            api({'responses': {'200': _ANY_JSON}}),
+            api({'responses': {'200': media(STRING)}}),
+            id='response-schema-added',
+        ),
+        pytest.param(
+            _receiving(_ANY_JSON),
+            _receiving(media({})),
+            id='request-schema-allowing-anything-added',
         ),
     ],
 )
@@ -352,6 +376,31 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='status-code-replaced-by-range',
+        ),
+        pytest.param(
+            _receiving(_ANY_JSON),
+            _receiving(media(STRING)),
+            [
+                change(
+                    f'#/paths/~1users/post/requestBody/{_JSON_LOCATION}/schema',
+                    'numbers, booleans, arrays, objects and null '
+                    'are no longer accepted',
+                ),
+            ],
+            id='request-schema-added',
+        ),
+        pytest.param(
+            api({'responses': {'200': media(STRING)}}),
+            api({'responses': {'200': _ANY_JSON}}),
+            [
+                change(
+                    f'#/paths/~1users/post/responses/200/{_JSON_LOCATION}',
+                    'numbers, booleans, arrays, objects and null '
+                    'may now be returned',
+                    direction='response',
+                ),
+            ],
+            id='response-schema-removed',
         ),
     ],
 )

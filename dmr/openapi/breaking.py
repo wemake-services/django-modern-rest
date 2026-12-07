@@ -97,7 +97,9 @@ _FORM_LOCATIONS: Final[frozenset[ParameterLocation]] = frozenset((
 _PREFIXED_STYLES: Final = frozenset(('label', 'matrix'))
 _EXPLODED_STYLES: Final = frozenset(('form', 'cookie'))
 _CONTENT_TYPE: Final = 'content-type'
-_SCHEMA_KEYWORDS: Final = ('schema', 'itemSchema')
+_SCHEMA: Final = 'schema'
+_SCHEMA_KEYWORDS: Final = (_SCHEMA, 'itemSchema')
+_DESCRIBED_BY: Final = frozenset((*_SCHEMA_KEYWORDS, 'content'))
 _OLD_URI: Final = 'urn:dmr:old'
 _NEW_URI: Final = 'urn:dmr:new'
 _DRAFT: Final = jsonschema_rs.Draft202012
@@ -714,6 +716,11 @@ def _looked_up(schema: _Node, reference: str) -> object:
         return None
 
 
+def _is_undescribed(owner: _Node) -> bool:
+    """Whether nothing describes the values, so any value is allowed."""
+    return owner.spec.keys().isdisjoint(_DESCRIBED_BY)
+
+
 def _schema_pairs(old_owner: _Node, new_owner: _Node) -> Iterator[_SchemaPair]:
     """Schemas missing on either side are not compared."""
     for keyword in _SCHEMA_KEYWORDS:
@@ -1086,10 +1093,12 @@ class _Rests:
 class _ComparedSchemas:
     """Collects the schemas that get compared."""
 
-    __slots__ = ('pairs',)
+    __slots__ = ('pairs', 'undescribed')
 
     def __init__(self) -> None:
         self.pairs: list[_SchemaPair] = []
+        # Owners without a schema that the other side has:
+        self.undescribed: list[_Node] = []
 
     def findings(
         self,
@@ -1098,6 +1107,9 @@ class _ComparedSchemas:
         direction: _Direction,
     ) -> Iterator[_Finding]:
         self.pairs.extend(_schema_pairs(old_owner, new_owner))
+        for owner, other in ((old_owner, new_owner), (new_owner, old_owner)):
+            if _is_undescribed(owner) and other.child(_SCHEMA).exists:
+                self.undescribed.append(owner)
         return iter(())
 
     def structured_level(
@@ -1147,17 +1159,15 @@ class _OneSidedProperties:
 def _declared_alike(
     old: DumpedSchema,
     new: DumpedSchema,
+    compared: _ComparedSchemas,
 ) -> tuple[DumpedSchema, DumpedSchema]:
     """Documents without the properties only one compared schema declares.
 
     Objects that allow undeclared properties accept them with any value,
     but clients do not send, and do not rely on, what was never declared.
     """
-    registry = _registry(old, new)
-    compared = _ComparedSchemas()
-    _Detector(old, new, registry, compared).detect()
     one_sided = _OneSidedProperties()
-    differences = _Differences(registry)
+    differences = _Differences(_registry(old, new))
     for paired in _compared_pairs(compared.pairs, differences):
         one_sided.compare(paired.old, paired.new)
         one_sided.compare(paired.new, paired.old)
@@ -1810,9 +1820,67 @@ def find_breaking_changes(
     """
     for document in (old, new):
         _validate_version(document)
-    old, new = _declared_alike(old, new)
+    compared = _compared_schemas(old, new)
+    described = _described_alike(old, new, compared.undescribed)
+    old, new = _declared_alike(described.old, described.new, compared)
+    return [
+        dataclasses.replace(
+            change,
+            location=described.locations.get(change.location, change.location),
+        )
+        for change in _detected(old, new)
+    ]
+
+
+def _detected(old: DumpedSchema, new: DumpedSchema) -> list[Change]:
     registry = _registry(old, new)
     return _Detector(old, new, registry, _SchemaComparison(registry)).detect()
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _DescribedAlike:
+    """Documents where a schema is missing on both sides or on neither.
+
+    Attributes:
+        old: Old document.
+        new: New document.
+        locations: Where the new document has no schema, by the location
+            of the schema that stands for it.
+
+    """
+
+    old: DumpedSchema
+    new: DumpedSchema
+    locations: dict[str, str]
+
+
+def _compared_schemas(old: DumpedSchema, new: DumpedSchema) -> _ComparedSchemas:
+    compared = _ComparedSchemas()
+    _Detector(old, new, _registry(old, new), compared).detect()
+    return compared
+
+
+def _described_alike(
+    old: DumpedSchema,
+    new: DumpedSchema,
+    undescribed: list[_Node],
+) -> _DescribedAlike:
+    """Anything is allowed where no schema says otherwise."""
+    if not undescribed:
+        return _DescribedAlike(old=old, new=new, locations={})
+    documents = {_OLD_URI: copy.deepcopy(old), _NEW_URI: copy.deepcopy(new)}
+    locations: dict[str, str] = {}
+    for owner in undescribed:
+        base_uri = owner.resolver.base_uri
+        _as_object(_found_at(documents[base_uri], owner.pointer))[_SCHEMA] = {}
+        if base_uri == _NEW_URI:
+            locations[f'#{_join(owner.pointer, _SCHEMA)}'] = f'#{owner.pointer}'
+    return _DescribedAlike(
+        old=documents[_OLD_URI],
+        new=documents[_NEW_URI],
+        locations=locations,
+    )
 
 
 def _registry(old: DumpedSchema, new: DumpedSchema) -> jsonschema_rs.Registry:
