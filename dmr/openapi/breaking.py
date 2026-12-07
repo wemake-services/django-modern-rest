@@ -1820,20 +1820,40 @@ def _required_limits(
     narrower: _JsonObject,
 ) -> Iterator[_Limit]:
     optional = _as_list(wider.get(_REQUIRED))
-    required = _properties([
+    required = [
         name
         for name in _as_list(narrower.get(_REQUIRED))
         if isinstance(name, str) and name not in optional
-    ])
-    if required is not None:
-        named = required.subject.name
+    ]
+    if required:
+        declared = _as_object(wider.get(_PROPERTIES))
         yield _Limit(
             schema={_REQUIRED: _as_list(narrower.get(_REQUIRED))},
-            messages={
-                'request': f'{named} became required',
-                'response': f'{named} may now be missing',
-            },
+            messages=_requirement_messages(
+                _properties([name for name in required if name in declared]),
+                _properties([
+                    name for name in required if name not in declared
+                ]),
+            ),
         )
+
+
+def _requirement_messages(
+    declared: _Properties | None,
+    undeclared: _Properties | None,
+) -> dict[_Direction, str]:
+    """Properties the wider schema declares or not, required by the other."""
+    request: list[str] = []
+    response: list[str] = []
+    if declared is not None:
+        named = declared.subject.name
+        request.append(f'{named} became required')
+        response.append(f'{named} may now be missing')
+    if undeclared is not None:
+        named = undeclared.subject.name
+        request.append(f'required {named} added')
+        response.append(f'required {named} removed')
+    return {'request': ', '.join(request), 'response': ', '.join(response)}
 
 
 def _replaced_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:

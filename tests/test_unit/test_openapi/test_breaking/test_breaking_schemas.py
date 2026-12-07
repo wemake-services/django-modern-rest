@@ -663,9 +663,32 @@ def _assert_narrowed(
                 'required': ['age'],
             }),
             '',
-            'property "age" became required',
-            'property "age" may now be missing',
+            'required property "age" added',
+            'required property "age" removed',
             id='required-property-added',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described({
+                **object_schema(name=STRING, age=INTEGER, tag=STRING),
+                'required': ['age', 'tag'],
+            }),
+            '',
+            'required properties "age" and "tag" added',
+            'required properties "age" and "tag" removed',
+            id='several-required-properties-added',
+        ),
+        pytest.param(
+            described(object_schema(name=STRING)),
+            described({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            '',
+            'property "name" became required, required property "age" added',
+            'property "name" may now be missing, '
+            'required property "age" removed',
+            id='property-became-required-and-required-one-added',
         ),
         pytest.param(
             described({
@@ -1122,7 +1145,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     level='breaking',
                     direction='request',
                     location=_USER_LOCATION,
-                    message='property "name" became required',
+                    message='required property "name" added',
                     operations=('POST /users/{user_id}',),
                 ),
             ],
@@ -1243,7 +1266,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     level='breaking',
                     direction='request',
                     location=_USER_LOCATION,
-                    message='property "name" became required',
+                    message='required property "name" added',
                     operations=('POST /users', 'PUT /users'),
                 ),
             ],
