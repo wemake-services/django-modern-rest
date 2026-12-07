@@ -1,6 +1,7 @@
 import contextlib
 import copy
 import dataclasses
+import functools
 import itertools
 import json
 import re
@@ -56,6 +57,8 @@ _SCALAR_TYPES: Final = frozenset((
     'boolean',
     'null',
 ))
+# The "simple" style serializes arrays the same way with any "explode":
+_SCALAR_OR_ARRAY_TYPES: Final = _SCALAR_TYPES | {'array'}
 # A change is located through at most this many pairs of schemas:
 _MAX_COMPARED: Final = 64
 # Values of these keywords are data, not schemas:
@@ -100,7 +103,7 @@ _NEW_URI: Final = 'urn:dmr:new'
 _DRAFT: Final = jsonschema_rs.Draft202012
 _Containment: Final = jsonschema_rs.canonical.Containment
 _Satisfiability: Final = jsonschema_rs.canonical.Satisfiability
-# Levels by whether scalar types cover everything a schema accepts:
+# Levels by whether unaffected types cover everything a schema accepts:
 _STRUCTURED_LEVELS: Final[Mapping[object, '_Level | None']] = frozen({
     _Containment.YES: None,
     _Containment.NO: 'breaking',
@@ -406,13 +409,21 @@ def _references(found: Json) -> Iterator[str]:
         yield from _references(element)
 
 
-def _declares_scalar(schema: _Node) -> bool:
-    """Whether ``type`` allows neither arrays nor objects."""
+@functools.cache
+def _of_types(types: frozenset[str]) -> jsonschema_rs.CanonicalSchema:
+    return jsonschema_rs.canonicalize(
+        {'type': sorted(types)},
+        draft=_DRAFT,
+        validate_formats=True,
+    )
+
+
+def _declares_only(schema: _Node, types: frozenset[str]) -> bool:
+    """Whether ``type`` allows nothing but the given types."""
     declared = schema.spec.get('type')
-    types = declared if isinstance(declared, list) else [declared]
+    listed = declared if isinstance(declared, list) else [declared]
     return all(
-        isinstance(allowed, str) and allowed in _SCALAR_TYPES
-        for allowed in types
+        isinstance(allowed, str) and allowed in types for allowed in listed
     )
 
 
@@ -1089,7 +1100,11 @@ class _ComparedSchemas:
         self.pairs.extend(_schema_pairs(old_owner, new_owner))
         return iter(())
 
-    def structured_level(self, owner: _Node) -> _Level | None:
+    def structured_level(
+        self,
+        owner: _Node,
+        unaffected: frozenset[str],
+    ) -> _Level | None:
         return 'breaking'
 
 
@@ -1554,7 +1569,6 @@ class _SchemaComparison:
         '_differences',
         '_levels',
         '_rests',
-        '_scalars',
         '_witnesses',
     )
 
@@ -1564,11 +1578,6 @@ class _SchemaComparison:
         self._levels = _Levels(registry)
         self._rests = _Rests(registry, self._differences)
         self._witnesses = _Witnesses(registry, self._levels)
-        self._scalars = jsonschema_rs.canonicalize(
-            {'type': sorted(_SCALAR_TYPES)},
-            draft=_DRAFT,
-            validate_formats=True,
-        )
 
     def findings(
         self,
@@ -1607,15 +1616,21 @@ class _SchemaComparison:
                     level=cause_level,
                 )
 
-    def structured_level(self, owner: _Node) -> _Level | None:
-        """Level of a change in how arrays and objects are serialized."""
+    def structured_level(
+        self,
+        owner: _Node,
+        unaffected: frozenset[str],
+    ) -> _Level | None:
+        """Level of a change in how values of other types are serialized."""
         schema = owner.child('schema')
         try:
-            containment = self._scalars.covers(
+            containment = _of_types(unaffected).covers(
                 self._levels.canonicalize(schema),
             )
         except jsonschema_rs.canonical.CanonicalizationError:
-            return None if _declares_scalar(_target(schema)) else 'unknown'
+            if _declares_only(_target(schema), unaffected):
+                return None
+            return 'unknown'
         return _STRUCTURED_LEVELS[containment]
 
     def _explaining(
@@ -2129,9 +2144,15 @@ def _style_changes(
         old.style,
         new.style,
     )):
-        level = schemas.structured_level(old.node)
+        level = schemas.structured_level(old.node, _unaffected_types(old, new))
     if level is not None:
         yield _Finding(location=new.node.pointer, message=message, level=level)
+
+
+def _unaffected_types(old: _Parameter, new: _Parameter) -> frozenset[str]:
+    if old.style == new.style == 'simple':
+        return _SCALAR_OR_ARRAY_TYPES
+    return _SCALAR_TYPES
 
 
 def _serialization_changes(

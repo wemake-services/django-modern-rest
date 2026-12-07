@@ -20,6 +20,7 @@ from tests.infra.breaking import (  # noqa: WPS235
 )
 
 _UNTYPED_UNCOMPARABLE: Final = {'pattern': UNCOMPARABLE['pattern']}
+_UNCOMPARABLE_ARRAY: Final = {**UNCOMPARABLE, 'type': 'array'}
 _UNCOMPARABLE_OR_ARRAY: Final = {**UNCOMPARABLE, 'type': ['string', 'array']}
 
 
@@ -170,6 +171,20 @@ def _serialized(
             _serialized(schema=STRING),
             _serialized(schema=STRING, explode=False),
             id='scalar-parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(location='header'),
+            _serialized(location='header', explode=True),
+            id='header-array-parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(location='header', schema=_UNCOMPARABLE_ARRAY),
+            _serialized(
+                location='header',
+                schema=_UNCOMPARABLE_ARRAY,
+                explode=True,
+            ),
+            id='header-uncomparable-array-parameter-explode-changed',
         ),
         pytest.param(
             _serialized(schema=UNCOMPARABLE),
@@ -328,6 +343,32 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(location='header', schema={'type': 'object'}),
+            _serialized(
+                location='header',
+                schema={'type': 'object'},
+                explode=True,
+            ),
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'header parameter "q" "explode" changed from false to true',
+                ),
+            ],
+            id='header-object-parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(style='label'),
+            _serialized(style='label', explode=True),
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" "explode" changed from false to true',
+                ),
+            ],
+            id='label-array-parameter-explode-changed',
         ),
         pytest.param(
             _serialized(allowReserved=True),
