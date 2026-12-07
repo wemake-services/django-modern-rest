@@ -199,6 +199,30 @@ def _assert_narrowed(
             id='one-of-several-alternatives-narrowed',
         ),
         pytest.param(
+            described({'oneOf': [STRING, INTEGER]}),
+            described({'oneOf': [STRING, {**INTEGER, 'minimum': 0}]}),
+            '/oneOf/1',
+            'integers below 0 are no longer accepted',
+            'integers below 0 may now be returned',
+            id='exclusive-alternative-narrowed',
+        ),
+        pytest.param(
+            described(
+                {'oneOf': [ref('schemas', 'Name'), ref('schemas', 'Age')]},
+                Name=STRING,
+                Age=INTEGER,
+            ),
+            described(
+                {'oneOf': [ref('schemas', 'Name'), ref('schemas', 'Age')]},
+                Name=STRING,
+                Age={**INTEGER, 'minimum': 0},
+            ),
+            '#/components/schemas/Age',
+            'integers below 0 are no longer accepted',
+            'integers below 0 may now be returned',
+            id='referenced-exclusive-alternative-narrowed',
+        ),
+        pytest.param(
             described({
                 'type': 'array',
                 'prefixItems': [STRING],
@@ -861,6 +885,13 @@ def test_narrowed_schema(
                 'anyOf': [object_schema(name=STRING, age=INTEGER), NOTHING],
             }),
             id='optional-request-property-added-to-alternative',
+        ),
+        pytest.param(
+            receiving({'oneOf': [object_schema(name=STRING), INTEGER]}),
+            receiving({
+                'oneOf': [object_schema(name=STRING, age=INTEGER), INTEGER],
+            }),
+            id='optional-request-property-added-to-exclusive-alternative',
         ),
         pytest.param(
             api(
@@ -1642,6 +1673,59 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='reference-with-escaped-name-replaced',
+        ),
+        pytest.param(
+            returning({'oneOf': [INTEGER, {'type': 'number'}]}),
+            returning({
+                'oneOf': [{**INTEGER, 'minimum': 0}, {'type': 'number'}],
+            }),
+            [widened(RESPONSE_LOCATION)],
+            id='alternative-narrowed-within-overlapping-one',
+        ),
+        pytest.param(
+            receiving({'oneOf': [STRING, INTEGER], 'maxLength': 5}),
+            receiving({
+                'oneOf': [STRING, {**INTEGER, 'minimum': 0}],
+                'maxLength': 5,
+            }),
+            [narrowed(BODY_LOCATION)],
+            id='exclusive-alternative-narrowed-next-to-keyword',
+        ),
+        pytest.param(
+            receiving({'oneOf': [UNCOMPARABLE, INTEGER]}),
+            receiving({'oneOf': [UNCOMPARABLE, {**INTEGER, 'minimum': 0}]}),
+            [unproven(BODY_LOCATION)],
+            id='alternative-narrowed-next-to-uncomparable-one',
+        ),
+        pytest.param(
+            receiving({
+                'oneOf': [
+                    _matching('^[a-c]+$'),
+                    _matching('^[x-z]+$'),
+                    INTEGER,
+                ],
+            }),
+            receiving({
+                'oneOf': [
+                    _matching('^[a-c]+$'),
+                    _matching('^[x-z]+$'),
+                    {**INTEGER, 'minimum': 0},
+                ],
+            }),
+            [narrowed(BODY_LOCATION)],
+            id='alternative-narrowed-next-to-possibly-overlapping-ones',
+        ),
+        pytest.param(
+            receiving({'oneOf': [STRING, INTEGER]}),
+            receiving({'oneOf': [STRING, {'type': ['integer', 'string']}]}),
+            [narrowed(BODY_LOCATION, 'strings are no longer accepted')],
+            id='exclusive-alternative-became-overlapping',
+        ),
+        pytest.param(
+            returning({'oneOf': [STRING, {'type': ['integer', 'string']}]}),
+            returning({'oneOf': [STRING, INTEGER]}),
+            [widened(RESPONSE_LOCATION, 'strings may now be returned')],
+            id='overlapping-alternative-became-exclusive',
         ),
         pytest.param(
             returning(

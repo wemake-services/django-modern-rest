@@ -42,6 +42,7 @@ _PROPERTIES: Final = 'properties'
 _PATTERNS: Final = 'patternProperties'
 _FIRST_ITEMS: Final = 'prefixItems'
 _ALTERNATIVES: Final = 'anyOf'
+_EXCLUSIVE: Final = 'oneOf'
 _REFERENCE: Final = '$ref'
 _REQUIRED: Final = 'required'
 _UNDECLARED: Final = 'additionalProperties'
@@ -356,13 +357,6 @@ def _has_only(schema: _JsonObject, keywords: Set[str]) -> bool:
     )
 
 
-def _alternatives(schema: _Node) -> list[_Node]:
-    """Schemas that ``anyOf`` offers when nothing else limits the value."""
-    if _has_only(schema.spec, {_ALTERNATIVES}):
-        return schema.elements(_ALTERNATIVES)
-    return []
-
-
 def _has_same(old: _JsonObject, new: _JsonObject, keyword: str) -> bool:
     """Whether the keyword describes the same names or positions."""
     old_described = old.get(keyword)
@@ -457,12 +451,50 @@ class _SchemaPair:
 
 
 @final
+class _Alternatives:
+    """Finds the schemas a value has to match one of."""
+
+    __slots__ = ('_registry',)
+
+    def __init__(self, registry: jsonschema_rs.Registry) -> None:
+        self._registry = registry
+
+    def listed(self, schema: _Node) -> list[_Node]:
+        """Schemas under ``anyOf`` that nothing else limits, or ``oneOf``."""
+        if _has_only(schema.spec, {_ALTERNATIVES}):
+            return schema.elements(_ALTERNATIVES)
+        return schema.elements(_EXCLUSIVE)
+
+    def accept_any(self, *schemas: _Node) -> bool:
+        """Whether values only have to match one of the listed schemas."""
+        return all(
+            _EXCLUSIVE not in schema.spec or self._is_exclusive(schema)
+            for schema in schemas
+        )
+
+    def _is_exclusive(self, schema: _Node) -> bool:
+        """Whether ``oneOf`` accepts whatever matches any of its schemas."""
+        matching_any = dataclasses.replace(
+            schema,
+            spec={_ALTERNATIVES: schema.spec[_EXCLUSIVE]},
+        )
+        try:
+            containment = _canonicalize_rest(schema, self._registry).covers(
+                _canonicalize_rest(matching_any, self._registry),
+            )
+        except ValueError:
+            return False
+        return containment == _Containment.YES
+
+
+@final
 class _Differences:
     """Finds the schemas that differ behind references and alternatives."""
 
-    __slots__ = ('_resolved',)
+    __slots__ = ('_alternatives', '_resolved')
 
-    def __init__(self) -> None:
+    def __init__(self, registry: jsonschema_rs.Registry) -> None:
+        self._alternatives = _Alternatives(registry)
         self._resolved: dict[_PairKey, _SchemaPair] = {}
 
     def resolved(self, written: _SchemaPair) -> _SchemaPair:
@@ -494,9 +526,9 @@ class _Differences:
         new: _Node,
     ) -> _SchemaPair | None:
         """The only pair of alternatives that is not the same on both sides."""
-        added = _alternatives(new)
+        added = self._alternatives.listed(new)
         changed: list[_Node] = []
-        for alternative in _alternatives(old):
+        for alternative in self._alternatives.listed(old):
             kept = next(
                 (found for found in added if _is_unchanged(alternative, found)),
                 None,
@@ -506,6 +538,8 @@ class _Differences:
             else:
                 added.remove(kept)
         if len(changed) != 1 or len(added) != 1:
+            return None
+        if not self._alternatives.accept_any(old, new):
             return None
         return _SchemaPair(old=changed[0], new=added[0])
 
@@ -761,10 +795,11 @@ def _declared_alike(
     Objects that allow undeclared properties take them with any value,
     but clients do not send, and do not rely on, what was never declared.
     """
+    registry = _registry(old, new)
     compared = _ComparedSchemas()
-    _Detector(old, new, compared).detect()
+    _Detector(old, new, registry, compared).detect()
     one_sided = _OneSidedProperties()
-    for pair in _compared_pairs(compared.pairs):
+    for pair in _compared_pairs(compared.pairs, registry):
         one_sided.compare(pair.old, pair.new)
         one_sided.compare(pair.new, pair.old)
     return (
@@ -785,8 +820,11 @@ def _forgetting(document: DumpedSchema, pointers: list[str]) -> DumpedSchema:
     return document
 
 
-def _compared_pairs(compared: list[_SchemaPair]) -> Iterator[_SchemaPair]:
-    differences = _Differences()
+def _compared_pairs(
+    compared: list[_SchemaPair],
+    registry: jsonschema_rs.Registry,
+) -> Iterator[_SchemaPair]:
+    differences = _Differences(registry)
     pending = list(compared)
     seen: set[_PairKey] = set()
     while pending:
@@ -900,7 +938,7 @@ class _SchemaComparison:
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._declarations = _OwnDeclarations()
-        self._differences = _Differences()
+        self._differences = _Differences(registry)
         self._levels = _Levels(registry)
         self._rests = _Rests(registry)
         self._scalars = jsonschema_rs.canonicalize(
@@ -1098,7 +1136,16 @@ def find_breaking_changes(
     """
     for document in (old, new):
         _validate_version(document)
-    return _Detector(*_declared_alike(old, new)).detect()
+    old, new = _declared_alike(old, new)
+    registry = _registry(old, new)
+    return _Detector(old, new, registry, _SchemaComparison(registry)).detect()
+
+
+def _registry(old: DumpedSchema, new: DumpedSchema) -> jsonschema_rs.Registry:
+    return jsonschema_rs.Registry(
+        [(_OLD_URI, old), (_NEW_URI, new)],
+        draft=_DRAFT,
+    )
 
 
 def _validate_version(document: DumpedSchema) -> None:
@@ -1900,16 +1947,13 @@ class _Detector:
         self,
         old: DumpedSchema,
         new: DumpedSchema,
-        schemas: '_Schemas | None' = None,
+        registry: jsonschema_rs.Registry,
+        schemas: _Schemas,
     ) -> None:
-        registry = jsonschema_rs.Registry(
-            [(_OLD_URI, old), (_NEW_URI, new)],
-            draft=_DRAFT,
-        )
         self._old = _root(old, registry.resolver(_OLD_URI))
         self._new = _root(new, registry.resolver(_NEW_URI))
         self._report = _Report()
-        self._schemas = schemas or _SchemaComparison(registry)
+        self._schemas = schemas
 
     def detect(self) -> list[Change]:
         new_operations = {
