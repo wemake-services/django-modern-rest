@@ -1,14 +1,32 @@
+import dataclasses
+
 import pytest
 
 from dmr.openapi.breaking import Change, find_breaking_changes
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from tests.infra.breaking import (
+    INTEGER,
+    STRING,
     api,
     change,
     operation,
+    parameter,
     ref,
     spec,
 )
+
+_COPY_LOCATION = '#/paths/~1users/additionalOperations/COPY'
+
+
+def _copying(copy: DumpedSchema) -> DumpedSchema:
+    return spec({'/users': {'additionalOperations': {'COPY': copy}}})
+
+
+def _copy_change(location: str, message: str) -> Change:
+    return dataclasses.replace(
+        change(location, message),
+        operations=('COPY /users',),
+    )
 
 
 @pytest.mark.parametrize(
@@ -23,6 +41,16 @@ from tests.infra.breaking import (
             spec({'/users': {'summary': 'Users', 'post': operation()}}),
             api(operation()),
             id='non-operation-key-removed',
+        ),
+        pytest.param(
+            api(operation()),
+            spec({
+                '/users': {
+                    'post': operation(),
+                    'additionalOperations': {'COPY': operation()},
+                },
+            }),
+            id='operation-with-custom-method-added',
         ),
     ],
 )
@@ -39,6 +67,23 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             spec({'/users': {'get': operation()}}),
             [change('#/paths/~1users/post', 'operation removed')],
             id='one-operation-removed',
+        ),
+        pytest.param(
+            _copying(operation()),
+            spec({'/users': {}}),
+            [_copy_change(_COPY_LOCATION, 'operation removed')],
+            id='operation-with-custom-method-removed',
+        ),
+        pytest.param(
+            _copying(operation(parameters=[parameter('q', schema=STRING)])),
+            _copying(operation(parameters=[parameter('q', schema=INTEGER)])),
+            [
+                _copy_change(
+                    f'{_COPY_LOCATION}/parameters/0/schema',
+                    'strings are no longer accepted',
+                ),
+            ],
+            id='operation-with-custom-method-parameter-narrowed',
         ),
         pytest.param(
             api(operation()),

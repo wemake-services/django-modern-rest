@@ -1954,15 +1954,41 @@ def _operations(document: _Node) -> Iterator[_Operation]:
     for path in paths.spec:
         path_items = _path_items(paths.child(path))
         for path_item in path_items:
-            for method in path_item.spec:
-                if method in STANDARD_HTTP_METHODS:
-                    yield _Operation(
-                        path=path,
-                        method=method,
-                        node=path_item.child(method),
-                        path_items=path_items,
-                        document=document,
-                    )
+            yield from _path_item_operations(
+                path,
+                path_item,
+                path_items,
+                document,
+            )
+
+
+def _path_item_operations(
+    path: str,
+    path_item: _Node,
+    path_items: tuple[_Node, ...],
+    document: _Node,
+) -> Iterator[_Operation]:
+    for method, node in _by_method(path_item).items():
+        yield _Operation(
+            path=path,
+            method=method,
+            node=node,
+            path_items=path_items,
+            document=document,
+        )
+
+
+def _by_method(path_item: _Node) -> dict[str, _Node]:
+    """Operations of a path item, those with custom methods included."""
+    custom = path_item.child('additionalOperations')
+    return {
+        **{
+            method: path_item.child(method)
+            for method in path_item.spec
+            if method in STANDARD_HTTP_METHODS
+        },
+        **{method: custom.child(method) for method in custom.spec},
+    }
 
 
 def _credentials(name: str, scheme: _Node) -> list[_Credential]:
