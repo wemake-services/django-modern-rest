@@ -107,6 +107,7 @@ dev = [
   { include-group = "dev-and-docs" },
   { include-group = "integration" },
   { include-group = "unit-test" },
+  { include-group = "rsgi" },
 ]
 docs = [
   "django-filter>=25.2,<27",
@@ -181,6 +182,10 @@ unit-test = [
   "strict-no-cover>=0.1,<1",
   "syrupy>=5.1,<8",
   "xmltodict-rs>=0.13,<0.14",
+]
+
+rsgi = [
+  "granian==2.8.9"
 ]
 
 

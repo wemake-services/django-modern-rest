@@ -6,44 +6,96 @@ import time
 from apps import config
 from tabulate import tabulate
 
-_ASYNC_COMMAND = (
-    'gunicorn',
-    'apps.{0}:async_app',
-    '--workers',
-    str(config.WORKERS),
-    '--worker-class',
-    'uvicorn_worker.UvicornWorker',
-)
-_ASYNC_ENDPOINT = ('/async/users/', 'POST', 'payload.json')
+_HOST, _PORT = config.HOST.removeprefix('http://').rsplit(':', maxsplit=1)
 
-_SYNC_COMMAND = (
-    'gunicorn',
-    'apps.{0}:sync_app',
-    '--workers',
-    str(config.WORKERS),
-    '--threads',
-    str(config.THREADS),
-)
+_ASYNC_ENDPOINT = ('/async/users/', 'POST', 'payload.json')
 _SYNC_ENDPOINT = ('/sync/users/', 'POST', 'payload.json')
 
+_MODE_COMMANDS = {
+    'async': (
+        'gunicorn',
+        '{target}',
+        '--workers',
+        str(config.WORKERS),
+        '--worker-class',
+        'uvicorn_worker.UvicornWorker',
+        '--bind',
+        f'{_HOST}:{_PORT}',
+    ),
+    'sync': (
+        'gunicorn',
+        '{target}',
+        '--workers',
+        str(config.WORKERS),
+        '--threads',
+        str(config.THREADS),
+        '--bind',
+        f'{_HOST}:{_PORT}',
+    ),
+    'rsgi': (
+        'granian',
+        '--interface',
+        'rsgi',
+        '--host',
+        _HOST,
+        '--port',
+        _PORT,
+        '--workers',
+        str(config.WORKERS),
+        '{target}',
+    ),
+    'asgi-granian': (
+        'granian',
+        '--interface',
+        'asginl',
+        '--host',
+        _HOST,
+        '--port',
+        _PORT,
+        '--workers',
+        str(config.WORKERS),
+        '{target}',
+    ),
+}
+
+#: Report groups, in print order, keyed by server stack.
+_MODE_STACKS = {
+    'async': 'gunicorn+uvicorn',
+    'sync': 'gunicorn',
+    'asgi-granian': 'granian',
+    'rsgi': 'granian',
+}
+
+_STACK_ORDER = tuple(dict.fromkeys(_MODE_STACKS.values()))
+
 _APPS = {
-    'dmr': (True, False),
-    'fastapi': (True,),
-    'drf': (False,),
-    'ninja': (True, False),
+    'dmr': {
+        'async': ('apps.dmr:async_app', _ASYNC_ENDPOINT),
+        'sync': ('apps.dmr:sync_app', _SYNC_ENDPOINT),
+        'asgi-granian': ('apps.dmr:async_app', _ASYNC_ENDPOINT),
+        'rsgi': ('apps.rsgi:application', _ASYNC_ENDPOINT),
+    },
+    'fastapi': {
+        'async': ('apps.fastapi:async_app', _ASYNC_ENDPOINT),
+        'asgi-granian': ('apps.fastapi:async_app', _ASYNC_ENDPOINT),
+    },
+    'drf': {
+        'sync': ('apps.drf:sync_app', _SYNC_ENDPOINT),
+    },
+    'ninja': {
+        'async': ('apps.ninja:async_app', _ASYNC_ENDPOINT),
+        'sync': ('apps.ninja:sync_app', _SYNC_ENDPOINT),
+    },
 }
 
 _Endpoint = tuple[str, str, str]
 
 
-def _run_app(
-    app: str,
-    *,
-    is_async: bool,
-) -> subprocess.Popen[bytes]:
-    command = _ASYNC_COMMAND if is_async else _SYNC_COMMAND
+def _run_app(app: str, mode: str) -> subprocess.Popen[bytes]:
+    target = _APPS[app][mode][0]
+    command = [part.format(target=target) for part in _MODE_COMMANDS[mode]]
     return subprocess.Popen(
-        [part.format(app) for part in command],
+        command,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.STDOUT,
     )
@@ -118,7 +170,10 @@ def _run_bench(endpoint: _Endpoint) -> tuple[float, float]:
         timeout=max(100, config.DURATION_SECONDS + 30),
     )
     if process.returncode != 0:
-        raise RuntimeError(process.returncode, process.stdout, process.stderr)
+        raise RuntimeError(
+            f'hey failed with code {process.returncode}: '
+            f'{process.stdout}\n{process.stderr}',
+        )
 
     output = process.stdout
     statuses = re.findall(r'\[(\d{3})\]\s+(\d+) responses', output)
@@ -127,11 +182,11 @@ def _run_bench(endpoint: _Endpoint) -> tuple[float, float]:
         or any(not 200 <= int(status) < 300 for status, _ in statuses)
         or 'Error distribution:' in output
     ):
-        raise RuntimeError(output)
+        raise RuntimeError(f'hey reported non-2xx responses: {output}')
     rps = re.search(r'Requests/sec:\s+([\d.]+)', output)
     average = re.search(r'Average:\s+([\d.]+) secs', output)
     if rps is None or average is None:
-        raise RuntimeError(output)
+        raise RuntimeError(f'could not parse hey output: {output}')
     return float(rps.group(1)), 1000 * float(average.group(1))
 
 
@@ -145,29 +200,38 @@ def _stop_app(process: subprocess.Popen[bytes]) -> None:
 
 
 def run_benchmark() -> None:
-    timings = []
+    timings: dict[str, list[list[str | float]]] = {
+        stack: [] for stack in _STACK_ORDER
+    }
     for app, modes in _APPS.items():
-        for is_async in modes:
-            print(f'Starting {app} {is_async=}')
-            endpoint = _ASYNC_ENDPOINT if is_async else _SYNC_ENDPOINT
-            process = _run_app(app, is_async=is_async)
+        for mode, (_target, endpoint) in modes.items():
+            print(f'Starting {app} {mode=}')
+            process = _run_app(app, mode)
             try:
                 _wait_for_app(app, process, endpoint)
-                print(f'Benching {app} {is_async=}')
+                print(f'Benching {app} {mode=}')
                 rps, tpr = _run_bench(endpoint)
                 print((rps, tpr))
-                timings.append([app, is_async, rps, tpr])
+                timings[_MODE_STACKS[mode]].append([app, mode, rps, tpr])
             finally:
                 _stop_app(process)
             gc.collect()
 
-    print(
-        tabulate(
-            timings,
-            ['framework', 'is_async', 'rps', 'tpr ms'],
-            tablefmt='github',
-        ),
-    )
+    for stack in _STACK_ORDER:
+        print(f'\n=== {stack} ===')
+        print(
+            tabulate(
+                sorted(
+                    timings[stack],
+                    key=lambda row: (
+                        list(_MODE_STACKS).index(row[1]),
+                        row[0],
+                    ),
+                ),
+                ['framework', 'mode', 'rps', 'tpr ms'],
+                tablefmt='github',
+            ),
+        )
 
 
 if __name__ == '__main__':

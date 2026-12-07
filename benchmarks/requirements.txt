@@ -2,7 +2,9 @@
 django==5.2.19
 django-ninja==1.8.0
 djangorestframework==3.18.3
+faker==40.69.0
 fastapi==0.165.0
+granian==2.8.9
 gunicorn==27.0.1
 msgspec==0.23.0
 pydantic==2.14.4
