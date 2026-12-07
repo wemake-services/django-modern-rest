@@ -2634,6 +2634,63 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ],
             id='component-narrowed-and-used-instead-of-another',
         ),
+        pytest.param(
+            receiving(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm={'enum': ['red', 'grey']},
+                Cold={'enum': ['blue', 'grey']},
+            ),
+            receiving(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm={'enum': ['red']},
+                Cold={'enum': ['grey']},
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/Cold',
+                    'value "blue" is no longer accepted',
+                ),
+            ],
+            id='value-dropped-from-alternative-and-kept-by-another',
+        ),
+        pytest.param(
+            returning(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm={'enum': ['red']},
+                Cold={'enum': ['blue', 'grey']},
+            ),
+            returning(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm={'enum': ['red', 'grey']},
+                Cold={'enum': ['blue', 'grey', 'green']},
+            ),
+            [
+                widened(
+                    '#/components/schemas/Cold',
+                    'value "green" may now be returned',
+                ),
+            ],
+            id='value-added-to-alternative-and-returned-by-another',
+        ),
+        pytest.param(
+            receiving(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm=object_schema(color={'enum': ['red', 'grey']}),
+                Cold=object_schema(color={'enum': ['blue', 'grey']}),
+            ),
+            receiving(
+                _either('anyOf', 'Warm', 'Cold'),
+                Warm=object_schema(color={'enum': ['red']}),
+                Cold=object_schema(color={'enum': ['grey']}),
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/Cold/properties/color',
+                    'value "blue" is no longer accepted',
+                ),
+            ],
+            id='property-value-dropped-from-alternative-and-kept-by-another',
+        ),
     ],
 )
 def test_breaking(

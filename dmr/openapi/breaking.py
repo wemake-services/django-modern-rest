@@ -802,11 +802,22 @@ class _Reached:
                 steps=[*self.steps, step],
             )
 
+    def alternatives(self) -> Iterator['_Reached']:
+        """A value of an alternative is a value of the schema itself."""
+        for alternative in self.pair.shared_alternatives:
+            yield _Reached(pair=alternative, steps=self.steps)
 
-def _steps_to(whole: _SchemaPair, cause: _PairKey) -> list[_Step] | None:
+
+def _steps_to(
+    whole: _SchemaPair,
+    cause: _PairKey,
+    *,
+    through_alternatives: bool,
+) -> list[_Step] | None:
     """Properties and items that lead to the schema on both sides.
 
-    A value has to match the schema of each property and item it holds.
+    A value has to match the schema of each property and item it holds,
+    and may match another alternative instead of the one it is in.
     """
     pending = [_Reached(pair=whole, steps=[])]
     seen: set[_PairKey] = set()
@@ -820,7 +831,10 @@ def _steps_to(whole: _SchemaPair, cause: _PairKey) -> list[_Step] | None:
             return reached.steps
         if pair.key not in seen:
             seen.add(pair.key)
-            pending.extend(_Reached(pair=pair, steps=reached.steps).nested())
+            found = _Reached(pair=pair, steps=reached.steps)
+            pending.extend(found.nested())
+            if through_alternatives:
+                pending.extend(found.alternatives())
     return None
 
 
@@ -851,21 +865,63 @@ class _Witnesses:
             or self._levels.level(cause, direction) != 'breaking'
         ):
             return level
-        steps = _steps_to(whole, cause.key)
+        steps = _steps_to(whole, cause.key, through_alternatives=False)
         if steps is None:
             return level
         if direction == 'response':
             whole = _SchemaPair(old=whole.new, new=whole.old)
             cause = _SchemaPair(old=cause.new, new=cause.old)
-        return 'breaking' if self._is_lost(whole, cause, steps) else level
+        try:
+            taken = self._taken(whole, cause, steps)
+        except ValueError:
+            return level
+        if taken.satisfiability() == _Satisfiability.YES:
+            return 'breaking'
+        return level
 
-    def _is_lost(
+    def losing(
+        self,
+        whole: _SchemaPair,
+        causes: list[_SchemaPair],
+        level: _Level,
+        direction: _Direction,
+    ) -> list[_SchemaPair]:
+        """Causes without those whose lost values the whole schema keeps."""
+        if level != 'breaking' or len(causes) == 1:
+            return causes
+        return [
+            cause
+            for cause in causes
+            if not self._is_kept(whole, cause, direction)
+        ] or causes
+
+    def _is_kept(
+        self,
+        whole: _SchemaPair,
+        cause: _SchemaPair,
+        direction: _Direction,
+    ) -> bool:
+        """Whether the whole schema keeps every value the cause loses."""
+        steps = _steps_to(whole, cause.key, through_alternatives=True)
+        if steps is None:
+            return False
+        if direction == 'response':
+            whole = _SchemaPair(old=whole.new, new=whole.old)
+            cause = _SchemaPair(old=cause.new, new=cause.old)
+        lost = None
+        with contextlib.suppress(ValueError):
+            lost = self._taken(whole, cause, steps).subtract(
+                self._levels.canonicalize(whole.new),
+            )
+        return lost is not None and lost.satisfiability() == _Satisfiability.NO
+
+    def _taken(
         self,
         whole: _SchemaPair,
         cause: _SchemaPair,
         steps: list[_Step],
-    ) -> bool:
-        """Whether the old whole takes a value only the old cause takes."""
+    ) -> jsonschema_rs.CanonicalSchema:
+        """Values the old whole takes that only the old cause takes."""
         witness: _JsonObject = {
             'allOf': [
                 {_REFERENCE: _uri(cause.old)},
@@ -874,13 +930,9 @@ class _Witnesses:
         }
         for step in reversed(steps):
             witness = step.holding(witness)
-        try:
-            taken = self._levels.canonicalize(whole.old).intersect(
-                _canonical_limit(witness, self._registry),
-            )
-        except ValueError:
-            return False
-        return taken.satisfiability() == _Satisfiability.YES
+        return self._levels.canonicalize(whole.old).intersect(
+            _canonical_limit(witness, self._registry),
+        )
 
 
 @final
@@ -1332,7 +1384,12 @@ class _SchemaComparison:
             level = self._levels.level(pair, direction)
             if level is None:
                 continue
-            causes = self._explaining(pair, direction)
+            causes = self._witnesses.losing(
+                pair,
+                self._explaining(pair, direction),
+                level,
+                direction,
+            )
             for cause in causes:
                 cause_level = self._witnesses.level(
                     pair,
