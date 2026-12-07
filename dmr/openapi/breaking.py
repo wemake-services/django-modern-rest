@@ -573,12 +573,14 @@ class _Levels:
         direction: _Direction,
     ) -> str:
         """Says what exactly changed when the change is simple."""
+        replaced = _replaced(pair)
         if level == 'unknown':
-            return 'schema changed, compatibility unknown'
+            changed = replaced or 'schema changed'
+            return f'{changed}, compatibility unknown'
         explained = None
         with contextlib.suppress(jsonschema_rs.canonical.CanonicalizationError):
             explained = self._explained(pair, direction)
-        return explained or _DIRECTION_MESSAGES[direction]
+        return explained or replaced or _DIRECTION_MESSAGES[direction]
 
     def _explained(
         self,
@@ -1653,6 +1655,21 @@ def _undeclared_limits(
         )
 
 
+def _replaced(pair: _SchemaPair) -> str | None:
+    """Names the schemas when a reference leads to another one."""
+    old = pair.old.text(_REFERENCE)
+    new = pair.new.text(_REFERENCE)
+    if old is None or new is None or old == new:
+        return None
+    old_name = _referenced_name(old)
+    new_name = _referenced_name(new)
+    return f'schema "{old_name}" replaced with "{new_name}"'
+
+
+def _referenced_name(reference: str) -> str:
+    return _unescape(unquote(reference.rpartition('/')[2]))
+
+
 def _named(differing: _JsonObject, whole: _JsonObject) -> _Subject | None:
     """Names what a simple schema accepts."""
     keywords = differing.keys()
@@ -1714,9 +1731,15 @@ def _defined(
     schema: jsonschema_rs.CanonicalSchema,
 ) -> _JsonObject:
     """The schema itself when it is written as a reference."""
+    followed: set[str] = set()
     view = schema.view()
-    if isinstance(view, jsonschema_rs.canonical.ReferenceView):
+    while (
+        isinstance(view, jsonschema_rs.canonical.ReferenceView)
+        and view.uri not in followed
+    ):
+        followed.add(view.uri)
         schema = schema.definition(view.uri) or schema
+        view = schema.view()
     dumped: object = schema.to_json_schema()
     return _without(dumped, ('$schema',)) if _is_object(dumped) else {}
 

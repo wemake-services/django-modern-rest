@@ -22,6 +22,7 @@ from tests.infra.breaking import (  # noqa: WPS235
     UNCOMPARABLE,
     Described,
     api,
+    change,
     described,
     media,
     media_types,
@@ -45,6 +46,10 @@ _LONG_REJECTED: Final = (
     'strings longer than 5 characters are no longer accepted'
 )
 _LONG_RETURNED: Final = 'strings longer than 5 characters may now be returned'
+_EVENTS: Final = {
+    'Old/Event': object_schema(event=ref('schemas', 'Event')),
+    'Event': object_schema(reason=STRING),
+}
 
 
 def _node() -> DumpedSchema:
@@ -244,8 +249,8 @@ def _assert_narrowed(
                 Tag={**ARRAY, 'maxItems': 1},
             ),
             '/properties/tags',
-            FEWER_VALUES,
-            MORE_VALUES,
+            'arrays with more than 1 item are no longer accepted',
+            'arrays with more than 1 item may now be returned',
             id='property-reference-replaced',
         ),
         pytest.param(
@@ -1477,6 +1482,104 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='added-property-is-a-reference-target',
         ),
         pytest.param(
+            receiving(
+                ref('schemas', 'Wrapper'),
+                Wrapper=object_schema(event=ref('schemas', 'Event')),
+                Event=object_schema(reason=STRING),
+            ),
+            receiving(
+                ref('schemas', 'Event'),
+                Wrapper=object_schema(event=ref('schemas', 'Event')),
+                Event=object_schema(reason=STRING),
+            ),
+            [narrowed(BODY_LOCATION, 'schema "Wrapper" replaced with "Event"')],
+            id='request-reference-replaced',
+        ),
+        pytest.param(
+            returning(
+                ref('schemas', 'Wrapper'),
+                Wrapper=object_schema(event=ref('schemas', 'Event')),
+                Event=object_schema(reason=STRING),
+            ),
+            returning(
+                ref('schemas', 'Event'),
+                Wrapper=object_schema(event=ref('schemas', 'Event')),
+                Event=object_schema(reason=STRING),
+            ),
+            [
+                widened(
+                    RESPONSE_LOCATION,
+                    'schema "Wrapper" replaced with "Event"',
+                ),
+            ],
+            id='response-reference-replaced',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Code'),
+                Code=_matching('^[a-z]+$'),
+                Short=_matching('^[a-c]+$'),
+            ),
+            receiving(
+                ref('schemas', 'Short'),
+                Code=_matching('^[a-z]+$'),
+                Short=_matching('^[a-c]+$'),
+            ),
+            [
+                change(
+                    BODY_LOCATION,
+                    'schema "Code" replaced with "Short", '
+                    'compatibility unknown',
+                    level='unknown',
+                ),
+            ],
+            id='reference-replaced-with-unproven-change',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'Name'), Name=STRING, Age=INTEGER),
+            receiving(ref('schemas', 'Age'), Name=STRING, Age=INTEGER),
+            [narrowed(BODY_LOCATION, 'strings are no longer accepted')],
+            id='reference-replaced-with-another-type',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'User'), User=object_schema(name=STRING)),
+            receiving(
+                {**ref('schemas', 'User'), 'maxProperties': 1},
+                User=object_schema(name=STRING),
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='properties-limited-next-to-reference',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(name=STRING),
+                Event=object_schema(reason=STRING),
+            ),
+            receiving(
+                ref('schemas', 'Event'),
+                Event=object_schema(reason=STRING),
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='schema-replaced-with-reference',
+        ),
+        pytest.param(
+            receiving(
+                {'$ref': '#/components/schemas/Old~1Event'},
+                **_EVENTS,
+            ),
+            receiving(
+                ref('schemas', 'Event'),
+                **_EVENTS,
+            ),
+            [
+                narrowed(
+                    BODY_LOCATION,
+                    'schema "Old/Event" replaced with "Event"',
+                ),
+            ],
+            id='reference-with-escaped-name-replaced',
+        ),
+        pytest.param(
             receiving(object_schema(name=STRING)),
             receiving(object_schema(title=STRING)),
             [narrowed(BODY_LOCATION)],
@@ -1516,7 +1619,10 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [
                 narrowed(f'{_USER_LOCATION}/properties/name', _LONG_REJECTED),
-                narrowed(f'{BODY_LOCATION}/properties/pet'),
+                narrowed(
+                    f'{BODY_LOCATION}/properties/pet',
+                    'schema "Pet" replaced with "User"',
+                ),
             ],
             id='component-narrowed-and-used-instead-of-another',
         ),
