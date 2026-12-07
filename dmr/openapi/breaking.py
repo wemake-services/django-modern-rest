@@ -1963,6 +1963,33 @@ def _is_kept_as(media_type: str, candidate: str, direction: _Direction) -> bool:
     return _covers(media_type, candidate)
 
 
+def _unkept_media_type(
+    media_type: str,
+    old_media: _Node,
+    new_content: _Node,
+    direction: _Direction,
+) -> _Finding:
+    """A range and the media types in it are kept in part."""
+    partly_kept = [
+        candidate
+        for candidate in new_content.spec
+        if _is_kept_as(candidate, media_type, direction)
+    ]
+    if not partly_kept:
+        return _Finding(
+            location=old_media.pointer,
+            message=_REMOVED_MEDIA_TYPE[direction].format(media_type),
+        )
+    still_same = partly_kept if direction == 'request' else [media_type]
+    listed = _listed([f'"{kept}"' for kept in still_same], is_plural=True)
+    return _Finding(
+        location=new_content.referenced(partly_kept[0]).pointer,
+        message=_Subject(
+            name=f'media types other than {listed.name}',
+        ).message(direction),
+    )
+
+
 def _media_type_changes(
     old_content: _Node,
     new_content: _Node,
@@ -1977,9 +2004,11 @@ def _media_type_changes(
             if _is_kept_as(media_type, candidate, direction)
         ]
         if not kept:
-            yield _Finding(
-                location=old_media.pointer,
-                message=_REMOVED_MEDIA_TYPE[direction].format(media_type),
+            yield _unkept_media_type(
+                media_type,
+                old_media,
+                new_content,
+                direction,
             )
         for new_media_type in kept:
             yield from schemas.findings(

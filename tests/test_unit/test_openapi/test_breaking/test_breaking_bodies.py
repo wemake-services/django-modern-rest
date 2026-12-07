@@ -255,12 +255,34 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             api({'responses': {'200': media_types({'*/*': STRING})}}),
             [
                 change(
-                    '#/paths/~1users/post/responses/200/content/application~1json',
-                    'media type "application/json" is no longer returned',
+                    '#/paths/~1users/post/responses/200/content/*~1*',
+                    'media types other than "application/json" '
+                    'may now be returned',
                     direction='response',
                 ),
             ],
             id='response-media-type-replaced-by-range',
+        ),
+        pytest.param(
+            api({
+                'requestBody': media_types({'*/*': STRING}),
+                'responses': {},
+            }),
+            api({
+                'requestBody': media_types({
+                    JSON: STRING,
+                    'text/plain': STRING,
+                }),
+                'responses': {},
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody/content/application~1json',
+                    'media types other than "application/json" and '
+                    '"text/plain" are no longer accepted',
+                ),
+            ],
+            id='request-media-type-range-replaced-by-media-types',
         ),
         pytest.param(
             api({
