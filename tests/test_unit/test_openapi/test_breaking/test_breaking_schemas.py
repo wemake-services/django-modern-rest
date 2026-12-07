@@ -1830,6 +1830,18 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='several-overlapping-alternatives-narrowed',
         ),
         pytest.param(
+            receiving({**object_schema(name=STRING), 'required': ['name']}),
+            receiving(object_schema(tag=STRING)),
+            [narrowed(BODY_LOCATION)],
+            id='required-request-property-replaced-with-optional-one',
+        ),
+        pytest.param(
+            returning(object_schema(tag=STRING)),
+            returning({**object_schema(name=STRING), 'required': ['name']}),
+            [widened(RESPONSE_LOCATION)],
+            id='optional-response-property-replaced-with-required-one',
+        ),
+        pytest.param(
             receiving(
                 _either('anyOf', 'Name', 'Age', 'Nothing'),
                 Name=STRING,

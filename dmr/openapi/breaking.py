@@ -84,6 +84,7 @@ _OLD_URI: Final = 'urn:dmr:old'
 _NEW_URI: Final = 'urn:dmr:new'
 _DRAFT: Final = jsonschema_rs.Draft202012
 _Containment: Final = jsonschema_rs.canonical.Containment
+_Satisfiability: Final = jsonschema_rs.canonical.Satisfiability
 
 
 @final
@@ -724,7 +725,7 @@ def _is_limited_to(
     kept: jsonschema_rs.CanonicalSchema,
     limit: _JsonObject,
 ) -> bool:
-    """Whether everything that satisfies the limit is kept."""
+    """Whether some values satisfy the limit and all of them are kept."""
     limited = accepted.intersect(
         jsonschema_rs.canonicalize(
             limit,
@@ -732,6 +733,8 @@ def _is_limited_to(
             validate_formats=True,
         ),
     )
+    if limited.satisfiability() == _Satisfiability.NO:
+        return False
     return kept.covers(limited) == _Containment.YES
 
 
