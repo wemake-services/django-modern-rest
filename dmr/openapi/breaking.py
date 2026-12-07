@@ -813,7 +813,7 @@ class _Levels:
         return next(
             (
                 limit.messages[direction]
-                for limit in _object_limits(wider, narrower)
+                for limit in _object_limits(_target(wider), _target(narrower))
                 if _is_limited_to(
                     accepted,
                     kept,

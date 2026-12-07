@@ -141,6 +141,10 @@ def _accepting_pet_and_node(
 _LIMITED_SIZE: Final = {'maximum': 100}
 _LINK: Final = {'$ref': '#/definitions/Missing'}
 _LOOP_PARAMETER: Final = ref('parameters', 'Loop')
+_USER_WITH_AGE: Final = {
+    **object_schema(name=STRING, age=INTEGER),
+    'required': ['name'],
+}
 _NAMED_USER: Final = {
     **object_schema(name=STRING, kind={'anyOf': [{'const': True}, NOTHING]}),
     'required': ['kind', 'name'],
@@ -1383,6 +1387,27 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             }),
             [narrowed(BODY_LOCATION, 'property "name" became required')],
             id='property-became-required-and-another-widened',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'User'), User=_USER_WITH_AGE),
+            receiving(
+                {**_USER_WITH_AGE, 'required': ['name', 'age']},
+                User=_USER_WITH_AGE,
+            ),
+            [narrowed(BODY_LOCATION, 'property "age" became required')],
+            id='referenced-schema-replaced-with-stricter-inline-one',
+        ),
+        pytest.param(
+            returning(
+                ref('schemas', 'User'),
+                User={**_USER_WITH_AGE, 'required': ['name', 'age']},
+            ),
+            returning(
+                _USER_WITH_AGE,
+                User={**_USER_WITH_AGE, 'required': ['name', 'age']},
+            ),
+            [widened(RESPONSE_LOCATION, 'property "age" may now be missing')],
+            id='referenced-response-schema-replaced-with-looser-inline-one',
         ),
         pytest.param(
             spec(
