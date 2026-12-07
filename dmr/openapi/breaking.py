@@ -1768,7 +1768,7 @@ def _scope_messages(
         if scopes:
             quoted = [f'"{scope}"' for scope in sorted(scopes)]
             required = _counted(quoted, 'scope').name
-            yield f'security scheme "{name}" requires {required}'
+            yield f'{required} became required for security scheme "{name}"'
 
 
 def _is_parameter_location(location: Json) -> TypeIs[ParameterLocation]:

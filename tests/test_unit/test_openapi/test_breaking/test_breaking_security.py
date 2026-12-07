@@ -205,7 +205,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "oauth" requires scope "write"',
+                    'scope "write" became required for security scheme "oauth"',
                 ),
             ],
             id='security-scope-added',
@@ -216,8 +216,8 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "oauth" requires scopes '
-                    '"admin" and "write"',
+                    'scopes "admin" and "write" became required '
+                    'for security scheme "oauth"',
                 ),
             ],
             id='security-scopes-added',
@@ -236,7 +236,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "oauth" requires scope "write"',
+                    'scope "write" became required for security scheme "oauth"',
                 ),
             ],
             id='security-scope-added-next-to-another-scheme',
@@ -251,8 +251,10 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "users" requires scope "read" and '
-                    'security scheme "pets" requires scope "write"',
+                    'scope "read" became required '
+                    'for security scheme "users" and '
+                    'scope "write" became required '
+                    'for security scheme "pets"',
                 ),
             ],
             id='security-scope-added-to-each-scheme',
@@ -278,7 +280,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
                 change(
                     _SECURITY_LOCATION,
-                    'security scheme "oauth" requires scope "write"',
+                    'scope "write" became required for security scheme "oauth"',
                 ),
             ],
             id='security-alternatives-each-ask-for-more',
