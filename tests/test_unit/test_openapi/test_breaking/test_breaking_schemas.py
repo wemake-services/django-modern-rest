@@ -58,6 +58,47 @@ _PHONE_KIND_LOCATION: Final = '#/components/schemas/Phone/properties/kind'
 _PHONE_KINDS_REJECTED: Final = (
     'values "Landline" and "Mobile" are no longer accepted'
 )
+
+
+def _listed_or_named(name: str, *others: DumpedSchema) -> DumpedSchema:
+    return {
+        'anyOf': [
+            {'type': 'array', 'items': ref('schemas', name)},
+            {'type': 'object', 'additionalProperties': ref('schemas', name)},
+            *others,
+        ],
+    }
+
+
+_PET: Final = {**object_schema(id=INTEGER), 'required': ['id']}
+_TAGGED_PET: Final = {
+    **object_schema(id=INTEGER, tag=INTEGER),
+    'required': ['id'],
+}
+_NAMED_PET: Final = {
+    **object_schema(id=INTEGER, tag=STRING),
+    'required': ['id'],
+}
+_PETS: Final = _listed_or_named('Pet')
+_LIMITED_PET: Final = {**ref('schemas', 'Pet'), 'minProperties': 1}
+_PET_LIST: Final = {'type': 'array', 'items': ref('schemas', 'Pet')}
+_PETS_BY_PATTERN: Final = {
+    'type': 'object',
+    'patternProperties': {'^pet': ref('schemas', 'Pet')},
+}
+_PET_CODES: Final = object_schema(
+    pets={
+        'anyOf': [
+            {'type': 'array', 'items': ref('schemas', 'Pet')},
+            NOTHING,
+        ],
+    },
+    code=ref('schemas', 'Code'),
+)
+_CODE_LOCATION: Final = '#/components/schemas/Code'
+_PETS_BODY_LOCATION: Final = (
+    '#/paths/~1pets/post/requestBody/content/application~1json/schema'
+)
 _CONTACT: Final = ref('schemas', 'Contact')
 _LIMIT: Final = ref('schemas', 'Limit')
 _RENAMED_ONLY: Final = object_schema(
@@ -116,6 +157,17 @@ def _limited(**properties: DumpedSchema) -> DumpedSchema:
             'additionalProperties': ref('schemas', 'Limit'),
         },
         **properties,
+    )
+
+
+def _with_pets(
+    pets: DumpedSchema,
+    users: DumpedSchema,
+    **schemas: DumpedSchema,
+) -> DumpedSchema:
+    return spec(
+        {'/pets': {'post': pets}, '/users': {'post': users}},
+        schemas=schemas,
     )
 
 
@@ -944,6 +996,88 @@ def test_narrowed_schema(
                 Person=object_schema(name=STRING, age=INTEGER),
             ),
             id='optional-request-property-added-to-renamed-component',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_PETS),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            id='request-untouched-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                responding(ref('schemas', 'Stray')),
+                responding(_PETS),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            _with_pets(
+                responding(ref('schemas', 'Pet')),
+                responding(_PETS),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            id='response-untouched-next-to-property-added-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PET_LIST),
+                Pet=_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body={'anyOf': [_PET_LIST, NOTHING]}),
+                Pet=_TAGGED_PET,
+            ),
+            id='optional-property-added-and-list-of-them-became-nullable',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS_BY_PATTERN),
+                Pet=_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS_BY_PATTERN),
+                Pet=_TAGGED_PET,
+            ),
+            id='optional-property-added-to-schema-used-under-pattern',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Pet'),
+                Pet={'oneOf': [_PET, ref('schemas', 'Pet')]},
+                Unused=object_schema(pet=ref('schemas', 'Pet')),
+            ),
+            receiving(
+                ref('schemas', 'Pet'),
+                Pet={'oneOf': [_TAGGED_PET, ref('schemas', 'Pet')]},
+                Unused=object_schema(pet=ref('schemas', 'Pet')),
+            ),
+            id='optional-property-added-to-schema-an-unused-schema-holds',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_LIMITED_PET),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_LIMITED_PET),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            id='limited-reference-untouched-next-to-property-dropped-elsewhere',
         ),
         pytest.param(
             receiving(
@@ -1941,6 +2075,81 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             }),
             [narrowed(BODY_LOCATION)],
             id='required-property-replaced-and-properties-limited',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PET_CODES),
+                Pet=_TAGGED_PET,
+                Code=_matching('^a+$'),
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_PET_CODES),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+                Code=_matching('^(a|b)+$'),
+            ),
+            [unproven(_CODE_LOCATION)],
+            id='unproven-change-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_listed_or_named('Cat', NOTHING)),
+                Cat=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            [unproven(BODY_LOCATION)],
+            id='renamed-union-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Owner')),
+                operation(body=_listed_or_named('Owner')),
+                Owner=object_schema(pet=ref('schemas', 'Pet')),
+                Pet=_TAGGED_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Walker')),
+                operation(body=_listed_or_named('Keeper', NOTHING)),
+                Walker=object_schema(pet=ref('schemas', 'Stray')),
+                Keeper=object_schema(pet=ref('schemas', 'Pet')),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            [unproven(BODY_LOCATION)],
+            id='renamed-union-of-holders-next-to-property-dropped-elsewhere',
+        ),
+        pytest.param(
+            _with_pets(
+                operation(body=ref('schemas', 'Stray')),
+                operation(body=_PETS),
+                Pet=_NAMED_PET,
+                Stray=_PET,
+            ),
+            _with_pets(
+                operation(body=ref('schemas', 'Pet')),
+                operation(body=_PETS),
+                Pet=_TAGGED_PET,
+                Stray=_PET,
+            ),
+            [
+                Change(
+                    level='breaking',
+                    direction='request',
+                    location=_PETS_BODY_LOCATION,
+                    message='schema "Stray" replaced with "Pet"',
+                    operations=('POST /pets',),
+                ),
+                narrowed(BODY_LOCATION),
+            ],
+            id='property-replaced-next-to-property-added-elsewhere',
         ),
         pytest.param(
             receiving(

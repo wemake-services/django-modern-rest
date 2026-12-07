@@ -522,11 +522,12 @@ class _Alternatives:
 class _Differences:
     """Finds the schemas that differ behind references and alternatives."""
 
-    __slots__ = ('_alternatives', '_resolved')
+    __slots__ = ('_alternatives', '_resolved', 'followed')
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._alternatives = _Alternatives(registry)
         self._resolved: dict[_PairKey, _SchemaPair] = {}
+        self.followed: set[_PairKey] = set()
 
     def resolved(self, written: _SchemaPair) -> _SchemaPair:
         """The schemas that differ: reference targets or one alternative.
@@ -560,6 +561,7 @@ class _Differences:
                 old=old,
                 new=new,
             )
+        self.followed.update(resolved)
         return pair
 
     def _changed_alternative(
@@ -999,32 +1001,138 @@ def _declared_alike(
     compared = _ComparedSchemas()
     _Detector(old, new, registry, compared).detect()
     one_sided = _OneSidedProperties()
-    for pair in _compared_pairs(compared.pairs, registry):
-        one_sided.compare(pair.old, pair.new)
-        one_sided.compare(pair.new, pair.old)
+    differences = _Differences(registry)
+    for paired in _compared_pairs(compared.pairs, differences):
+        one_sided.compare(paired.old, paired.new)
+        one_sided.compare(paired.new, paired.old)
     return (
-        _forgetting(old, one_sided.pointers(_OLD_URI)),
-        _forgetting(new, one_sided.pointers(_NEW_URI)),
+        _forgetting(
+            old,
+            one_sided.pointers(_OLD_URI),
+            _Walk(
+                compared=frozenset(pair.old.pointer for pair in compared.pairs),
+                followed=frozenset(key.old for key in differences.followed),
+            ),
+        ),
+        _forgetting(
+            new,
+            one_sided.pointers(_NEW_URI),
+            _Walk(
+                compared=frozenset(pair.new.pointer for pair in compared.pairs),
+                followed=frozenset(key.new for key in differences.followed),
+            ),
+        ),
     )
 
 
-def _forgetting(document: DumpedSchema, pointers: list[str]) -> DumpedSchema:
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Walk:
+    """Pointers to the compared schemas and to those paired inside them."""
+
+    compared: frozenset[str]
+    followed: frozenset[str]
+
+
+def _forgetting(
+    document: DumpedSchema,
+    pointers: list[str],
+    walk: _Walk,
+) -> DumpedSchema:
+    """A forgotten property no longer uses the schemas it refers to."""
     forgotten = [
         pointer for pointer in pointers if not _is_referenced(document, pointer)
     ]
-    if not forgotten:
-        return document
-    document = copy.deepcopy(document)
-    for pointer in forgotten:
-        _forget(document, pointer)
+    while forgotten:
+        forgetting = copy.deepcopy(document)
+        for forgotten_pointer in forgotten:
+            _forget(forgetting, forgotten_pointer)
+        kept = _kept_schemas(forgetting, walk)
+        remembered = {
+            pointer for pointer in forgotten if _is_within(pointer, kept)
+        }
+        if not remembered:
+            return forgetting
+        forgotten = [
+            pointer for pointer in forgotten if pointer not in remembered
+        ]
     return document
+
+
+def _kept_schemas(document: DumpedSchema, walk: _Walk) -> set[str]:
+    """Schemas a comparison reads without pairing them with a counterpart."""
+    return _reaching(
+        document,
+        (
+            target
+            for pointer in _reaching(document, walk.compared)
+            for target in _targets_not_followed(
+                _found_at(document, pointer),
+                pointer,
+                walk.followed,
+            )
+        ),
+    )
+
+
+def _reaching(document: DumpedSchema, pointers: Iterable[str]) -> set[str]:
+    """The schemas with everything they refer to."""
+    reached: set[str] = set()
+    pending = list(pointers)
+    while pending:
+        pointer = pending.pop()
+        if pointer not in reached:
+            reached.add(pointer)
+            pending.extend(
+                map(_pointer, _references(_found_at(document, pointer))),
+            )
+    return reached
+
+
+def _targets_not_followed(
+    found: Json,
+    pointer: str,
+    followed: Set[str],
+) -> Iterator[str]:
+    """A comparison follows a reference that stands alone in a schema."""
+    nested: Iterable[tuple[str | int, Json]] = ()
+    if _is_list(found):
+        nested = enumerate(found)
+    elif _is_object(found):
+        nested = found.items()
+        if pointer not in followed or not _has_only(found, {_REFERENCE}):
+            yield from map(_pointer, _references(_own_keywords(found)))
+    for key, element in nested:
+        yield from _targets_not_followed(
+            element,
+            _join(pointer, key),
+            followed,
+        )
+
+
+def _own_keywords(schema: _JsonObject) -> _JsonObject:
+    return {
+        keyword: found
+        for keyword, found in schema.items()
+        if not isinstance(found, (dict, list))
+    }
+
+
+def _is_within(pointer: str, schemas: Set[str]) -> bool:
+    return any(
+        pointer == schema or pointer.startswith(f'{schema}/')
+        for schema in schemas
+    )
+
+
+def _pointer(reference: str) -> str:
+    return unquote(reference.partition('#')[2])
 
 
 def _compared_pairs(
     compared: list[_SchemaPair],
-    registry: jsonschema_rs.Registry,
+    differences: _Differences,
 ) -> Iterator[_SchemaPair]:
-    differences = _Differences(registry)
     pending = list(compared)
     seen: set[_PairKey] = set()
     while pending:
@@ -1037,6 +1145,63 @@ def _compared_pairs(
             seen.add(pair.key)
             yield pair
             pending.extend(differences.nested(pair))
+            pending.extend(_at_same_positions(pair))
+            pending.extend(_alternatives_alike(pair))
+
+
+def _at_same_positions(pair: _SchemaPair) -> Iterator[_SchemaPair]:
+    """Schemas both sides have under the same keyword, name or index."""
+    for keyword in pair.old.spec.keys() & pair.new.spec.keys():
+        if keyword not in _DATA_KEYWORDS:
+            yield from _under_keyword(pair, keyword)
+
+
+def _under_keyword(pair: _SchemaPair, keyword: str) -> Iterator[_SchemaPair]:
+    nested = _SchemaPair(
+        old=pair.old.child(keyword),
+        new=pair.new.child(keyword),
+    )
+    if keyword in _NAMED_SCHEMAS:
+        yield from _at_same_names(nested)
+    elif nested.old.spec and nested.new.spec:
+        yield nested
+    old_elements = pair.old.elements(keyword)
+    new_elements = pair.new.elements(keyword)
+    if len(old_elements) == len(new_elements):
+        yield from map(_paired, old_elements, new_elements)
+
+
+def _at_same_names(named: _SchemaPair) -> Iterator[_SchemaPair]:
+    return (
+        _SchemaPair(old=named.old.child(name), new=named.new.child(name))
+        for name in named.old.spec.keys() & named.new.spec.keys()
+    )
+
+
+def _paired(old: _Node, new: _Node) -> _SchemaPair:
+    return _SchemaPair(old=old, new=new)
+
+
+def _alternatives_alike(pair: _SchemaPair) -> Iterator[_SchemaPair]:
+    """Alternatives with the same reference, or all for a single schema."""
+    old_alternatives = _alternatives(pair.old)
+    new_alternatives = _alternatives(pair.new)
+    if not new_alternatives:
+        return (
+            _SchemaPair(old=alternative, new=pair.new)
+            for alternative in old_alternatives
+        )
+    if not old_alternatives:
+        return (
+            _SchemaPair(old=pair.old, new=alternative)
+            for alternative in new_alternatives
+        )
+    new_referring = _referring(new_alternatives)
+    return (
+        _SchemaPair(old=alternative, new=new_referring[reference])
+        for reference, alternative in _referring(old_alternatives).items()
+        if reference in new_referring
+    )
 
 
 def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
@@ -1062,18 +1227,22 @@ def _is_open_object(schema: _JsonObject) -> bool:
 def _is_referenced(document: _JsonObject, pointer: str) -> bool:
     """Whether a reference leads to the schema or into it."""
     return any(
-        target == pointer or target.startswith(f'{pointer}/')
+        _is_within(_pointer(reference), {pointer})
         for reference in _references(document)
-        for target in (unquote(reference.partition('#')[2]),)
     )
 
 
 def _forget(document: _JsonObject, pointer: str) -> None:
-    *schema, name = pointer.split('/')[1:]
-    found: Json = document
-    for escaped in schema:
+    schema, _, name = pointer.rpartition('/')
+    _as_object(_found_at(document, schema)).pop(_unescape(name))
+
+
+def _found_at(document: Json, pointer: str) -> Json:
+    """Nothing when the pointer leads nowhere."""
+    found = document
+    for escaped in pointer.split('/')[1:]:
         found = _element(found, _unescape(escaped))
-    _as_object(found).pop(_unescape(name))
+    return found
 
 
 def _unescape(key: str) -> str:
@@ -1081,9 +1250,10 @@ def _unescape(key: str) -> str:
 
 
 def _element(found: Json, key: str) -> Json:
-    if isinstance(found, list):
-        return found[int(key)]
-    return _as_object(found)[key]
+    if _is_list(found):
+        is_index = key.isdecimal() and int(key) < len(found)
+        return found[int(key)] if is_index else None
+    return _as_object(found).get(key)
 
 
 @final
