@@ -4,7 +4,7 @@ import dataclasses
 import itertools
 import json
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence, Set
 from typing import Final, Literal, TypeAlias, final, get_args
 from urllib.parse import quote, unquote
 
@@ -336,16 +336,27 @@ def _references(found: Json) -> Iterator[str]:
 
 def _target(schema: _Node) -> _Node:
     """Other keywords next to a reference apply together with its target."""
-    while schema.text(_REFERENCE) is not None and _ANNOTATIONS.issuperset(
-        schema.spec.keys() - {_REFERENCE},
+    while schema.text(_REFERENCE) is not None and _has_only(
+        schema.spec,
+        {_REFERENCE},
     ):
         schema = schema.followed()
     return schema
 
 
+def _has_only(schema: _JsonObject, keywords: Set[str]) -> bool:
+    """Whether nothing else limits the value: extensions do not."""
+    return all(
+        keyword in keywords
+        or keyword in _ANNOTATIONS
+        or keyword.startswith(_EXTENSION_PREFIX)
+        for keyword in schema
+    )
+
+
 def _alternatives(schema: _Node) -> list[_Node]:
     """Schemas that ``anyOf`` offers when nothing else limits the value."""
-    if _ANNOTATIONS.issuperset(schema.spec.keys() - {_ALTERNATIVES}):
+    if _has_only(schema.spec, {_ALTERNATIVES}):
         return schema.elements(_ALTERNATIVES)
     return []
 
@@ -791,7 +802,7 @@ def _is_open_object(schema: _JsonObject) -> bool:
     return (
         schema.get('type') == 'object'
         and schema.get(_UNDECLARED, True) is True
-        and (_ANNOTATIONS | _OWN_PROPERTIES).issuperset(schema.keys())
+        and _has_only(schema, _OWN_PROPERTIES)
     )
 
 

@@ -69,6 +69,7 @@ def _annotations() -> dict[str, object]:
         'deprecated': True,
         'default': {},
         'examples': [{}],
+        'x-added-in': '2',
     }
 
 
@@ -730,6 +731,14 @@ def test_narrowed_schema(
             receiving(object_schema(name=STRING)),
             receiving(object_schema(name=STRING, age=INTEGER)),
             id='optional-request-property-added',
+        ),
+        pytest.param(
+            receiving({**object_schema(name=STRING), 'x-added-in': '1'}),
+            receiving({
+                **object_schema(name=STRING, age=INTEGER),
+                'x-added-in': '1',
+            }),
+            id='optional-request-property-added-next-to-extension',
         ),
         pytest.param(
             receiving(object_schema(name=STRING, age=INTEGER)),
@@ -1496,6 +1505,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [narrowed(_USER_LOCATION)],
             id='added-property-is-a-reference-target',
+        ),
+        pytest.param(
+            receiving({'anyOf': [STRING, NOTHING], 'x-added-in': '1'}),
+            receiving({'anyOf': [SHORT_STRING, NOTHING], 'x-added-in': '1'}),
+            [narrowed(f'{BODY_LOCATION}/anyOf/0', _LONG_REJECTED)],
+            id='alternative-narrowed-next-to-extension',
         ),
         pytest.param(
             receiving(
