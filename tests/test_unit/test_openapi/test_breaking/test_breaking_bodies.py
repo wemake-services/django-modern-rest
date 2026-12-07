@@ -128,6 +128,21 @@ from tests.infra.breaking import (  # noqa: WPS235
             api({'responses': {'default': media(STRING)}}),
             id='responses-extension-removed',
         ),
+        pytest.param(
+            api({
+                'requestBody': media_types({JSON: INTEGER, '*/*': STRING}),
+                'responses': {
+                    '200': media_types({JSON: INTEGER, '*/*': STRING}),
+                },
+            }),
+            api({
+                'requestBody': media_types({JSON: INTEGER, '*/*': STRING}),
+                'responses': {
+                    '200': media_types({JSON: INTEGER, '*/*': STRING}),
+                },
+            }),
+            id='media-type-next-to-range-untouched',
+        ),
     ],
 )
 def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
@@ -283,6 +298,39 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='request-media-type-range-replaced-by-media-types',
+        ),
+        pytest.param(
+            api({
+                'requestBody': media_types({'*/*': STRING}),
+                'responses': {},
+            }),
+            api({
+                'requestBody': media_types({JSON: INTEGER, '*/*': STRING}),
+                'responses': {},
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/requestBody/content/application~1json/schema',
+                    'strings are no longer accepted',
+                ),
+            ],
+            id='request-media-type-split-from-range-and-narrowed',
+        ),
+        pytest.param(
+            api({'responses': {'200': media_types({'*/*': STRING})}}),
+            api({
+                'responses': {
+                    '200': media_types({JSON: INTEGER, '*/*': STRING}),
+                },
+            }),
+            [
+                change(
+                    '#/paths/~1users/post/responses/200/content/application~1json/schema',
+                    'integers may now be returned',
+                    direction='response',
+                ),
+            ],
+            id='response-media-type-split-from-range-and-widened',
         ),
         pytest.param(
             api({

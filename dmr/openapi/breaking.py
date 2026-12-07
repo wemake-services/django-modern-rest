@@ -314,6 +314,15 @@ class _SecurityRequirement:
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _MediaTypePair:
+    """Old and new ``content`` keys that describe the same media type."""
+
+    old: str
+    new: str
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _StatusPair:
     """Old and new ``responses`` keys that describe the same status code."""
 
@@ -1997,6 +2006,33 @@ def _is_kept_as(media_type: str, candidate: str, direction: _Direction) -> bool:
     return _covers(media_type, candidate)
 
 
+def _most_specific(described: _Node, media_type: str) -> str | None:
+    """The key that describes a media type when several keys cover it."""
+    return min(
+        (key for key in described.spec if _covers(key, media_type)),
+        key=_wildcard_count,
+        default=None,
+    )
+
+
+def _wildcard_count(media_range: str) -> int:
+    return _media_type_parts(media_range).count(_WILDCARD)
+
+
+def _media_type_pairs(
+    old_content: _Node,
+    new_content: _Node,
+) -> Iterator[_MediaTypePair]:
+    """Old and new keys that describe the same media type."""
+    pairs: dict[_MediaTypePair, None] = {}
+    for media_type in (*old_content.spec, *new_content.spec):
+        old_key = _most_specific(old_content, media_type)
+        new_key = _most_specific(new_content, media_type)
+        if old_key is not None and new_key is not None:
+            pairs[_MediaTypePair(old=old_key, new=new_key)] = None
+    yield from pairs
+
+
 def _unkept_media_type(
     media_type: str,
     old_media: _Node,
@@ -2031,25 +2067,22 @@ def _media_type_changes(
     schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     for media_type in old_content.spec:
-        old_media = old_content.referenced(media_type)
-        kept = [
-            candidate
+        if not any(
+            _is_kept_as(media_type, candidate, direction)
             for candidate in new_content.spec
-            if _is_kept_as(media_type, candidate, direction)
-        ]
-        if not kept:
+        ):
             yield _unkept_media_type(
                 media_type,
-                old_media,
+                old_content.referenced(media_type),
                 new_content,
                 direction,
             )
-        for new_media_type in kept:
-            yield from schemas.findings(
-                old_media,
-                new_content.referenced(new_media_type),
-                direction,
-            )
+    for pair in _media_type_pairs(old_content, new_content):
+        yield from schemas.findings(
+            old_content.referenced(pair.old),
+            new_content.referenced(pair.new),
+            direction,
+        )
 
 
 def _header_key(name: str) -> str:
