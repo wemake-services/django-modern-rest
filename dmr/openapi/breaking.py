@@ -48,7 +48,7 @@ _REFERENCE: Final = '$ref'
 _REQUIRED: Final = 'required'
 _UNDECLARED: Final = 'additionalProperties'
 _REFERENCE_KEYWORDS: Final = frozenset((_REFERENCE, '$dynamicRef'))
-# The change is not located behind more nested schemas:
+# A change is located through at most this many pairs of schemas:
 _MAX_COMPARED: Final = 64
 # Values of these keywords are data, not schemas:
 _DATA_KEYWORDS: Final = frozenset(('const', 'enum'))
@@ -63,7 +63,7 @@ _ANNOTATIONS: Final = frozenset((
     'readOnly',
     'writeOnly',
 ))
-# Keywords that leave the values of undeclared properties free:
+# Keywords of an object schema that can accept any undeclared property:
 _OWN_PROPERTIES: Final = frozenset((
     'type',
     _PROPERTIES,
@@ -98,7 +98,8 @@ class Change:
         level: ``'breaking'`` when the change is proven to break clients,
             ``'unknown'`` when it can't be proven either way.
         direction: Whether requests or responses are affected.
-        location: JSON pointer to the smallest changed part of the schema.
+        location: ``#`` and a JSON pointer to the changed part of the new
+            schema, or of the old one when the part is removed.
         message: What has changed.
         operations: Affected API operations.
 
@@ -301,7 +302,7 @@ class _SecurityRequirement:
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _StatusPair:
-    """Responses that old and new clients get for the same status code."""
+    """Old and new ``responses`` keys that describe the same status code."""
 
     old: str | None
     new: str
@@ -328,7 +329,7 @@ def _is_same(old: object, new: object) -> bool:
 
 
 def _references(found: Json) -> Iterator[str]:
-    """Everything that looks like a reference, to compare more than needed."""
+    """Reference strings at any depth, those inside data keywords included."""
     nested: Iterable[Json] = ()
     if isinstance(found, dict):
         yield from (
@@ -486,7 +487,7 @@ class _SchemaPair:
 
 @final
 class _Alternatives:
-    """Finds the schemas a value has to match one of."""
+    """Checks whether ``oneOf`` accepts values that match several schemas."""
 
     __slots__ = ('_exclusive', '_registry')
 
@@ -495,7 +496,7 @@ class _Alternatives:
         self._exclusive: dict[str, bool] = {}
 
     def accept_any(self, *schemas: _Node) -> bool:
-        """Whether values only have to match one of the listed schemas."""
+        """Whether no schema rejects a value that matches several ``oneOf``."""
         return all(
             _EXCLUSIVE not in schema.spec or self._is_exclusive(schema)
             for schema in schemas
@@ -658,7 +659,7 @@ class _Levels:
         *,
         is_only: bool,
     ) -> _Level:
-        """One of several causes is as certain as its own schemas are."""
+        """Unknown for one of several nested schemas with a different level."""
         if is_only or self.level(cause, direction) == level:
             return level
         return 'unknown'
@@ -807,7 +808,7 @@ class _Reached:
             )
 
     def alternatives(self) -> Iterator['_Reached']:
-        """A value of an alternative is a value of the schema itself."""
+        """Alternatives both sides refer to, reached by the same steps."""
         for alternative in self.pair.shared_alternatives:
             yield _Reached(pair=alternative, steps=self.steps)
 
@@ -925,7 +926,7 @@ class _Witnesses:
         cause: _SchemaPair,
         steps: list[_Step],
     ) -> jsonschema_rs.CanonicalSchema:
-        """Values the old whole takes that only the old cause takes."""
+        """Old values that hold a value only the old nested schema accepts."""
         witness: _JsonObject = {
             'allOf': [
                 {_REFERENCE: _uri(cause.old)},
@@ -955,7 +956,7 @@ class _Rests:
         self._kept: dict[_ComparedKey, bool] = {}
 
     def is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
-        """Whether the schemas differ only in what is compared separately."""
+        """Whether the schemas are compatible apart from shared nested ones."""
         compared = _compared(pair, direction)
         if compared not in self._kept:
             self._kept[compared] = self._is_kept(pair, direction)
@@ -1048,9 +1049,9 @@ def _declared_alike(
     old: DumpedSchema,
     new: DumpedSchema,
 ) -> tuple[DumpedSchema, DumpedSchema]:
-    """Declaring or forgetting an optional property changes nothing.
+    """Documents without the properties only one compared schema declares.
 
-    Objects that allow undeclared properties take them with any value,
+    Objects that allow undeclared properties accept them with any value,
     but clients do not send, and do not rely on, what was never declared.
     """
     registry = _registry(old, new)
@@ -1084,7 +1085,7 @@ def _declared_alike(
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _Walk:
-    """Pointers to the compared schemas and to those paired inside them."""
+    """Pointers to the compared schemas and to those reached by reference."""
 
     compared: frozenset[str]
     followed: frozenset[str]
@@ -1314,11 +1315,7 @@ def _element(found: Json, key: str) -> Json:
 
 @final
 class _OwnDeclarations:
-    """Forgets the properties that only one of two compared schemas has.
-
-    A schema compared with several others keeps such properties
-    when any of the others declares them.
-    """
+    """Removes the properties that only one of two compared schemas has."""
 
     __slots__ = ('_differing',)
 
@@ -1381,7 +1378,7 @@ class _SchemaComparison:
         new_owner: _Node,
         direction: _Direction,
     ) -> Iterator[_Finding]:
-        """The whole schemas decide the level, nested ones the location."""
+        """A finding with its own level for each nested schema that differs."""
         for pair in _schema_pairs(old_owner, new_owner):
             if _is_unchanged(pair.old, pair.new):
                 continue
@@ -1427,7 +1424,7 @@ class _SchemaComparison:
         pair: _SchemaPair,
         direction: _Direction,
     ) -> list[_SchemaPair]:
-        """The schema itself when nothing nested explains the change."""
+        """Nested schemas that differ, or the schema itself without them."""
         located: dict[_PairKey, list[_SchemaPair]] = {}
         causes = self._located(pair, direction, located)
         if causes or self._declarations.explain(located):
@@ -1503,7 +1500,7 @@ def _containment(
 
 
 def _with_absolute_references(spec: _JsonObject, base_uri: str) -> _JsonObject:
-    """References must keep their targets outside of the document."""
+    """References with the document URI resolve in a schema taken alone."""
     absolute = {
         keyword: _absolute(keyword, found, base_uri)
         for keyword, found in spec.items()
@@ -1590,7 +1587,9 @@ def find_breaking_changes(
     Find changes in the new OpenAPI schema that break the old API clients.
 
     Raises:
-        ValueError: if any schema is older than OpenAPI ``'3.1.0'``.
+        ValueError: if the ``openapi`` version of any schema is missing
+            or older than ``3.1``.
+        jsonschema_rs.ReferencingError: if a reference cannot be resolved.
 
     .. versionadded:: 0.18.0
 
@@ -2095,7 +2094,7 @@ _REMOVED_MEDIA_TYPE: Final[Mapping[_Direction, str]] = frozen({
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _Subject:
-    """What a schema change concerns, as messages name it."""
+    """What a change concerns, as messages name it."""
 
     name: str
     is_plural: bool = True
