@@ -154,6 +154,7 @@ integration-drivers = [
   "oracledb>=26,<27",
   "psycopg>=3.3.5,<4",
 ]
+rsgi = [ "granian==2.8.9" ]
 # This is a special group, it has special rules.
 # It is installed in `cibuildwheel` and must be minimal.
 unit-test = [
@@ -182,10 +183,6 @@ unit-test = [
   "strict-no-cover>=0.1,<1",
   "syrupy>=5.1,<8",
   "xmltodict-rs>=0.13,<0.14",
-]
-
-rsgi = [
-  "granian==2.8.9"
 ]
 
 
