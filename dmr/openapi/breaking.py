@@ -774,12 +774,14 @@ def _compared_pairs(compared: list[_SchemaPair]) -> Iterator[_SchemaPair]:
 
 
 def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
+    """Objects that share no property are different objects."""
     if not (_is_open_object(declaring.spec) and _is_open_object(other.spec)):
         return frozenset()
-    return frozenset(
-        declaring.child(_PROPERTIES).spec.keys()
-        - other.child(_PROPERTIES).spec.keys(),
-    )
+    declared = declaring.child(_PROPERTIES).spec.keys()
+    known = other.child(_PROPERTIES).spec.keys()
+    if known and not known & declared:
+        return frozenset()
+    return frozenset(declared - known)
 
 
 def _is_open_object(schema: _JsonObject) -> bool:

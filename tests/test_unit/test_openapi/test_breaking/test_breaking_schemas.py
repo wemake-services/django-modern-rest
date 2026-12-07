@@ -711,6 +711,21 @@ def test_narrowed_schema(
             id='optional-request-property-added',
         ),
         pytest.param(
+            receiving(object_schema(name=STRING, age=INTEGER)),
+            receiving(object_schema(name=STRING, tag=STRING)),
+            id='optional-request-property-replaced-next-to-kept',
+        ),
+        pytest.param(
+            returning(object_schema(name=STRING, age=INTEGER)),
+            returning(object_schema(name=STRING, tag=STRING)),
+            id='optional-response-property-replaced-next-to-kept',
+        ),
+        pytest.param(
+            receiving({'type': 'object'}),
+            receiving(object_schema(name=STRING)),
+            id='optional-request-property-added-to-object-without-any',
+        ),
+        pytest.param(
             returning(object_schema(name=STRING, age=INTEGER)),
             returning(object_schema(name=STRING)),
             id='optional-response-property-removed',
@@ -719,11 +734,6 @@ def test_narrowed_schema(
             receiving(object_schema(name=STRING)),
             receiving(object_schema(name=STRING, age=INTEGER, tag=STRING)),
             id='several-optional-request-properties-added',
-        ),
-        pytest.param(
-            receiving(object_schema(name=STRING, age=INTEGER)),
-            receiving(object_schema(name=STRING, tag=STRING)),
-            id='optional-request-property-replaced',
         ),
         pytest.param(
             receiving(object_schema(name=STRING), Tag=SHORT_STRING),
@@ -1467,6 +1477,18 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='added-property-is-a-reference-target',
         ),
         pytest.param(
+            receiving(object_schema(name=STRING)),
+            receiving(object_schema(title=STRING)),
+            [narrowed(BODY_LOCATION)],
+            id='all-request-properties-replaced',
+        ),
+        pytest.param(
+            returning(object_schema(name=STRING)),
+            returning(object_schema(title=STRING)),
+            [widened(RESPONSE_LOCATION)],
+            id='all-response-properties-replaced',
+        ),
+        pytest.param(
             receiving({
                 **object_schema(name=STRING, age=INTEGER),
                 'additionalProperties': False,
@@ -1482,7 +1504,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     pet=ref('schemas', 'Pet'),
                 ),
                 User=object_schema(name=STRING),
-                Pet=object_schema(age=INTEGER),
+                Pet=object_schema(),
             ),
             receiving(
                 object_schema(
@@ -1490,7 +1512,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                     pet=ref('schemas', 'User'),
                 ),
                 User=object_schema(name=SHORT_STRING),
-                Pet=object_schema(age=INTEGER),
+                Pet=object_schema(),
             ),
             [
                 narrowed(f'{_USER_LOCATION}/properties/name', _LONG_REJECTED),
