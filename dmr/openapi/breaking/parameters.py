@@ -101,7 +101,7 @@ def _serialization_changes(
         )
 
 
-def _kept_parameter_changes(
+def _shared_parameter_changes(
     old: Parameter,
     new: Parameter,
     schemas: 'Schemas',
@@ -126,7 +126,7 @@ def parameter_changes(
                 message=message,
             )
         if old_parameter is not None:
-            yield from _kept_parameter_changes(
+            yield from _shared_parameter_changes(
                 old_parameter,
                 new_parameter,
                 schemas,

@@ -11,16 +11,16 @@ from dmr.openapi.breaking.changes import JsonObject
 from dmr.openapi.breaking.documents import Node, PairKey, uri
 from dmr.openapi.breaking.engine import DRAFT, Containment
 from dmr.openapi.breaking.keywords import (
-    ALTERNATIVES,
     ANNOTATIONS,
+    ANY_OF,
     DATA_KEYWORDS,
     DESCRIBED_BY,
     EACH_ITEM,
-    EXCLUSIVE,
     EXTENSION_PREFIX,
-    FIRST_ITEMS,
     NAMED_SCHEMAS,
-    PATTERNS,
+    ONE_OF,
+    PATTERN_PROPERTIES,
+    PREFIX_ITEMS,
     PROPERTIES,
     REFERENCE,
     REFERENCE_KEYWORDS,
@@ -116,9 +116,9 @@ def _has_same(old: JsonObject, new: JsonObject, keyword: str) -> bool:
 
 def schema_alternatives(schema: Node) -> list[Node]:
     """Schemas under ``anyOf`` that nothing else limits, or ``oneOf``."""
-    if has_only(schema.spec, {ALTERNATIVES}):
-        return schema.elements(ALTERNATIVES)
-    return schema.elements(EXCLUSIVE)
+    if has_only(schema.spec, {ANY_OF}):
+        return schema.elements(ANY_OF)
+    return schema.elements(ONE_OF)
 
 
 def _referring(schemas: list[Node]) -> dict[str, Node]:
@@ -150,10 +150,10 @@ class _NestedKeyword:
 
 
 _NESTED_KEYWORDS: Final = (
-    _NestedKeyword(name=EACH_ITEM, described_by=(FIRST_ITEMS,)),
+    _NestedKeyword(name=EACH_ITEM, described_by=(PREFIX_ITEMS,)),
     _NestedKeyword(
         name='additionalProperties',
-        described_by=(PROPERTIES, PATTERNS),
+        described_by=(PROPERTIES, PATTERN_PROPERTIES),
     ),
 )
 
@@ -190,10 +190,10 @@ class SchemaPair:
         ]
 
     @property
-    def shared_first_items(self) -> list['SchemaPair']:
+    def shared_prefix_items(self) -> list['SchemaPair']:
         """Pairs of the positional item schemas, if both have as many."""
-        old_items = self.old.elements(FIRST_ITEMS)
-        new_items = self.new.elements(FIRST_ITEMS)
+        old_items = self.old.elements(PREFIX_ITEMS)
+        new_items = self.new.elements(PREFIX_ITEMS)
         if len(old_items) != len(new_items):
             return []
         return [
@@ -227,7 +227,7 @@ class SchemaPair:
                 old=self.old.child(keyword),
                 new=self.new.child(keyword),
             )
-        yield from self.shared_first_items
+        yield from self.shared_prefix_items
 
 
 @final
@@ -243,7 +243,7 @@ class _Alternatives:
     def accept_any(self, *schemas: Node) -> bool:
         """Whether no schema rejects a value that matches several ``oneOf``."""
         return all(
-            EXCLUSIVE not in schema.spec or self._is_exclusive(schema)
+            ONE_OF not in schema.spec or self._is_exclusive(schema)
             for schema in schemas
         )
 
@@ -257,11 +257,11 @@ class _Alternatives:
     def _covers_any(self, schema: Node) -> bool:
         matching_any = dataclasses.replace(
             schema,
-            spec={ALTERNATIVES: schema.spec[EXCLUSIVE]},
+            spec={ANY_OF: schema.spec[ONE_OF]},
         )
         try:
-            containment = canonicalize_rest(schema, self._registry).covers(
-                canonicalize_rest(matching_any, self._registry),
+            containment = canonicalize_inline(schema, self._registry).covers(
+                canonicalize_inline(matching_any, self._registry),
             )
         except ValueError:
             return False
@@ -362,7 +362,7 @@ class Differences:
         added = schema_alternatives(new)
         changed: list[Node] = []
         for alternative in schema_alternatives(old):
-            kept = next(
+            same = next(
                 (
                     found
                     for found in added
@@ -370,10 +370,10 @@ class Differences:
                 ),
                 None,
             )
-            if kept is None:
+            if same is None:
                 changed.append(alternative)
             else:
-                added.remove(kept)
+                added.remove(same)
         if len(changed) != 1 or len(added) != 1:
             return None
         if not self._alternatives.accept_any(old, new):
@@ -436,13 +436,13 @@ def _absolute_schema(schema: Json, base_uri: str) -> Json:
     return schema
 
 
-def canonicalize_rest(
-    rest: Node,
+def canonicalize_inline(
+    schema: Node,
     registry: jsonschema_rs.Registry,
 ) -> jsonschema_rs.CanonicalSchema:
     """The canonical form of the schema, with its references made absolute."""
     return jsonschema_rs.canonicalize(
-        _with_absolute_references(rest.spec, rest.resolver.base_uri),
+        _with_absolute_references(schema.spec, schema.resolver.base_uri),
         registry=registry,
         draft=DRAFT,
         validate_formats=True,

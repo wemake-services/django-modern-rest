@@ -13,7 +13,7 @@ from dmr.openapi.breaking.engine import DRAFT, Containment, Satisfiability
 from dmr.openapi.breaking.keywords import (
     ALL_OF,
     EACH_ITEM,
-    FIRST_ITEMS,
+    PREFIX_ITEMS,
     PROPERTIES,
     REFERENCE,
     REQUIRED,
@@ -28,7 +28,7 @@ from dmr.openapi.breaking.pointers import as_list, is_object
 from dmr.openapi.breaking.schemas import (
     Differences,
     SchemaPair,
-    canonicalize_rest,
+    canonicalize_inline,
     reference_target,
     replacement_message,
 )
@@ -57,16 +57,16 @@ class Levels:
             self._levels[compared] = self._level(pair, direction)
         return self._levels[compared]
 
-    def cause_level(
+    def nested_level(
         self,
-        cause: SchemaPair,
+        nested: SchemaPair,
         level: Level,
         direction: Direction,
         *,
         is_only: bool,
     ) -> Level:
         """Unknown for one of several nested schemas with a different level."""
-        if is_only or self.level(cause, direction) == level:
+        if is_only or self.level(nested, direction) == level:
             return level
         return 'unknown'
 
@@ -110,9 +110,9 @@ class Levels:
             else (pair.new, pair.old)
         )
         accepted = self.canonicalize(wider)
-        kept = self.canonicalize(narrower)
+        remaining = self.canonicalize(narrower)
         subject = schema_subject(
-            defined(accepted.subtract(kept)),
+            defined(accepted.subtract(remaining)),
             defined(accepted),
         )
         if subject is not None:
@@ -126,7 +126,7 @@ class Levels:
                 )
                 if _is_limited_to(
                     accepted,
-                    kept,
+                    remaining,
                     _canonical_limit(limit.schema, self._registry),
                 )
             ),
@@ -159,14 +159,14 @@ def _canonical_limit(
 
 def _is_limited_to(
     accepted: jsonschema_rs.CanonicalSchema,
-    kept: jsonschema_rs.CanonicalSchema,
+    remaining: jsonschema_rs.CanonicalSchema,
     limit: jsonschema_rs.CanonicalSchema,
 ) -> bool:
-    """Whether some values satisfy the limit and all of them are kept."""
+    """Whether some values satisfy the limit and all of them remain."""
     limited = accepted.intersect(limit)
     if limited.satisfiability() == Satisfiability.NO:
         return False
-    return kept.covers(limited) == Containment.YES
+    return remaining.covers(limited) == Containment.YES
 
 
 @final
@@ -210,8 +210,8 @@ class _Reached:
             _Step(property_name=name) for name in self.pair.shared_properties
         ]
         if EACH_ITEM in self.pair.shared_keywords and not (
-            self.pair.old.elements(FIRST_ITEMS)
-            or self.pair.new.elements(FIRST_ITEMS)
+            self.pair.old.elements(PREFIX_ITEMS)
+            or self.pair.new.elements(PREFIX_ITEMS)
         ):
             steps.append(_Step())
         for step in steps:
@@ -227,8 +227,8 @@ class _Reached:
 
 
 def _steps_to(
-    whole: SchemaPair,
-    cause: PairKey,
+    enclosing: SchemaPair,
+    nested: PairKey,
     *,
     through_alternatives: bool,
 ) -> list[_Step] | None:
@@ -237,7 +237,7 @@ def _steps_to(
     A value has to match the schema of each property and item it holds,
     and may match another alternative instead of the one it is in.
     """
-    pending = [_Reached(pair=whole, steps=[])]
+    pending = [_Reached(pair=enclosing, steps=[])]
     seen: set[PairKey] = set()
     while pending:
         reached = pending.pop()
@@ -245,7 +245,7 @@ def _steps_to(
             old=reference_target(reached.pair.old),
             new=reference_target(reached.pair.new),
         )
-        if pair.key == cause:
+        if pair.key == nested:
             return reached.steps
         if pair.key not in seen:
             seen.add(pair.key)
@@ -257,8 +257,8 @@ def _steps_to(
 
 
 @final
-class Witnesses:
-    """Finds values that show a nested change breaks the whole schema."""
+class BreakingValues:
+    """Finds values that show a nested change breaks the enclosing schema."""
 
     __slots__ = ('_levels', '_registry')
 
@@ -273,25 +273,25 @@ class Witnesses:
 
     def level(
         self,
-        whole: SchemaPair,
-        cause: SchemaPair,
+        enclosing: SchemaPair,
+        nested: SchemaPair,
         level: Level,
         direction: Direction,
     ) -> Level:
-        """Breaking when the whole schema loses a value the cause loses."""
+        """Breaking when a value the nested schema loses is lost here too."""
         if (
             level != 'unknown'
-            or self._levels.level(cause, direction) != 'breaking'
+            or self._levels.level(nested, direction) != 'breaking'
         ):
             return level
-        steps = _steps_to(whole, cause.key, through_alternatives=False)
+        steps = _steps_to(enclosing, nested.key, through_alternatives=False)
         if steps is None:
             return level
         if direction == 'response':
-            whole = SchemaPair(old=whole.new, new=whole.old)
-            cause = SchemaPair(old=cause.new, new=cause.old)
+            enclosing = SchemaPair(old=enclosing.new, new=enclosing.old)
+            nested = SchemaPair(old=nested.new, new=nested.old)
         try:
-            taken = self._taken(whole, cause, steps)
+            taken = self._taken(enclosing, nested, steps)
         except ValueError:
             return level
         if taken.satisfiability() == Satisfiability.YES:
@@ -300,65 +300,65 @@ class Witnesses:
 
     def losing(
         self,
-        whole: SchemaPair,
-        causes: list[SchemaPair],
+        enclosing: SchemaPair,
+        nested_pairs: list[SchemaPair],
         level: Level,
         direction: Direction,
     ) -> list[SchemaPair]:
-        """Causes without those whose lost values the whole schema keeps."""
-        if level != 'breaking' or len(causes) == 1:
-            return causes
+        """Nested pairs whose lost values the enclosing schema loses too."""
+        if level != 'breaking' or len(nested_pairs) == 1:
+            return nested_pairs
         return [
-            cause
-            for cause in causes
-            if not self._is_kept(whole, cause, direction)
-        ] or causes
+            nested
+            for nested in nested_pairs
+            if not self._is_still_accepted(enclosing, nested, direction)
+        ] or nested_pairs
 
-    def _is_kept(
+    def _is_still_accepted(
         self,
-        whole: SchemaPair,
-        cause: SchemaPair,
+        enclosing: SchemaPair,
+        nested: SchemaPair,
         direction: Direction,
     ) -> bool:
-        """Whether the whole schema keeps every value the cause loses."""
-        steps = _steps_to(whole, cause.key, through_alternatives=True)
+        """Whether every value the nested schema loses is still accepted."""
+        steps = _steps_to(enclosing, nested.key, through_alternatives=True)
         if steps is None:
             return False
         if direction == 'response':
-            whole = SchemaPair(old=whole.new, new=whole.old)
-            cause = SchemaPair(old=cause.new, new=cause.old)
+            enclosing = SchemaPair(old=enclosing.new, new=enclosing.old)
+            nested = SchemaPair(old=nested.new, new=nested.old)
         lost = None
         with contextlib.suppress(ValueError):
-            lost = self._taken(whole, cause, steps).subtract(
-                self._levels.canonicalize(whole.new),
+            lost = self._taken(enclosing, nested, steps).subtract(
+                self._levels.canonicalize(enclosing.new),
             )
         return lost is not None and lost.satisfiability() == Satisfiability.NO
 
     def _taken(
         self,
-        whole: SchemaPair,
-        cause: SchemaPair,
+        enclosing: SchemaPair,
+        nested: SchemaPair,
         steps: list[_Step],
     ) -> jsonschema_rs.CanonicalSchema:
         """Old values that hold a value only the old nested schema accepts."""
-        witness: JsonObject = {
+        holding_lost: JsonObject = {
             ALL_OF: [
-                {REFERENCE: uri(cause.old)},
-                {'not': {REFERENCE: uri(cause.new)}},
+                {REFERENCE: uri(nested.old)},
+                {'not': {REFERENCE: uri(nested.new)}},
             ],
         }
         for step in reversed(steps):
-            witness = step.holding(witness)
-        return self._levels.canonicalize(whole.old).intersect(
-            _canonical_limit(witness, self._registry),
+            holding_lost = step.holding(holding_lost)
+        return self._levels.canonicalize(enclosing.old).intersect(
+            _canonical_limit(holding_lost, self._registry),
         )
 
 
 @final
-class Rests:
+class StrippedSchemas:
     """Compares schemas without what both sides have nested in them."""
 
-    __slots__ = ('_differences', '_kept', '_registry')
+    __slots__ = ('_compatible', '_differences', '_registry')
 
     def __init__(
         self,
@@ -368,33 +368,33 @@ class Rests:
         """Compare schemas where the given differences are found."""
         self._registry = registry
         self._differences = differences
-        self._kept: dict[ComparedKey, bool] = {}
+        self._compatible: dict[ComparedKey, bool] = {}
 
-    def is_kept(self, pair: SchemaPair, direction: Direction) -> bool:
+    def is_compatible(self, pair: SchemaPair, direction: Direction) -> bool:
         """Whether the schemas are compatible apart from shared nested ones."""
         compared = _compared(pair, direction)
-        if compared not in self._kept:
-            self._kept[compared] = self._is_kept(pair, direction)
-        return self._kept[compared]
+        if compared not in self._compatible:
+            self._compatible[compared] = self._is_compatible(pair, direction)
+        return self._compatible[compared]
 
-    def _is_kept(self, pair: SchemaPair, direction: Direction) -> bool:
+    def _is_compatible(self, pair: SchemaPair, direction: Direction) -> bool:
         alternatives = self._differences.shared_alternatives(pair)
-        old_rest = _rest(
+        old_stripped = _stripped(
             pair.old,
             pair,
             [alternative.old for alternative in alternatives],
         )
-        new_rest = _rest(
+        new_stripped = _stripped(
             pair.new,
             pair,
             [alternative.new for alternative in alternatives],
         )
-        if self._differences.unchanged.includes(old_rest, new_rest):
+        if self._differences.unchanged.includes(old_stripped, new_stripped):
             return True
         try:
             containment = _containment(
-                canonicalize_rest(old_rest, self._registry),
-                canonicalize_rest(new_rest, self._registry),
+                canonicalize_inline(old_stripped, self._registry),
+                canonicalize_inline(new_stripped, self._registry),
                 direction,
             )
         except ValueError:
@@ -421,7 +421,7 @@ def _containment(
     return old_accepted.covers(new_accepted)
 
 
-def _rest(
+def _stripped(
     schema: Node,
     pair: SchemaPair,
     alternatives: list[Node],
@@ -430,29 +430,29 @@ def _rest(
 
     Alternatives that both sides have accept nothing.
     """
-    rest = {
+    stripped = {
         **_without_alternatives(schema.spec, alternatives),
         **{keyword: {} for keyword in pair.shared_keywords},
     }
-    if pair.shared_first_items:
-        rest[FIRST_ITEMS] = [{} for _ in pair.shared_first_items]
-    properties = rest.get(PROPERTIES)
+    if pair.shared_prefix_items:
+        stripped[PREFIX_ITEMS] = [{} for _ in pair.shared_prefix_items]
+    properties = stripped.get(PROPERTIES)
     if is_object(properties):
-        rest[PROPERTIES] = {
+        stripped[PROPERTIES] = {
             **properties,
             **{name: {} for name in pair.shared_properties},
         }
-    return dataclasses.replace(schema, spec=rest)
+    return dataclasses.replace(schema, spec=stripped)
 
 
 def _without_alternatives(
     schema: JsonObject,
     alternatives: list[Node],
 ) -> JsonObject:
-    rest = dict(schema)
+    stripped = dict(schema)
     for alternative in alternatives:
         *_, keyword, index = alternative.pointer.split('/')
-        offered = list(as_list(rest[keyword]))
+        offered = list(as_list(stripped[keyword]))
         offered[int(index)] = {'not': {}}
-        rest[keyword] = offered
-    return rest
+        stripped[keyword] = offered
+    return stripped

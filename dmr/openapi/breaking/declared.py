@@ -10,6 +10,7 @@ from dmr.openapi.breaking.changes import Direction, JsonObject, Level
 from dmr.openapi.breaking.documents import Finding, Node, PairKey, uri
 from dmr.openapi.breaking.engine import NEW_URI, OLD_URI, schema_registry
 from dmr.openapi.breaking.keywords import (
+    ADDITIONAL_PROPERTIES,
     ALL_OF,
     DATA_KEYWORDS,
     NAMED_SCHEMAS,
@@ -18,7 +19,6 @@ from dmr.openapi.breaking.keywords import (
     REFERENCE,
     REQUIRED,
     SCHEMA,
-    UNDECLARED,
 )
 from dmr.openapi.breaking.messages import without
 from dmr.openapi.breaking.pointers import (
@@ -132,7 +132,7 @@ def declared_alike(
         one_sided.compare(paired.old, paired.new)
         one_sided.compare(paired.new, paired.old)
     return (
-        _forgetting(
+        _with_removed(
             old,
             _declared_apart(old, new, one_sided.pointers(OLD_URI)),
             _Walk(
@@ -140,7 +140,7 @@ def declared_alike(
                 followed=frozenset(key.old for key in differences.followed),
             ),
         ),
-        _forgetting(
+        _with_removed(
             new,
             _declared_apart(new, old, one_sided.pointers(NEW_URI)),
             _Walk(
@@ -160,28 +160,26 @@ class _Walk:
     followed: frozenset[str]
 
 
-def _forgetting(
+def _with_removed(
     document: DumpedSchema,
     pointers: list[str],
     walk: _Walk,
 ) -> DumpedSchema:
-    """A forgotten property no longer uses the schemas it refers to."""
-    forgotten = [
+    """A removed property no longer uses the schemas it refers to."""
+    removed = [
         pointer for pointer in pointers if not _is_referenced(document, pointer)
     ]
-    while forgotten:
-        forgetting = copy.deepcopy(document)
-        for forgotten_pointer in forgotten:
-            _forget(forgetting, forgotten_pointer)
-        kept = _kept_schemas(forgetting, walk)
-        remembered = {
-            pointer for pointer in forgotten if is_within(pointer, kept)
+    while removed:
+        trimmed = copy.deepcopy(document)
+        for removed_pointer in removed:
+            _remove_property(trimmed, removed_pointer)
+        read = _read_schemas(trimmed, walk)
+        still_read = {
+            pointer for pointer in removed if is_within(pointer, read)
         }
-        if not remembered:
-            return forgetting
-        forgotten = [
-            pointer for pointer in forgotten if pointer not in remembered
-        ]
+        if not still_read:
+            return trimmed
+        removed = [pointer for pointer in removed if pointer not in still_read]
     return document
 
 
@@ -285,7 +283,7 @@ def _declared_properties(
     )
 
 
-def _kept_schemas(document: DumpedSchema, walk: _Walk) -> set[str]:
+def _read_schemas(document: DumpedSchema, walk: _Walk) -> set[str]:
     """Schemas a comparison reads without pairing them with a counterpart."""
     return _reaching(
         document,
@@ -448,7 +446,7 @@ def _is_open_object(schema: JsonObject) -> bool:
     """Whether undeclared properties are accepted with any value."""
     return (
         schema.get('type') == 'object'
-        and schema.get(UNDECLARED, True) is True
+        and schema.get(ADDITIONAL_PROPERTIES, True) is True
         and has_only(schema, OWN_PROPERTIES)
     )
 
@@ -461,7 +459,7 @@ def _is_referenced(document: JsonObject, pointer: str) -> bool:
     )
 
 
-def _forget(document: JsonObject, pointer: str) -> None:
+def _remove_property(document: JsonObject, pointer: str) -> None:
     schema, _, name = pointer.rpartition('/')
     as_object(found_at(document, schema)).pop(unescape(name))
 

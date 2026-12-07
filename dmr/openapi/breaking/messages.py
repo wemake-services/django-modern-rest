@@ -13,11 +13,11 @@ from dmr.internal.compat import frozen
 from dmr.openapi.breaking.changes import Change, Direction, JsonObject
 from dmr.openapi.breaking.documents import Finding, Node, uri
 from dmr.openapi.breaking.keywords import (
-    PATTERNS,
+    ADDITIONAL_PROPERTIES,
+    PATTERN_PROPERTIES,
     PROPERTIES,
     REFERENCE,
     REQUIRED,
-    UNDECLARED,
 )
 from dmr.openapi.breaking.pointers import (
     as_list,
@@ -69,15 +69,15 @@ class _Measure:
     def subject(
         self,
         differing: JsonObject,
-        whole: JsonObject,
+        accepted: JsonObject,
     ) -> Subject | None:
         """Bounds that the whole schema has do not tell the difference."""
         bounds = (self.lower, self.upper)
-        if without(differing, bounds) != without(whole, bounds):
+        if without(differing, bounds) != without(accepted, bounds):
             return None
         limits = self._limits(
-            _own_bound(differing, whole, self.lower),
-            _own_bound(differing, whole, self.upper),
+            _own_bound(differing, accepted, self.lower),
+            _own_bound(differing, accepted, self.upper),
         )
         return Subject(name=' '.join((self.named, *limits)))
 
@@ -265,16 +265,19 @@ def _undeclared_limits(
     wider: JsonObject,
     narrower: JsonObject,
 ) -> Iterator[_Limit]:
-    if narrower.get(UNDECLARED) is False and wider.get(UNDECLARED) is not False:
+    if (
+        narrower.get(ADDITIONAL_PROPERTIES) is False
+        and wider.get(ADDITIONAL_PROPERTIES) is not False
+    ):
         yield _Limit(
             schema={
-                UNDECLARED: False,
+                ADDITIONAL_PROPERTIES: False,
                 **{
                     keyword: dict.fromkeys(
                         as_object(narrower.get(keyword)),
                         True,
                     )
-                    for keyword in (PROPERTIES, PATTERNS)
+                    for keyword in (PROPERTIES, PATTERN_PROPERTIES)
                 },
             },
             messages={
@@ -289,7 +292,10 @@ def referenced_name(reference: str) -> str:
     return unescape(unquote(reference.rpartition('/')[2]))
 
 
-def schema_subject(differing: JsonObject, whole: JsonObject) -> Subject | None:
+def schema_subject(
+    differing: JsonObject,
+    accepted: JsonObject,
+) -> Subject | None:
     """Names what a simple schema accepts."""
     keywords = differing.keys()
     if keywords == {'type'}:
@@ -300,7 +306,7 @@ def schema_subject(differing: JsonObject, whole: JsonObject) -> Subject | None:
         return _constants(differing['enum'])
     type_name = differing.get('type')
     measure = _MEASURES.get(type_name) if isinstance(type_name, str) else None
-    return None if measure is None else measure.subject(differing, whole)
+    return None if measure is None else measure.subject(differing, accepted)
 
 
 def _types(found: Json) -> Subject:
@@ -354,11 +360,11 @@ def listed_subject(names: list[str], *, is_plural: bool) -> Subject:
 
 def _own_bound(
     differing: JsonObject,
-    whole: JsonObject,
+    accepted: JsonObject,
     keyword: str,
 ) -> int | None:
     bound = differing.get(keyword)
-    if isinstance(bound, int) and bound != whole.get(keyword):
+    if isinstance(bound, int) and bound != accepted.get(keyword):
         return bound
     return None
 

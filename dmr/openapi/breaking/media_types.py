@@ -31,7 +31,11 @@ def _covers(media_range: str, media_type: str) -> bool:
     )
 
 
-def _is_kept_as(media_type: str, candidate: str, direction: Direction) -> bool:
+def _is_covered_by(
+    media_type: str,
+    candidate: str,
+    direction: Direction,
+) -> bool:
     """Requests can be accepted more widely, responses sent more narrowly."""
     if direction == 'request':
         return _covers(candidate, media_type)
@@ -65,30 +69,30 @@ def _media_type_pairs(
     yield from pairs
 
 
-def _unkept_media_type(
+def _uncovered_media_type(
     media_type: str,
     old_media: Node,
     new_content: Node,
     direction: Direction,
 ) -> Finding:
-    """A range and the media types in it are kept in part."""
-    partly_kept = [
+    """A range and the media types in it are covered in part."""
+    partly_covered = [
         candidate
         for candidate in new_content.spec
-        if _is_kept_as(candidate, media_type, direction)
+        if _is_covered_by(candidate, media_type, direction)
     ]
-    if not partly_kept:
+    if not partly_covered:
         return Finding(
             location=old_media.pointer,
             message=REMOVED_MEDIA_TYPE[direction].format(media_type),
         )
-    still_same = partly_kept if direction == 'request' else [media_type]
+    still_same = partly_covered if direction == 'request' else [media_type]
     listed = listed_subject(
-        [f'"{kept}"' for kept in still_same],
+        [f'"{same}"' for same in still_same],
         is_plural=True,
     )
     return Finding(
-        location=new_content.referenced(partly_kept[0]).pointer,
+        location=new_content.referenced(partly_covered[0]).pointer,
         message=Subject(
             name=f'media types other than {listed.name}',
         ).message(direction),
@@ -104,10 +108,10 @@ def media_type_changes(
     """Changes in the media types and in their schemas."""
     for media_type in old_content.spec:
         if not any(
-            _is_kept_as(media_type, candidate, direction)
+            _is_covered_by(media_type, candidate, direction)
             for candidate in new_content.spec
         ):
-            yield _unkept_media_type(
+            yield _uncovered_media_type(
                 media_type,
                 old_content.referenced(media_type),
                 new_content,

@@ -10,7 +10,7 @@ from dmr.openapi.breaking.declared import ComparedSchemas, OwnDeclarations
 from dmr.openapi.breaking.documents import Finding, Node, PairKey
 from dmr.openapi.breaking.engine import STRUCTURED_LEVELS
 from dmr.openapi.breaking.keywords import MAX_COMPARED
-from dmr.openapi.breaking.levels import Levels, Rests, Witnesses
+from dmr.openapi.breaking.levels import BreakingValues, Levels, StrippedSchemas
 from dmr.openapi.breaking.schemas import (
     Differences,
     SchemaPair,
@@ -26,11 +26,11 @@ class SchemaComparison:
     """Finds where JSON Schemas stopped being compatible."""
 
     __slots__ = (
+        '_breaking_values',
         '_declarations',
         '_differences',
         '_levels',
-        '_rests',
-        '_witnesses',
+        '_stripped',
     )
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
@@ -38,8 +38,8 @@ class SchemaComparison:
         self._declarations = OwnDeclarations()
         self._differences = Differences(registry)
         self._levels = Levels(registry)
-        self._rests = Rests(registry, self._differences)
-        self._witnesses = Witnesses(registry, self._levels)
+        self._stripped = StrippedSchemas(registry, self._differences)
+        self._breaking_values = BreakingValues(registry, self._levels)
 
     def findings(
         self,
@@ -54,28 +54,32 @@ class SchemaComparison:
             level = self._levels.level(pair, direction)
             if level is None:
                 continue
-            causes = self._witnesses.losing(
+            nested_pairs = self._breaking_values.losing(
                 pair,
                 self._explaining(pair, direction),
                 level,
                 direction,
             )
-            for cause in causes:
-                cause_level = self._witnesses.level(
+            for nested_pair in nested_pairs:
+                nested_level = self._breaking_values.level(
                     pair,
-                    cause,
-                    self._levels.cause_level(
-                        cause,
+                    nested_pair,
+                    self._levels.nested_level(
+                        nested_pair,
                         level,
                         direction,
-                        is_only=len(causes) == 1,
+                        is_only=len(nested_pairs) == 1,
                     ),
                     direction,
                 )
                 yield Finding(
-                    location=cause.new.pointer,
-                    message=self._levels.message(cause, cause_level, direction),
-                    level=cause_level,
+                    location=nested_pair.new.pointer,
+                    message=self._levels.message(
+                        nested_pair,
+                        nested_level,
+                        direction,
+                    ),
+                    level=nested_level,
                 )
 
     def structured_level(
@@ -102,9 +106,9 @@ class SchemaComparison:
     ) -> list[SchemaPair]:
         """Nested schemas that differ, or the schema itself without them."""
         located: dict[PairKey, list[SchemaPair]] = {}
-        causes = self._located(pair, direction, located)
-        if causes or self._declarations.explain(located):
-            return causes
+        nested_pairs = self._located(pair, direction, located)
+        if nested_pairs or self._declarations.explain(located):
+            return nested_pairs
         return [self._differences.resolved(pair)]
 
     def _located(
@@ -120,32 +124,32 @@ class SchemaComparison:
         pair = self._declarations.shared(self._differences.resolved(written))
         if pair.key not in located:
             located[pair.key] = []
-            located[pair.key] = self._causes(pair, direction, located)
+            located[pair.key] = self._nested_pairs(pair, direction, located)
         return located[pair.key]
 
-    def _causes(
+    def _nested_pairs(
         self,
         pair: SchemaPair,
         direction: Direction,
         located: dict[PairKey, list[SchemaPair]],
     ) -> list[SchemaPair]:
-        if len(located) > MAX_COMPARED or not self._rests.is_kept(
+        if len(located) > MAX_COMPARED or not self._stripped.is_compatible(
             pair,
             direction,
         ):
             return [pair]
-        causes = {
-            cause.key: cause
+        nested_pairs = {
+            nested_pair.key: nested_pair
             for nested in self._differences.nested(pair)
             if not self._is_covered(nested, direction)
-            for cause in self._located(nested, direction, located)
+            for nested_pair in self._located(nested, direction, located)
         }
-        if len(causes) > 1 and not any(
-            self._levels.level(cause, direction) == 'breaking'
-            for cause in causes.values()
+        if len(nested_pairs) > 1 and not any(
+            self._levels.level(nested_pair, direction) == 'breaking'
+            for nested_pair in nested_pairs.values()
         ):
             return [pair]
-        return list(causes.values())
+        return list(nested_pairs.values())
 
     def _is_covered(self, written: SchemaPair, direction: Direction) -> bool:
         """Compatible where the schemas differ, or as they are written."""

@@ -12,15 +12,15 @@ STATUS_RANGE_SUFFIX: Final = 'XX'
 WILDCARD: Final = '*'
 SECURITY: Final = 'security'
 PROPERTIES: Final = 'properties'
-PATTERNS: Final = 'patternProperties'
-FIRST_ITEMS: Final = 'prefixItems'
+PATTERN_PROPERTIES: Final = 'patternProperties'
+PREFIX_ITEMS: Final = 'prefixItems'
 EACH_ITEM: Final = 'items'
-ALTERNATIVES: Final = 'anyOf'
-EXCLUSIVE: Final = 'oneOf'
+ANY_OF: Final = 'anyOf'
+ONE_OF: Final = 'oneOf'
 REFERENCE: Final = '$ref'
 REQUIRED: Final = 'required'
 ALL_OF: Final = 'allOf'
-UNDECLARED: Final = 'additionalProperties'
+ADDITIONAL_PROPERTIES: Final = 'additionalProperties'
 REFERENCE_KEYWORDS: Final = frozenset((REFERENCE, '$dynamicRef'))
 SCALAR_TYPES: Final = frozenset((
     'string',
@@ -57,7 +57,7 @@ OWN_PROPERTIES: Final = frozenset((
     'type',
     PROPERTIES,
     REQUIRED,
-    UNDECLARED,
+    ADDITIONAL_PROPERTIES,
     'dependentRequired',
     'minProperties',
     'maxProperties',
