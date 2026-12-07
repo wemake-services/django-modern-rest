@@ -98,6 +98,8 @@ _PREFIXED_STYLES: Final = frozenset(('label', 'matrix'))
 _EXPLODED_STYLES: Final = frozenset(('form', 'cookie'))
 _CONTENT_TYPE: Final = 'content-type'
 _SCHEMA: Final = 'schema'
+_ANCHOR: Final = '$anchor'
+_IDENTIFIER: Final = '$id'
 _MEDIA_TYPES: Final = 'content'
 _SCHEMA_KEYWORDS: Final = (_SCHEMA, 'itemSchema')
 _DESCRIBED_BY: Final = frozenset((*_SCHEMA_KEYWORDS, _MEDIA_TYPES))
@@ -1839,6 +1841,8 @@ def find_breaking_changes(
     """
     for document in (old, new):
         _validate_version(document)
+    old = _referring_by_pointer(old)
+    new = _referring_by_pointer(new)
     compared = _compared_schemas(old, new)
     described = _described_alike(old, new, compared.undescribed)
     old, new = _declared_alike(described.old, described.new, compared)
@@ -1849,6 +1853,90 @@ def find_breaking_changes(
         )
         for change in _detected(old, new)
     ]
+
+
+@final
+class _NamedSchemas:
+    """Pointers to the schemas that declare ``$anchor`` or ``$id``."""
+
+    __slots__ = ('anchors', 'identifiers')
+
+    def __init__(self) -> None:
+        self.anchors: dict[str, list[str]] = {}
+        self.identifiers: dict[str, str] = {}
+
+    def collect(self, found: Json, pointer: str) -> None:
+        nested: Iterable[tuple[str | int, Json]] = ()
+        if _is_list(found):
+            nested = enumerate(found)
+        elif _is_object(found):
+            self._declare(found, pointer)
+            nested = [
+                (keyword, inner)
+                for keyword, inner in found.items()
+                if keyword not in _DATA_KEYWORDS
+            ]
+        for key, element in nested:
+            self.collect(element, _join(pointer, key))
+
+    def pointer(self, reference: str, base: str) -> str | None:
+        """Where a reference leads from a schema with the given base."""
+        identifier, _, fragment = reference.partition('#')
+        if identifier and identifier not in self.identifiers:
+            return None
+        base = self.identifiers.get(identifier, base)
+        if not fragment or fragment.startswith('/'):
+            return f'{base}{fragment}'
+        declared = self.anchors.get(fragment, [])
+        return declared[0] if len(declared) == 1 else None
+
+    def rewritten(self, found: Json, base: str, pointer: str) -> Json:
+        """References as pointers from the document root."""
+        if _is_list(found):
+            return [
+                self.rewritten(element, base, _join(pointer, index))
+                for index, element in enumerate(found)
+            ]
+        if not _is_object(found):
+            return found
+        if isinstance(found.get(_IDENTIFIER), str):
+            base = pointer
+        return {
+            keyword: self._keyword(keyword, inner, base, pointer)
+            for keyword, inner in found.items()
+        }
+
+    def _declare(self, schema: _JsonObject, pointer: str) -> None:
+        anchor = schema.get(_ANCHOR)
+        if isinstance(anchor, str):
+            self.anchors.setdefault(anchor, []).append(pointer)
+        identifier = schema.get(_IDENTIFIER)
+        if isinstance(identifier, str):
+            self.identifiers[identifier] = pointer
+
+    def _keyword(
+        self,
+        keyword: str,
+        found: Json,
+        base: str,
+        pointer: str,
+    ) -> Json:
+        if keyword in _DATA_KEYWORDS:
+            return found
+        if keyword == _REFERENCE and isinstance(found, str):
+            target = self.pointer(found, base)
+            return found if target is None else f'#{quote(target, safe="/~")}'
+        return self.rewritten(found, base, _join(pointer, keyword))
+
+
+def _referring_by_pointer(document: DumpedSchema) -> DumpedSchema:
+    """A document where references name no ``$anchor`` or ``$id``."""
+    dumped = json.dumps(document)
+    if _ANCHOR not in dumped and _IDENTIFIER not in dumped:
+        return document
+    named = _NamedSchemas()
+    named.collect(document, '')
+    return _as_object(named.rewritten(document, '', ''))
 
 
 def _detected(old: DumpedSchema, new: DumpedSchema) -> list[Change]:

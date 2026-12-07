@@ -4,6 +4,7 @@ import itertools
 from collections.abc import Callable
 from typing import Final, final
 
+import jsonschema_rs
 import pytest
 
 from dmr.openapi.breaking import Change, find_breaking_changes
@@ -145,6 +146,25 @@ _USER_WITH_AGE: Final = {
     **object_schema(name=STRING, age=INTEGER),
     'required': ['name'],
 }
+_LONG_STRINGS_LOST: Final = (
+    'strings longer than 5 characters are no longer accepted'
+)
+_ANCHORED_CHOICE: Final = {
+    '$anchor': 'user',
+    'allOf': [{'enum': [{'$ref': '#user'}, 1]}],
+}
+_BY_ANCHOR: Final = {'$ref': '#user'}
+
+
+def _with_alias(name: DumpedSchema) -> DumpedSchema:
+    return {
+        '$id': _USER_ID,
+        **object_schema(name=name, alias={'$ref': '#/properties/name'}),
+    }
+
+
+_USER_ID: Final = 'https://example.com/schemas/user'
+_BY_ID: Final = {'$ref': _USER_ID}
 _NAMED_USER: Final = {
     **object_schema(name=STRING, kind={'anyOf': [{'const': True}, NOTHING]}),
     'required': ['kind', 'name'],
@@ -1100,6 +1120,21 @@ def test_narrowed_schema(
             id='alternatives-reordered',
         ),
         pytest.param(
+            receiving(_BY_ANCHOR, User=_ANCHORED_CHOICE),
+            receiving(_BY_ANCHOR, User=_ANCHORED_CHOICE),
+            id='schema-referenced-by-anchor-untouched',
+        ),
+        pytest.param(
+            receiving(_BY_ANCHOR, User={**SHORT_STRING, '$anchor': 'user'}),
+            receiving(_BY_ANCHOR, User={**STRING, '$anchor': 'user'}),
+            id='schema-referenced-by-anchor-widened',
+        ),
+        pytest.param(
+            receiving(_BY_ID, User={**SHORT_STRING, '$id': _USER_ID}),
+            receiving(_BY_ID, User={**STRING, '$id': _USER_ID}),
+            id='schema-referenced-by-id-widened',
+        ),
+        pytest.param(
             receiving({**object_schema(name=STRING), 'examples': [_LINK]}),
             receiving({**object_schema(name=STRING), 'examples': [_LINK]}),
             id='reference-like-example-untouched',
@@ -1396,6 +1431,63 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             ),
             [narrowed(BODY_LOCATION, 'property "age" became required')],
             id='referenced-schema-replaced-with-stricter-inline-one',
+        ),
+        pytest.param(
+            receiving(_BY_ANCHOR, User={**STRING, '$anchor': 'user'}),
+            receiving(_BY_ANCHOR, User={**SHORT_STRING, '$anchor': 'user'}),
+            [narrowed('#/components/schemas/User', _LONG_STRINGS_LOST)],
+            id='schema-referenced-by-anchor-narrowed',
+        ),
+        pytest.param(
+            receiving(_BY_ID, User={**STRING, '$id': _USER_ID}),
+            receiving(_BY_ID, User={**SHORT_STRING, '$id': _USER_ID}),
+            [narrowed('#/components/schemas/User', _LONG_STRINGS_LOST)],
+            id='schema-referenced-by-id-narrowed',
+        ),
+        pytest.param(
+            receiving(
+                {'$ref': f'{_USER_ID}#/properties/name'},
+                User={**object_schema(name=STRING), '$id': _USER_ID},
+            ),
+            receiving(
+                {'$ref': f'{_USER_ID}#/properties/name'},
+                User={**object_schema(name=SHORT_STRING), '$id': _USER_ID},
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/User/properties/name',
+                    _LONG_STRINGS_LOST,
+                ),
+            ],
+            id='schema-referenced-by-id-and-pointer-narrowed',
+        ),
+        pytest.param(
+            receiving(_BY_ID, User=_with_alias(STRING)),
+            receiving(_BY_ID, User=_with_alias(SHORT_STRING)),
+            [
+                narrowed(
+                    '#/components/schemas/User/properties/name',
+                    _LONG_STRINGS_LOST,
+                ),
+            ],
+            id='schema-referenced-from-inside-its-id-narrowed',
+        ),
+        pytest.param(
+            receiving(
+                _BY_ANCHOR,
+                User={'$anchor': 'user', 'enum': [_BY_ANCHOR]},
+            ),
+            receiving(
+                _BY_ANCHOR,
+                User={'$anchor': 'user', 'enum': [ref('schemas', 'User')]},
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/User',
+                    'value {"$ref": "#user"} is no longer accepted',
+                ),
+            ],
+            id='reference-like-enum-value-changed-next-to-anchor',
         ),
         pytest.param(
             returning(
@@ -2891,3 +2983,29 @@ def test_documents_are_not_changed() -> None:
 
     assert find_breaking_changes(old, new) == []
     assert new == expected
+
+
+@pytest.mark.parametrize(
+    'document',
+    [
+        pytest.param(
+            receiving(
+                _BY_ANCHOR,
+                User={**STRING, '$anchor': 'user'},
+                Admin={**STRING, '$anchor': 'user'},
+            ),
+            id='anchor-declared-twice',
+        ),
+        pytest.param(
+            receiving(
+                {'$ref': 'https://example.com/schemas/missing'},
+                User={**STRING, '$id': _USER_ID},
+            ),
+            id='unknown-id-next-to-a-known-one',
+        ),
+    ],
+)
+def test_unresolvable_reference(*, document: DumpedSchema) -> None:
+    """Ensures that a reference that leads nowhere is an error."""
+    with pytest.raises(jsonschema_rs.ReferencingError):
+        find_breaking_changes(document, document)
