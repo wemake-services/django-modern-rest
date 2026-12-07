@@ -703,7 +703,11 @@ class _Levels:
             (
                 limit.messages[direction]
                 for limit in _object_limits(wider, narrower)
-                if _is_limited_to(accepted, kept, limit.schema)
+                if _is_limited_to(
+                    accepted,
+                    kept,
+                    _canonical_limit(limit.schema, self._registry),
+                )
             ),
             None,
         )
@@ -720,19 +724,25 @@ class _Levels:
         return _as_level(containment)
 
 
+def _canonical_limit(
+    limit: _JsonObject,
+    registry: jsonschema_rs.Registry,
+) -> jsonschema_rs.CanonicalSchema:
+    return jsonschema_rs.canonicalize(
+        limit,
+        registry=registry,
+        draft=_DRAFT,
+        validate_formats=True,
+    )
+
+
 def _is_limited_to(
     accepted: jsonschema_rs.CanonicalSchema,
     kept: jsonschema_rs.CanonicalSchema,
-    limit: _JsonObject,
+    limit: jsonschema_rs.CanonicalSchema,
 ) -> bool:
     """Whether some values satisfy the limit and all of them are kept."""
-    limited = accepted.intersect(
-        jsonschema_rs.canonicalize(
-            limit,
-            draft=_DRAFT,
-            validate_formats=True,
-        ),
-    )
+    limited = accepted.intersect(limit)
     if limited.satisfiability() == _Satisfiability.NO:
         return False
     return kept.covers(limited) == _Containment.YES
@@ -1764,6 +1774,7 @@ class _Limit:
 
 def _object_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
     yield from _required_limits(wider.spec, narrower.spec)
+    yield from _replaced_limits(wider, narrower)
     yield from _undeclared_limits(wider.spec, narrower.spec)
     yield from _dropped_limits(
         wider.child(_PROPERTIES).spec,
@@ -1821,6 +1832,33 @@ def _required_limits(
             messages={
                 'request': f'{named} became required',
                 'response': f'{named} may now be missing',
+            },
+        )
+
+
+def _replaced_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
+    """Properties that only the narrower schema declares, some required."""
+    declared = narrower.child(_PROPERTIES)
+    own = [
+        name
+        for name in declared.spec
+        if name not in wider.child(_PROPERTIES).spec
+    ]
+    required = _as_list(narrower.spec.get(_REQUIRED))
+    replaced = _properties([name for name in own if name in required])
+    if replaced is not None:
+        named = replaced.subject.name
+        yield _Limit(
+            schema={
+                _REQUIRED: list(replaced.names),
+                _PROPERTIES: {
+                    name: {_REFERENCE: _uri(declared.child(name))}
+                    for name in own
+                },
+            },
+            messages={
+                'request': f'required {named} added',
+                'response': f'required {named} removed',
             },
         )
 

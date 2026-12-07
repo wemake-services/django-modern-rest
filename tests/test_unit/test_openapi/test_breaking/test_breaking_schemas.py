@@ -1842,6 +1842,84 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='optional-response-property-replaced-with-required-one',
         ),
         pytest.param(
+            returning(
+                {
+                    **object_schema(code=ref('schemas', 'Code')),
+                    'required': ['code'],
+                },
+                Code=INTEGER,
+            ),
+            returning(
+                object_schema(check_code=ref('schemas', 'Code')),
+                Code=INTEGER,
+            ),
+            [
+                widened(
+                    RESPONSE_LOCATION,
+                    'required property "code" removed',
+                ),
+            ],
+            id='required-referencing-property-replaced-with-another',
+        ),
+        pytest.param(
+            receiving(object_schema(tag=STRING)),
+            receiving({
+                **object_schema(name=STRING),
+                'required': ['name'],
+                'maxProperties': 3,
+            }),
+            [narrowed(BODY_LOCATION)],
+            id='required-property-replaced-and-properties-limited',
+        ),
+        pytest.param(
+            receiving(object_schema(tag=STRING)),
+            receiving({**object_schema(name=STRING), 'required': ['name']}),
+            [
+                narrowed(
+                    BODY_LOCATION,
+                    'required property "name" added',
+                ),
+            ],
+            id='optional-request-property-replaced-with-required-one',
+        ),
+        pytest.param(
+            returning({
+                **object_schema(name=STRING, age=INTEGER),
+                'required': ['name', 'age'],
+            }),
+            returning(object_schema(tag=STRING)),
+            [
+                widened(
+                    RESPONSE_LOCATION,
+                    'required properties "name" and "age" removed',
+                ),
+            ],
+            id='several-required-response-properties-replaced',
+        ),
+        pytest.param(
+            returning({
+                **object_schema(code=INTEGER, note=STRING),
+                'required': ['code'],
+            }),
+            returning(object_schema(check_code=INTEGER, check_note=STRING)),
+            [
+                widened(
+                    RESPONSE_LOCATION,
+                    'required property "code" removed',
+                ),
+            ],
+            id='required-and-optional-response-properties-replaced',
+        ),
+        pytest.param(
+            returning({**object_schema(name=STRING), 'required': ['name']}),
+            returning({
+                **object_schema(tag=STRING),
+                'additionalProperties': False,
+            }),
+            [widened(RESPONSE_LOCATION)],
+            id='required-response-property-replaced-in-closed-object',
+        ),
+        pytest.param(
             receiving(
                 _either('anyOf', 'Name', 'Age', 'Nothing'),
                 Name=STRING,
