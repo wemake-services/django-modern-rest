@@ -444,9 +444,10 @@ def _declared_only_by(declaring: Node, other: Node) -> frozenset[str]:
 
 def _is_open_object(schema: JsonObject) -> bool:
     """Whether undeclared properties are accepted with any value."""
+    undeclared = schema.get(ADDITIONAL_PROPERTIES, True)
     return (
         schema.get('type') == 'object'
-        and schema.get(ADDITIONAL_PROPERTIES, True) is True
+        and (undeclared is True or (is_object(undeclared) and not undeclared))
         and has_only(schema, OWN_PROPERTIES)
     )
 

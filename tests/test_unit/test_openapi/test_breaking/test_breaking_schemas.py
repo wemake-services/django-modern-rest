@@ -1413,6 +1413,14 @@ def test_narrowed_schema(
             id='optional-property-added-to-request-and-response',
         ),
         pytest.param(
+            receiving({'type': 'object', 'additionalProperties': {}}),
+            receiving({
+                **object_schema(name=STRING),
+                'additionalProperties': {},
+            }),
+            id='optional-property-added-where-any-schema-allows-undeclared',
+        ),
+        pytest.param(
             receiving(ref('schemas', 'Node'), Node=_node()),
             receiving(
                 ref('schemas', 'Node'),
