@@ -616,15 +616,53 @@ class _Alternatives:
 
 
 @final
+class _UnchangedSchemas:
+    """Finds schemas that are written the same way on both sides."""
+
+    __slots__ = ('_same_targets',)
+
+    def __init__(self) -> None:
+        # Whether everything a reference leads to is equal on both sides:
+        self._same_targets: dict[str, bool] = {}
+
+    def includes(self, old: _Node, new: _Node) -> bool:
+        """Equal schemas with equal reference targets accept the same values."""
+        return _is_same(old.spec, new.spec) and all(
+            self._has_same_targets(old, new, reference)
+            for reference in _references(old.spec)
+        )
+
+    def _has_same_targets(self, old: _Node, new: _Node, reference: str) -> bool:
+        followed: set[str] = set()
+        pending = [reference]
+        while pending:
+            found = pending.pop()
+            if found in followed or self._same_targets.get(found):
+                continue
+            followed.add(found)
+            old_target = _looked_up(old, found)
+            if self._same_targets.get(found) is False or not _is_same(
+                old_target,
+                _looked_up(new, found),
+            ):
+                self._same_targets.update({reference: False, found: False})
+                return False
+            pending.extend(_references(_as_object(old_target)))
+        self._same_targets.update(dict.fromkeys(followed, True))
+        return True
+
+
+@final
 class _Differences:
     """Finds the schemas that differ behind references and alternatives."""
 
-    __slots__ = ('_alternatives', '_resolved', 'followed')
+    __slots__ = ('_alternatives', '_resolved', 'followed', 'unchanged')
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._alternatives = _Alternatives(registry)
         self._resolved: dict[_PairKey, _SchemaPair] = {}
         self.followed: set[_PairKey] = set()
+        self.unchanged = _UnchangedSchemas()
 
     def resolved(self, written: _SchemaPair) -> _SchemaPair:
         """The schemas that differ: reference targets or one alternative.
@@ -671,7 +709,11 @@ class _Differences:
         changed: list[_Node] = []
         for alternative in _alternatives(old):
             kept = next(
-                (found for found in added if _is_unchanged(alternative, found)),
+                (
+                    found
+                    for found in added
+                    if self.unchanged.includes(alternative, found)
+                ),
                 None,
             )
             if kept is None:
@@ -683,30 +725,6 @@ class _Differences:
         if not self._alternatives.accept_any(old, new):
             return None
         return _SchemaPair(old=changed[0], new=added[0])
-
-
-def _is_unchanged(old: _Node, new: _Node) -> bool:
-    """Equal schemas with equal reference targets accept the same values."""
-    return _is_same(old.spec, new.spec) and all(
-        _has_same_targets(old, new, reference)
-        for reference in _references(old.spec)
-    )
-
-
-def _has_same_targets(old: _Node, new: _Node, reference: str) -> bool:
-    """Whether everything the reference leads to is equal."""
-    followed: set[str] = set()
-    pending = [reference]
-    while pending:
-        found = pending.pop()
-        if found in followed:
-            continue
-        followed.add(found)
-        old_target = _looked_up(old, found)
-        if not _is_same(old_target, _looked_up(new, found)):
-            return False
-        pending.extend(_references(_as_object(old_target)))
-    return True
 
 
 def _looked_up(schema: _Node, reference: str) -> object:
@@ -1077,7 +1095,7 @@ class _Rests:
             pair,
             [alternative.new for alternative in alternatives],
         )
-        if _is_unchanged(old_rest, new_rest):
+        if self._differences.unchanged.includes(old_rest, new_rest):
             return True
         try:
             containment = _containment(
@@ -1598,7 +1616,7 @@ class _SchemaComparison:
     ) -> Iterator[_Finding]:
         """A finding with its own level for each nested schema that differs."""
         for pair in _schema_pairs(old_owner, new_owner):
-            if _is_unchanged(pair.old, pair.new):
+            if self._differences.unchanged.includes(pair.old, pair.new):
                 continue
             level = self._levels.level(pair, direction)
             if level is None:
