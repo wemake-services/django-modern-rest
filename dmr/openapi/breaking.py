@@ -367,6 +367,22 @@ def _has_same(old: _JsonObject, new: _JsonObject, keyword: str) -> bool:
     )
 
 
+def _alternatives(schema: _Node) -> list[_Node]:
+    """Schemas under ``anyOf`` that nothing else limits, or ``oneOf``."""
+    if _has_only(schema.spec, {_ALTERNATIVES}):
+        return schema.elements(_ALTERNATIVES)
+    return schema.elements(_EXCLUSIVE)
+
+
+def _referring(schemas: list[_Node]) -> dict[str, _Node]:
+    """Schemas with a reference, by the reference."""
+    return {
+        reference: schema
+        for schema in schemas
+        if (reference := schema.text(_REFERENCE)) is not None
+    }
+
+
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _NestedKeyword:
@@ -434,6 +450,18 @@ class _SchemaPair:
             for old_item, new_item in zip(old_items, new_items, strict=True)
         ]
 
+    @property
+    def shared_alternatives(self) -> list['_SchemaPair']:
+        """Alternatives that refer to the same schema on both sides."""
+        new_alternatives = _referring(_alternatives(self.new))
+        return [
+            _SchemaPair(old=alternative, new=new_alternatives[reference])
+            for reference, alternative in _referring(
+                _alternatives(self.old),
+            ).items()
+            if reference in new_alternatives
+        ]
+
     def nested(self) -> Iterator['_SchemaPair']:
         old_properties = self.old.child(_PROPERTIES)
         new_properties = self.new.child(_PROPERTIES)
@@ -454,16 +482,11 @@ class _SchemaPair:
 class _Alternatives:
     """Finds the schemas a value has to match one of."""
 
-    __slots__ = ('_registry',)
+    __slots__ = ('_exclusive', '_registry')
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._registry = registry
-
-    def listed(self, schema: _Node) -> list[_Node]:
-        """Schemas under ``anyOf`` that nothing else limits, or ``oneOf``."""
-        if _has_only(schema.spec, {_ALTERNATIVES}):
-            return schema.elements(_ALTERNATIVES)
-        return schema.elements(_EXCLUSIVE)
+        self._exclusive: dict[str, bool] = {}
 
     def accept_any(self, *schemas: _Node) -> bool:
         """Whether values only have to match one of the listed schemas."""
@@ -474,6 +497,12 @@ class _Alternatives:
 
     def _is_exclusive(self, schema: _Node) -> bool:
         """Whether ``oneOf`` accepts whatever matches any of its schemas."""
+        reference = _uri(schema)
+        if reference not in self._exclusive:
+            self._exclusive[reference] = self._covers_any(schema)
+        return self._exclusive[reference]
+
+    def _covers_any(self, schema: _Node) -> bool:
         matching_any = dataclasses.replace(
             schema,
             spec={_ALTERNATIVES: schema.spec[_EXCLUSIVE]},
@@ -506,6 +535,17 @@ class _Differences:
             self._resolved[written.key] = self._resolve(written)
         return self._resolved[written.key]
 
+    def shared_alternatives(self, pair: _SchemaPair) -> list[_SchemaPair]:
+        """Alternatives to compare one by one."""
+        shared = pair.shared_alternatives
+        if shared and self._alternatives.accept_any(pair.old, pair.new):
+            return shared
+        return []
+
+    def nested(self, pair: _SchemaPair) -> list[_SchemaPair]:
+        """Schemas that both sides have for the same part of a value."""
+        return [*pair.nested(), *self.shared_alternatives(pair)]
+
     def _resolve(self, pair: _SchemaPair) -> _SchemaPair:
         resolved: set[_PairKey] = set()
         while pair.key not in resolved:
@@ -526,9 +566,9 @@ class _Differences:
         new: _Node,
     ) -> _SchemaPair | None:
         """The only pair of alternatives that is not the same on both sides."""
-        added = self._alternatives.listed(new)
+        added = _alternatives(new)
         changed: list[_Node] = []
-        for alternative in self._alternatives.listed(old):
+        for alternative in _alternatives(old):
             kept = next(
                 (found for found in added if _is_unchanged(alternative, found)),
                 None,
@@ -699,10 +739,15 @@ def _is_limited_to(
 class _Rests:
     """Compares schemas without what both sides have nested in them."""
 
-    __slots__ = ('_kept', '_registry')
+    __slots__ = ('_differences', '_kept', '_registry')
 
-    def __init__(self, registry: jsonschema_rs.Registry) -> None:
+    def __init__(
+        self,
+        registry: jsonschema_rs.Registry,
+        differences: _Differences,
+    ) -> None:
         self._registry = registry
+        self._differences = differences
         self._kept: dict[_ComparedKey, bool] = {}
 
     def is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
@@ -713,8 +758,17 @@ class _Rests:
         return self._kept[compared]
 
     def _is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
-        old_rest = _rest(pair.old, pair)
-        new_rest = _rest(pair.new, pair)
+        alternatives = self._differences.shared_alternatives(pair)
+        old_rest = _rest(
+            pair.old,
+            pair,
+            [alternative.old for alternative in alternatives],
+        )
+        new_rest = _rest(
+            pair.new,
+            pair,
+            [alternative.new for alternative in alternatives],
+        )
         if _is_unchanged(old_rest, new_rest):
             return True
         try:
@@ -836,7 +890,7 @@ def _compared_pairs(
         if pair.key not in seen:
             seen.add(pair.key)
             yield pair
-            pending.extend(pair.nested())
+            pending.extend(differences.nested(pair))
 
 
 def _declared_only_by(declaring: _Node, other: _Node) -> frozenset[str]:
@@ -940,7 +994,7 @@ class _SchemaComparison:
         self._declarations = _OwnDeclarations()
         self._differences = _Differences(registry)
         self._levels = _Levels(registry)
-        self._rests = _Rests(registry)
+        self._rests = _Rests(registry, self._differences)
         self._scalars = jsonschema_rs.canonicalize(
             {'type': ['string', 'number', 'boolean', 'null']},
             draft=_DRAFT,
@@ -1025,7 +1079,7 @@ class _SchemaComparison:
             return [pair]
         causes = {
             cause.key: cause
-            for nested in pair.nested()
+            for nested in self._differences.nested(pair)
             if not self._is_covered(nested, direction)
             for cause in self._located(nested, direction, located)
         }
@@ -1095,9 +1149,19 @@ def _absolute_schema(schema: Json, base_uri: str) -> Json:
     return schema
 
 
-def _rest(schema: _Node, pair: _SchemaPair) -> _Node:
-    """Nested schemas that both sides have accept anything here."""
-    rest = {**schema.spec, **{keyword: {} for keyword in pair.shared_keywords}}
+def _rest(
+    schema: _Node,
+    pair: _SchemaPair,
+    alternatives: list[_Node],
+) -> _Node:
+    """Nested schemas that both sides have accept anything here.
+
+    Alternatives that both sides have accept nothing.
+    """
+    rest = {
+        **_without_alternatives(schema.spec, alternatives),
+        **{keyword: {} for keyword in pair.shared_keywords},
+    }
     if pair.shared_first_items:
         rest[_FIRST_ITEMS] = [{} for _ in pair.shared_first_items]
     properties = rest.get(_PROPERTIES)
@@ -1107,6 +1171,19 @@ def _rest(schema: _Node, pair: _SchemaPair) -> _Node:
             **{name: {} for name in pair.shared_properties},
         }
     return dataclasses.replace(schema, spec=rest)
+
+
+def _without_alternatives(
+    schema: _JsonObject,
+    alternatives: list[_Node],
+) -> _JsonObject:
+    rest = dict(schema)
+    for alternative in alternatives:
+        *_, keyword, index = alternative.pointer.split('/')
+        offered = list(_as_list(rest[keyword]))
+        offered[int(index)] = {'not': {}}
+        rest[keyword] = offered
+    return rest
 
 
 def _canonicalize_rest(

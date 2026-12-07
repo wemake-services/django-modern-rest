@@ -79,6 +79,18 @@ def _accepting_pet_and_node(
     )
 
 
+def _either(keyword: str, *names: str) -> DumpedSchema:
+    return {keyword: [ref('schemas', name) for name in names]}
+
+
+def _tagged(tag: str, **properties: DumpedSchema) -> DumpedSchema:
+    return {
+        **object_schema(type={'enum': [tag]}, **properties),
+        'required': ['type'],
+        'additionalProperties': False,
+    }
+
+
 def _annotations() -> dict[str, object]:
     return {
         'title': 'User',
@@ -894,6 +906,19 @@ def test_narrowed_schema(
             id='optional-request-property-added-to-exclusive-alternative',
         ),
         pytest.param(
+            receiving(
+                _either('anyOf', 'User', 'Pet'),
+                User=object_schema(name=STRING),
+                Pet=object_schema(tag=INTEGER),
+            ),
+            receiving(
+                _either('anyOf', 'User', 'Pet'),
+                User=object_schema(name=STRING, age=INTEGER),
+                Pet=object_schema(tag=INTEGER, age=INTEGER),
+            ),
+            id='optional-request-property-added-to-several-alternatives',
+        ),
+        pytest.param(
             api(
                 {
                     'requestBody': media(ref('schemas', 'User')),
@@ -1502,7 +1527,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 User=object_schema(name=ref('schemas', 'Name')),
                 Name=_matching('^[a-c]+$'),
             ),
-            [unproven(BODY_LOCATION)],
+            [unproven('#/components/schemas/Name')],
             id='alternative-widened-and-nested-reference-target-narrowed',
         ),
         pytest.param(
@@ -1726,6 +1751,157 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             returning({'oneOf': [STRING, INTEGER]}),
             [widened(RESPONSE_LOCATION, 'strings may now be returned')],
             id='overlapping-alternative-became-exclusive',
+        ),
+        pytest.param(
+            receiving(
+                _either('anyOf', 'Name', 'Age'),
+                Name=STRING,
+                Age=INTEGER,
+            ),
+            receiving(
+                _either('anyOf', 'Name', 'Age'),
+                Name=SHORT_STRING,
+                Age={**INTEGER, 'minimum': 0},
+            ),
+            [
+                narrowed('#/components/schemas/Name', _LONG_REJECTED),
+                narrowed(
+                    '#/components/schemas/Age',
+                    'integers below 0 are no longer accepted',
+                ),
+            ],
+            id='several-referenced-alternatives-narrowed-under-anyOf',
+        ),
+        pytest.param(
+            receiving(
+                _either('oneOf', 'Name', 'Age'),
+                Name=STRING,
+                Age=INTEGER,
+            ),
+            receiving(
+                _either('oneOf', 'Name', 'Age'),
+                Name=SHORT_STRING,
+                Age={**INTEGER, 'minimum': 0},
+            ),
+            [
+                narrowed('#/components/schemas/Name', _LONG_REJECTED),
+                narrowed(
+                    '#/components/schemas/Age',
+                    'integers below 0 are no longer accepted',
+                ),
+            ],
+            id='several-referenced-alternatives-narrowed-under-oneOf',
+        ),
+        pytest.param(
+            returning(
+                _either('oneOf', 'Iban', 'Local'),
+                Iban=_tagged('iban'),
+                Local=_tagged('local'),
+            ),
+            returning(
+                _either('oneOf', 'Iban', 'Local'),
+                Iban=_tagged('iban', form=STRING),
+                Local=_tagged('local', form=STRING),
+            ),
+            [
+                widened(
+                    '#/components/schemas/Iban',
+                    'property "form" may now be returned',
+                ),
+                widened(
+                    '#/components/schemas/Local',
+                    'property "form" may now be returned',
+                ),
+            ],
+            id='property-added-to-several-closed-exclusive-alternatives',
+        ),
+        pytest.param(
+            receiving(
+                {'oneOf': [ref('schemas', 'Whole'), ref('schemas', 'Any')]},
+                Whole=INTEGER,
+                Any={'type': 'number'},
+            ),
+            receiving(
+                {'oneOf': [ref('schemas', 'Whole'), ref('schemas', 'Any')]},
+                Whole={**INTEGER, 'maximum': 9},
+                Any={'type': 'number', 'maximum': 5},
+            ),
+            [unproven(BODY_LOCATION)],
+            id='several-overlapping-alternatives-narrowed',
+        ),
+        pytest.param(
+            receiving(
+                _either('anyOf', 'Name', 'Age', 'Nothing'),
+                Name=STRING,
+                Age=INTEGER,
+                Nothing=NOTHING,
+            ),
+            receiving(
+                _either('anyOf', 'Name', 'Age'),
+                Name=SHORT_STRING,
+                Age={**INTEGER, 'minimum': 0},
+                Nothing=NOTHING,
+            ),
+            [narrowed(BODY_LOCATION)],
+            id='several-alternatives-narrowed-and-another-removed',
+        ),
+        pytest.param(
+            receiving(
+                _either('anyOf', 'User', 'Code'),
+                User=object_schema(name=STRING),
+                Code=_matching('^[a-z]+$'),
+            ),
+            receiving(
+                _either('anyOf', 'User', 'Code'),
+                User=object_schema(name=STRING, age=INTEGER),
+                Code=_matching('^[a-c]+$'),
+            ),
+            [unproven('#/components/schemas/Code')],
+            id='unproven-alternative-next-to-one-with-added-property',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    'anyOf': [
+                        {**ref('schemas', 'Name'), 'maxLength': 9},
+                        ref('schemas', 'Age'),
+                    ],
+                },
+                Name=STRING,
+                Age=INTEGER,
+            ),
+            receiving(
+                {
+                    'anyOf': [
+                        {**ref('schemas', 'Name'), 'maxLength': 5},
+                        ref('schemas', 'Age'),
+                    ],
+                },
+                Name=STRING,
+                Age={**INTEGER, 'minimum': 0},
+            ),
+            [
+                narrowed(f'{BODY_LOCATION}/anyOf/0', _LONG_REJECTED),
+                narrowed(
+                    '#/components/schemas/Age',
+                    'integers below 0 are no longer accepted',
+                ),
+            ],
+            id='several-alternatives-narrowed-next-to-their-references',
+        ),
+        pytest.param(
+            receiving(
+                {'anyOf': [ref('schemas', 'Name'), ref('schemas', 'Name')]},
+                Name=STRING,
+                Age=INTEGER,
+            ),
+            receiving(
+                {'anyOf': [ref('schemas', 'Name'), ref('schemas', 'Age')]},
+                Name=SHORT_STRING,
+                Age=INTEGER,
+            ),
+            [narrowed(BODY_LOCATION, _LONG_REJECTED)],
+            id='alternative-narrowed-and-its-repetition-replaced',
         ),
         pytest.param(
             returning(
