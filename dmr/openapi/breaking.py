@@ -48,6 +48,13 @@ _REFERENCE: Final = '$ref'
 _REQUIRED: Final = 'required'
 _UNDECLARED: Final = 'additionalProperties'
 _REFERENCE_KEYWORDS: Final = frozenset((_REFERENCE, '$dynamicRef'))
+_SCALAR_TYPES: Final = frozenset((
+    'string',
+    'number',
+    'integer',
+    'boolean',
+    'null',
+))
 # A change is located through at most this many pairs of schemas:
 _MAX_COMPARED: Final = 64
 # Values of these keywords are data, not schemas:
@@ -86,6 +93,12 @@ _NEW_URI: Final = 'urn:dmr:new'
 _DRAFT: Final = jsonschema_rs.Draft202012
 _Containment: Final = jsonschema_rs.canonical.Containment
 _Satisfiability: Final = jsonschema_rs.canonical.Satisfiability
+# Levels by whether scalar types cover everything a schema accepts:
+_STRUCTURED_LEVELS: Final[Mapping[object, '_Level | None']] = frozen({
+    _Containment.YES: None,
+    _Containment.NO: 'breaking',
+    _Containment.UNKNOWN: 'unknown',
+})
 
 
 @final
@@ -342,6 +355,13 @@ def _references(found: Json) -> Iterator[str]:
         nested = found
     for element in nested:
         yield from _references(element)
+
+
+def _declares_scalar(schema: _Node) -> bool:
+    """Whether ``type`` allows neither arrays nor objects."""
+    declared = schema.spec.get('type')
+    types = declared if isinstance(declared, list) else [declared]
+    return all(allowed in _SCALAR_TYPES for allowed in types)
 
 
 def _target(schema: _Node) -> _Node:
@@ -1005,8 +1025,8 @@ class _ComparedSchemas:
         self.pairs.extend(_schema_pairs(old_owner, new_owner))
         return iter(())
 
-    def is_scalar(self, owner: _Node) -> bool:
-        return False
+    def structured_level(self, owner: _Node) -> _Level | None:
+        return 'breaking'
 
 
 @final
@@ -1367,7 +1387,7 @@ class _SchemaComparison:
         self._rests = _Rests(registry, self._differences)
         self._witnesses = _Witnesses(registry, self._levels)
         self._scalars = jsonschema_rs.canonicalize(
-            {'type': ['string', 'number', 'boolean', 'null']},
+            {'type': sorted(_SCALAR_TYPES)},
             draft=_DRAFT,
             validate_formats=True,
         )
@@ -1409,15 +1429,16 @@ class _SchemaComparison:
                     level=cause_level,
                 )
 
-    def is_scalar(self, owner: _Node) -> bool:
-        """Whether the schema accepts neither arrays nor objects."""
+    def structured_level(self, owner: _Node) -> _Level | None:
+        """Level of a change in how arrays and objects are serialized."""
+        schema = owner.child('schema')
         try:
             containment = self._scalars.covers(
-                self._levels.canonicalize(owner.child('schema')),
+                self._levels.canonicalize(schema),
             )
         except jsonschema_rs.canonical.CanonicalizationError:
-            return False
-        return containment == _Containment.YES
+            return None if _declares_scalar(_target(schema)) else 'unknown'
+        return _STRUCTURED_LEVELS[containment]
 
     def _explaining(
         self,
@@ -1860,38 +1881,53 @@ def _is_withdrawn(
     )
 
 
+def _style_message(old: _Parameter, new: _Parameter) -> str | None:
+    if old.style != new.style:
+        return f'{new.label} style changed from "{old.style}" to "{new.style}"'
+    if old.is_exploded != new.is_exploded:
+        return (
+            f'{new.label} "explode" changed '
+            f'from {_dumped(old.is_exploded)} to {_dumped(new.is_exploded)}'
+        )
+    return None
+
+
 def _style_changes(
     old: _Parameter,
     new: _Parameter,
     schemas: '_Schemas',
-) -> Iterator[str]:
+) -> Iterator[_Finding]:
     """Most styles only affect arrays and objects."""
-    is_structured = not schemas.is_scalar(old.node)
-    if old.style != new.style:
-        if is_structured or _PREFIXED_STYLES.intersection((
-            old.style,
-            new.style,
-        )):
-            yield (
-                f'{new.label} style changed from "{old.style}" to "{new.style}"'
-            )
-    elif is_structured and old.is_exploded != new.is_exploded:
-        yield (
-            f'{new.label} "explode" changed '
-            f'from {_dumped(old.is_exploded)} to {_dumped(new.is_exploded)}'
-        )
+    message = _style_message(old, new)
+    if message is None:
+        return
+    level: _Level | None = 'breaking'
+    if old.style == new.style or not _PREFIXED_STYLES.intersection((
+        old.style,
+        new.style,
+    )):
+        level = schemas.structured_level(old.node)
+    if level is not None:
+        yield _Finding(location=new.node.pointer, message=message, level=level)
 
 
 def _serialization_changes(
     old: _Parameter,
     new: _Parameter,
     schemas: '_Schemas',
-) -> Iterator[str]:
+) -> Iterator[_Finding]:
     yield from _style_changes(old, new, schemas)
+    location = new.node.pointer
     if _is_withdrawn(old, new, 'allowReserved'):
-        yield f'{new.label} no longer allows reserved characters'
+        yield _Finding(
+            location=location,
+            message=f'{new.label} no longer allows reserved characters',
+        )
     if _is_withdrawn(old, new, 'allowEmptyValue'):
-        yield f'{new.label} no longer allows empty values'
+        yield _Finding(
+            location=location,
+            message=f'{new.label} no longer allows empty values',
+        )
 
 
 def _kept_parameter_changes(
@@ -1899,8 +1935,7 @@ def _kept_parameter_changes(
     new: _Parameter,
     schemas: '_Schemas',
 ) -> Iterator[_Finding]:
-    for message in _serialization_changes(old, new, schemas):
-        yield _Finding(location=new.node.pointer, message=message)
+    yield from _serialization_changes(old, new, schemas)
     yield from schemas.findings(old.node, new.node, 'request')
 
 

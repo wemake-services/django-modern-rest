@@ -1,3 +1,5 @@
+from typing import Final
+
 import pytest
 
 from dmr.openapi.breaking import Change, find_breaking_changes
@@ -16,6 +18,9 @@ from tests.infra.breaking import (  # noqa: WPS235
     ref,
     spec,
 )
+
+_UNTYPED_UNCOMPARABLE: Final = {'pattern': UNCOMPARABLE['pattern']}
+_UNCOMPARABLE_OR_ARRAY: Final = {**UNCOMPARABLE, 'type': ['string', 'array']}
 
 
 def _serialized(
@@ -165,6 +170,19 @@ def _serialized(
             _serialized(schema=STRING),
             _serialized(schema=STRING, explode=False),
             id='scalar-parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(schema=UNCOMPARABLE),
+            _serialized(schema=UNCOMPARABLE, explode=False),
+            id='uncomparable-string-parameter-explode-changed',
+        ),
+        pytest.param(
+            _serialized(schema={**UNCOMPARABLE, 'type': ['string', 'null']}),
+            _serialized(
+                schema={**UNCOMPARABLE, 'type': ['string', 'null']},
+                style='pipeDelimited',
+            ),
+            id='uncomparable-nullable-string-parameter-style-changed',
         ),
     ],
 )
@@ -345,15 +363,29 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='scalar-path-parameter-style-changed',
         ),
         pytest.param(
-            _serialized(schema=UNCOMPARABLE),
-            _serialized(schema=UNCOMPARABLE, explode=False),
+            _serialized(schema=_UNTYPED_UNCOMPARABLE),
+            _serialized(schema=_UNTYPED_UNCOMPARABLE, explode=False),
             [
                 change(
                     PARAMETER_LOCATION,
                     'query parameter "q" "explode" changed from true to false',
+                    level='unknown',
                 ),
             ],
             id='parameter-with-uncomparable-schema-explode-changed',
+        ),
+        pytest.param(
+            _serialized(schema=_UNCOMPARABLE_OR_ARRAY),
+            _serialized(schema=_UNCOMPARABLE_OR_ARRAY, style='pipeDelimited'),
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" style changed '
+                    'from "form" to "pipeDelimited"',
+                    level='unknown',
+                ),
+            ],
+            id='parameter-with-uncomparable-schema-style-changed',
         ),
         pytest.param(
             _serialized(schema=STRING, explode=False),
