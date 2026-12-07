@@ -52,6 +52,24 @@ _LEGAL_ENTITY_TYPES: Final = (
     'ultimateParentCompany',
     'unincorporatedPartnership',
 )
+_PHONE_KINDS: Final = ['Landline', 'Mobile']
+_RENAMED_PHONE_KINDS: Final = ['landline', 'mobile']
+_PHONE_KIND_LOCATION: Final = '#/components/schemas/Phone/properties/kind'
+_PHONE_KINDS_REJECTED: Final = (
+    'values "Landline" and "Mobile" are no longer accepted'
+)
+_CONTACT: Final = ref('schemas', 'Contact')
+_LIMIT: Final = ref('schemas', 'Limit')
+_RENAMED_ONLY: Final = object_schema(
+    phone=object_schema(kind={'enum': _RENAMED_PHONE_KINDS}),
+)
+_FAX_ONLY: Final = object_schema(
+    phone=object_schema(kind={'const': 'fax'}),
+)
+_TYPELESS_CONTACT: Final = {
+    'properties': {'phone': ref('schemas', 'Phone')},
+    'required': ['phone'],
+}
 _EVENTS: Final = {
     'Old/Event': object_schema(event=ref('schemas', 'Event')),
     'Event': object_schema(reason=STRING),
@@ -88,6 +106,36 @@ def _tagged(tag: str, **properties: DumpedSchema) -> DumpedSchema:
         **object_schema(type={'enum': [tag]}, **properties),
         'required': ['type'],
         'additionalProperties': False,
+    }
+
+
+def _limited(**properties: DumpedSchema) -> DumpedSchema:
+    return object_schema(
+        limits={
+            'type': 'object',
+            'additionalProperties': ref('schemas', 'Limit'),
+        },
+        **properties,
+    )
+
+
+def _contact_parts(
+    kinds: list[str],
+    settings: str = 'Old',
+) -> dict[str, DumpedSchema]:
+    """Phone kinds next to a change of limits that cannot be decided."""
+    return {
+        'Limit': object_schema(settings=ref('schemas', settings)),
+        'Old': {'type': 'object'},
+        'New': object_schema(interval={'enum': ['daily']}),
+        'Contact': {
+            **object_schema(phone=ref('schemas', 'Phone')),
+            'required': ['phone'],
+        },
+        'Phone': {
+            **object_schema(kind={'enum': kinds}),
+            'required': ['kind'],
+        },
     }
 
 
@@ -1893,6 +1941,212 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             }),
             [narrowed(BODY_LOCATION)],
             id='required-property-replaced-and-properties-limited',
+        ),
+        pytest.param(
+            receiving(
+                _limited(contact=_CONTACT),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(contact=_CONTACT),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [narrowed(_PHONE_KIND_LOCATION, _PHONE_KINDS_REJECTED)],
+            id='required-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            returning(
+                _limited(contact=_CONTACT),
+                **_contact_parts(['Landline']),
+            ),
+            returning(
+                _limited(contact=_CONTACT),
+                **_contact_parts(_PHONE_KINDS, 'New'),
+            ),
+            [
+                widened(
+                    _PHONE_KIND_LOCATION,
+                    'value "Mobile" may now be returned',
+                ),
+            ],
+            id='required-property-widened-next-to-unproven-change',
+        ),
+        pytest.param(
+            returning(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_RENAMED_ONLY)],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            returning(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_RENAMED_ONLY)],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [
+                widened(
+                    _PHONE_KIND_LOCATION,
+                    'values "landline" and "mobile" may now be returned',
+                ),
+            ],
+            id='property-widened-to-values-only-new-responses-return',
+        ),
+        pytest.param(
+            receiving(
+                _limited(contacts={**ARRAY, 'items': _CONTACT}),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(contacts={**ARRAY, 'items': _CONTACT}),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [narrowed(_PHONE_KIND_LOCATION, _PHONE_KINDS_REJECTED)],
+            id='required-item-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                _limited(
+                    contact={'anyOf': [_CONTACT, STRING]},
+                    main=_LIMIT,
+                    spare=_LIMIT,
+                ),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(
+                    contact={'anyOf': [_CONTACT, STRING]},
+                    main=_LIMIT,
+                    spare=_LIMIT,
+                ),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='alternative-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                _limited(
+                    contacts={**ARRAY, 'prefixItems': [{}], 'items': _CONTACT},
+                ),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(
+                    contacts={**ARRAY, 'prefixItems': [{}], 'items': _CONTACT},
+                ),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='later-item-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                _limited(
+                    contacts={
+                        'type': 'object',
+                        'additionalProperties': _CONTACT,
+                    },
+                ),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(
+                    contacts={
+                        'type': 'object',
+                        'additionalProperties': _CONTACT,
+                    },
+                ),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='undeclared-property-narrowed-next-to-unproven-change',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_FAX_ONLY)],
+                },
+                **_contact_parts(['fax', 'Landline']),
+            ),
+            receiving(
+                {
+                    **_limited(contact=_CONTACT),
+                    'allOf': [object_schema(contact=_FAX_ONLY)],
+                },
+                **_contact_parts(['fax'], 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='property-narrowed-within-rejected-values',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
+                    'allOf': [object_schema(contacts={'maxItems': 0})],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contacts={**ARRAY, 'items': _CONTACT}),
+                    'allOf': [object_schema(contacts={'maxItems': 0})],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='item-property-narrowed-in-empty-array',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contacts={'items': _CONTACT}),
+                    'allOf': [object_schema(contacts=STRING)],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contacts={'items': _CONTACT}),
+                    'allOf': [object_schema(contacts=STRING)],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='item-property-narrowed-where-arrays-are-rejected',
+        ),
+        pytest.param(
+            receiving(
+                {
+                    **_limited(contact=_TYPELESS_CONTACT),
+                    'allOf': [object_schema(contact=STRING)],
+                },
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                {
+                    **_limited(contact=_TYPELESS_CONTACT),
+                    'allOf': [object_schema(contact=STRING)],
+                },
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='property-narrowed-where-objects-are-rejected',
+        ),
+        pytest.param(
+            receiving(
+                _limited(contact=_CONTACT, tag=UNCOMPARABLE),
+                **_contact_parts(_PHONE_KINDS),
+            ),
+            receiving(
+                _limited(contact=_CONTACT, tag=UNCOMPARABLE),
+                **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
+            ),
+            [unproven(_PHONE_KIND_LOCATION)],
+            id='property-narrowed-next-to-uncomparable-one',
         ),
         pytest.param(
             receiving(object_schema(tag=STRING)),

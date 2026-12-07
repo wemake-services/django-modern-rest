@@ -41,6 +41,7 @@ _SECURITY: Final = 'security'
 _PROPERTIES: Final = 'properties'
 _PATTERNS: Final = 'patternProperties'
 _FIRST_ITEMS: Final = 'prefixItems'
+_EACH_ITEM: Final = 'items'
 _ALTERNATIVES: Final = 'anyOf'
 _EXCLUSIVE: Final = 'oneOf'
 _REFERENCE: Final = '$ref'
@@ -404,7 +405,7 @@ class _NestedKeyword:
 
 
 _NESTED_KEYWORDS: Final = (
-    _NestedKeyword(name='items', described_by=(_FIRST_ITEMS,)),
+    _NestedKeyword(name=_EACH_ITEM, described_by=(_FIRST_ITEMS,)),
     _NestedKeyword(
         name='additionalProperties',
         described_by=(_PROPERTIES, _PATTERNS),
@@ -749,6 +750,138 @@ def _is_limited_to(
 
 
 @final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Step:
+    """A property or the items a nested schema describes."""
+
+    property_name: str | None = None
+
+    def holding(self, nested: _JsonObject) -> _JsonObject:
+        """Values that hold a nested value at this step."""
+        if self.property_name is None:
+            return {'type': 'array', 'minItems': 1, _EACH_ITEM: nested}
+        return {
+            'type': 'object',
+            _REQUIRED: [self.property_name],
+            _PROPERTIES: {self.property_name: nested},
+        }
+
+    def within(self, pair: _SchemaPair) -> _SchemaPair:
+        if self.property_name is None:
+            return _SchemaPair(
+                old=pair.old.child(_EACH_ITEM),
+                new=pair.new.child(_EACH_ITEM),
+            )
+        return _SchemaPair(
+            old=pair.old.child(_PROPERTIES).child(self.property_name),
+            new=pair.new.child(_PROPERTIES).child(self.property_name),
+        )
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Reached:
+    pair: _SchemaPair
+    steps: list[_Step]
+
+    def nested(self) -> Iterator['_Reached']:
+        """Schemas of the properties and items both sides describe."""
+        steps = [
+            _Step(property_name=name) for name in self.pair.shared_properties
+        ]
+        if _EACH_ITEM in self.pair.shared_keywords and not (
+            self.pair.old.elements(_FIRST_ITEMS)
+            or self.pair.new.elements(_FIRST_ITEMS)
+        ):
+            steps.append(_Step())
+        for step in steps:
+            yield _Reached(
+                pair=step.within(self.pair),
+                steps=[*self.steps, step],
+            )
+
+
+def _steps_to(whole: _SchemaPair, cause: _PairKey) -> list[_Step] | None:
+    """Properties and items that lead to the schema on both sides.
+
+    A value has to match the schema of each property and item it holds.
+    """
+    pending = [_Reached(pair=whole, steps=[])]
+    seen: set[_PairKey] = set()
+    while pending:
+        reached = pending.pop()
+        pair = _SchemaPair(
+            old=_target(reached.pair.old),
+            new=_target(reached.pair.new),
+        )
+        if pair.key == cause:
+            return reached.steps
+        if pair.key not in seen:
+            seen.add(pair.key)
+            pending.extend(_Reached(pair=pair, steps=reached.steps).nested())
+    return None
+
+
+@final
+class _Witnesses:
+    """Finds values that show a nested change breaks the whole schema."""
+
+    __slots__ = ('_levels', '_registry')
+
+    def __init__(
+        self,
+        registry: jsonschema_rs.Registry,
+        levels: _Levels,
+    ) -> None:
+        self._registry = registry
+        self._levels = levels
+
+    def level(
+        self,
+        whole: _SchemaPair,
+        cause: _SchemaPair,
+        level: _Level,
+        direction: _Direction,
+    ) -> _Level:
+        """Breaking when the whole schema loses a value the cause loses."""
+        if (
+            level != 'unknown'
+            or self._levels.level(cause, direction) != 'breaking'
+        ):
+            return level
+        steps = _steps_to(whole, cause.key)
+        if steps is None:
+            return level
+        if direction == 'response':
+            whole = _SchemaPair(old=whole.new, new=whole.old)
+            cause = _SchemaPair(old=cause.new, new=cause.old)
+        return 'breaking' if self._is_lost(whole, cause, steps) else level
+
+    def _is_lost(
+        self,
+        whole: _SchemaPair,
+        cause: _SchemaPair,
+        steps: list[_Step],
+    ) -> bool:
+        """Whether the old whole takes a value only the old cause takes."""
+        witness: _JsonObject = {
+            'allOf': [
+                {_REFERENCE: _uri(cause.old)},
+                {'not': {_REFERENCE: _uri(cause.new)}},
+            ],
+        }
+        for step in reversed(steps):
+            witness = step.holding(witness)
+        try:
+            taken = self._levels.canonicalize(whole.old).intersect(
+                _canonical_limit(witness, self._registry),
+            )
+        except ValueError:
+            return False
+        return taken.satisfiability() == _Satisfiability.YES
+
+
+@final
 class _Rests:
     """Compares schemas without what both sides have nested in them."""
 
@@ -1001,6 +1134,7 @@ class _SchemaComparison:
         '_levels',
         '_rests',
         '_scalars',
+        '_witnesses',
     )
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
@@ -1008,6 +1142,7 @@ class _SchemaComparison:
         self._differences = _Differences(registry)
         self._levels = _Levels(registry)
         self._rests = _Rests(registry, self._differences)
+        self._witnesses = _Witnesses(registry, self._levels)
         self._scalars = jsonschema_rs.canonicalize(
             {'type': ['string', 'number', 'boolean', 'null']},
             draft=_DRAFT,
@@ -1029,11 +1164,16 @@ class _SchemaComparison:
                 continue
             causes = self._explaining(pair, direction)
             for cause in causes:
-                cause_level = self._levels.cause_level(
+                cause_level = self._witnesses.level(
+                    pair,
                     cause,
-                    level,
+                    self._levels.cause_level(
+                        cause,
+                        level,
+                        direction,
+                        is_only=len(causes) == 1,
+                    ),
                     direction,
-                    is_only=len(causes) == 1,
                 )
                 yield _Finding(
                     location=cause.new.pointer,
