@@ -62,6 +62,23 @@ def _node() -> DumpedSchema:
     return object_schema(next=ref('schemas', 'Node'))
 
 
+def _accepting_pet_and_node(
+    *,
+    pet: DumpedSchema,
+    node: DumpedSchema,
+) -> DumpedSchema:
+    optional_node = {'anyOf': [ref('schemas', 'Node'), NOTHING]}
+    return spec(
+        {
+            '/pets': {'post': operation(body=ref('schemas', 'Pet'))},
+            '/users': {
+                'post': operation(body=object_schema(node=optional_node)),
+            },
+        },
+        schemas={'Pet': pet, 'Node': node},
+    )
+
+
 def _annotations() -> dict[str, object]:
     return {
         'title': 'User',
@@ -739,6 +756,36 @@ def test_narrowed_schema(
                 'x-added-in': '1',
             }),
             id='optional-request-property-added-next-to-extension',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'User'),
+                User=object_schema(name=STRING, score=INTEGER),
+            ),
+            receiving(
+                ref('schemas', 'User'),
+                User=object_schema(
+                    name=STRING,
+                    score={'$ref': f'{_USER_LOCATION}/properties/age'},
+                    age=INTEGER,
+                ),
+            ),
+            id='added-property-is-a-reference-target',
+        ),
+        pytest.param(
+            returning(
+                ref('schemas', 'User'),
+                User=object_schema(name=STRING, score=INTEGER),
+            ),
+            returning(
+                ref('schemas', 'User'),
+                User=object_schema(
+                    name=STRING,
+                    score={'$ref': f'{_USER_LOCATION}/properties/age'},
+                    age=INTEGER,
+                ),
+            ),
+            id='added-response-property-is-a-reference-target',
         ),
         pytest.param(
             receiving(object_schema(name=STRING, age=INTEGER)),
@@ -1491,22 +1538,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='optional-recursive-reference-target-became-only-alternative',
         ),
         pytest.param(
-            receiving(
-                ref('schemas', 'User'),
-                User=object_schema(name=STRING, score=INTEGER),
-            ),
-            receiving(
-                ref('schemas', 'User'),
-                User=object_schema(
-                    name=STRING,
-                    score={'$ref': f'{_USER_LOCATION}/properties/age'},
-                    age=INTEGER,
-                ),
-            ),
-            [narrowed(_USER_LOCATION)],
-            id='added-property-is-a-reference-target',
-        ),
-        pytest.param(
             receiving({'anyOf': [STRING, NOTHING], 'x-added-in': '1'}),
             receiving({'anyOf': [SHORT_STRING, NOTHING], 'x-added-in': '1'}),
             [narrowed(f'{BODY_LOCATION}/anyOf/0', _LONG_REJECTED)],
@@ -1609,6 +1640,114 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='reference-with-escaped-name-replaced',
+        ),
+        pytest.param(
+            returning(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'User'),
+                ),
+                User=object_schema(name=STRING),
+                Pet=object_schema(age=INTEGER),
+            ),
+            returning(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'Pet'),
+                ),
+                User=object_schema(),
+                Pet=object_schema(age=INTEGER),
+            ),
+            [
+                widened(
+                    f'{RESPONSE_LOCATION}/properties/replaced',
+                    'schema "User" replaced with "Pet"',
+                ),
+            ],
+            id='optional-property-removed-from-schema-replaced-elsewhere',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'Pet'),
+                ),
+                User=object_schema(),
+                Pet=object_schema(age=INTEGER),
+            ),
+            receiving(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'User'),
+                ),
+                User=object_schema(name=STRING),
+                Pet=object_schema(age=INTEGER),
+            ),
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/replaced',
+                    'schema "Pet" replaced with "User"',
+                ),
+            ],
+            id='optional-property-added-to-schema-replacing-another',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'Pet'),
+                ),
+                User=object_schema(code=_matching('^[a-z]+$')),
+                Pet=object_schema(age=INTEGER),
+            ),
+            receiving(
+                object_schema(
+                    kept=ref('schemas', 'User'),
+                    replaced=ref('schemas', 'User'),
+                ),
+                User=object_schema(code=_matching('^[a-c]+$'), name=STRING),
+                Pet=object_schema(age=INTEGER),
+            ),
+            [
+                unproven(f'{_USER_LOCATION}/properties/code'),
+                narrowed(
+                    f'{BODY_LOCATION}/properties/replaced',
+                    'schema "Pet" replaced with "User"',
+                ),
+            ],
+            id='unproven-change-next-to-property-added-to-replacing-schema',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(
+                    user=object_schema(name=STRING),
+                    code=_matching('^[a-z]+$'),
+                ),
+            ),
+            receiving(
+                object_schema(
+                    user=object_schema(name=STRING, age=INTEGER),
+                    code=_matching('^[a-c]+$'),
+                ),
+            ),
+            [unproven(f'{BODY_LOCATION}/properties/code')],
+            id='unproven-change-next-to-object-with-added-property',
+        ),
+        pytest.param(
+            _accepting_pet_and_node(
+                pet=object_schema(name=STRING, score=INTEGER),
+                node=_node(),
+            ),
+            _accepting_pet_and_node(
+                pet=object_schema(
+                    name=STRING,
+                    score={'$ref': '#/components/schemas/Pet/properties/age'},
+                    age=INTEGER,
+                ),
+                node={'anyOf': [_node()]},
+            ),
+            [unproven(BODY_LOCATION)],
+            id='unproven-change-after-added-property-in-another-operation',
         ),
         pytest.param(
             receiving(object_schema(name=STRING)),

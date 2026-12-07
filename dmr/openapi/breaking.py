@@ -566,6 +566,19 @@ class _Levels:
             self._levels[compared] = self._level(pair, direction)
         return self._levels[compared]
 
+    def cause_level(
+        self,
+        cause: _SchemaPair,
+        level: _Level,
+        direction: _Direction,
+        *,
+        is_only: bool,
+    ) -> _Level:
+        """One of several causes is as certain as its own schemas are."""
+        if is_only or self.level(cause, direction) == level:
+            return level
+        return 'unknown'
+
     def canonicalize(self, schema: _Node) -> jsonschema_rs.CanonicalSchema:
         reference = _uri(schema)
         if reference not in self._canonical:
@@ -613,26 +626,10 @@ class _Levels:
             (
                 limit.messages[direction]
                 for limit in _object_limits(wider, narrower)
-                if self._is_limited_to(accepted, kept, limit.schema)
+                if _is_limited_to(accepted, kept, limit.schema)
             ),
             None,
         )
-
-    def _is_limited_to(
-        self,
-        accepted: jsonschema_rs.CanonicalSchema,
-        kept: jsonschema_rs.CanonicalSchema,
-        limit: _JsonObject,
-    ) -> bool:
-        """Whether everything that satisfies the limit is kept."""
-        limited = accepted.intersect(
-            jsonschema_rs.canonicalize(
-                limit,
-                draft=_DRAFT,
-                validate_formats=True,
-            ),
-        )
-        return kept.covers(limited) == _Containment.YES
 
     def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
         try:
@@ -644,6 +641,22 @@ class _Levels:
         except jsonschema_rs.canonical.CanonicalizationError:
             containment = _Containment.UNKNOWN
         return _as_level(containment)
+
+
+def _is_limited_to(
+    accepted: jsonschema_rs.CanonicalSchema,
+    kept: jsonschema_rs.CanonicalSchema,
+    limit: _JsonObject,
+) -> bool:
+    """Whether everything that satisfies the limit is kept."""
+    limited = accepted.intersect(
+        jsonschema_rs.canonicalize(
+            limit,
+            draft=_DRAFT,
+            validate_formats=True,
+        ),
+    )
+    return kept.covers(limited) == _Containment.YES
 
 
 @final
@@ -834,12 +847,57 @@ def _element(found: Json, key: str) -> Json:
 
 
 @final
+class _OwnDeclarations:
+    """Forgets the properties that only one of two compared schemas has.
+
+    A schema compared with several others keeps such properties
+    when any of the others declares them.
+    """
+
+    __slots__ = ('_differing',)
+
+    def __init__(self) -> None:
+        self._differing: set[_PairKey] = set()
+
+    def shared(self, pair: _SchemaPair) -> _SchemaPair:
+        """The schemas with the properties that both of them declare."""
+        old_only = _declared_only_by(pair.old, pair.new)
+        new_only = _declared_only_by(pair.new, pair.old)
+        if not (old_only or new_only):
+            return pair
+        self._differing.add(pair.key)
+        return _SchemaPair(
+            old=_without_properties(pair.old, old_only),
+            new=_without_properties(pair.new, new_only),
+        )
+
+    def explain(self, pairs: Iterable[_PairKey]) -> bool:
+        """Whether any of the schemas differ in such properties."""
+        return not self._differing.isdisjoint(pairs)
+
+
+def _without_properties(schema: _Node, names: frozenset[str]) -> _Node:
+    declared = schema.child(_PROPERTIES).spec
+    return dataclasses.replace(
+        schema,
+        spec={**schema.spec, _PROPERTIES: _without(declared, names)},
+    )
+
+
+@final
 class _SchemaComparison:
     """Finds where JSON Schemas stopped being compatible."""
 
-    __slots__ = ('_differences', '_levels', '_rests', '_scalars')
+    __slots__ = (
+        '_declarations',
+        '_differences',
+        '_levels',
+        '_rests',
+        '_scalars',
+    )
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
+        self._declarations = _OwnDeclarations()
         self._differences = _Differences()
         self._levels = _Levels(registry)
         self._rests = _Rests(registry)
@@ -862,15 +920,13 @@ class _SchemaComparison:
             level = self._levels.level(pair, direction)
             if level is None:
                 continue
-            causes = self._located(pair, direction, {}) or [
-                self._differences.resolved(pair),
-            ]
+            causes = self._explaining(pair, direction)
             for cause in causes:
-                cause_level = self._cause_level(
+                cause_level = self._levels.cause_level(
                     cause,
                     level,
-                    len(causes),
                     direction,
+                    is_only=len(causes) == 1,
                 )
                 yield _Finding(
                     location=cause.new.pointer,
@@ -888,17 +944,17 @@ class _SchemaComparison:
             return False
         return containment == _Containment.YES
 
-    def _cause_level(
+    def _explaining(
         self,
-        cause: _SchemaPair,
-        level: _Level,
-        causes: int,
+        pair: _SchemaPair,
         direction: _Direction,
-    ) -> _Level:
-        """One of several causes is as certain as its own schemas are."""
-        if causes == 1 or self._levels.level(cause, direction) == level:
-            return level
-        return 'unknown'
+    ) -> list[_SchemaPair]:
+        """The schema itself when nothing nested explains the change."""
+        located: dict[_PairKey, list[_SchemaPair]] = {}
+        causes = self._located(pair, direction, located)
+        if causes or self._declarations.explain(located):
+            return causes
+        return [self._differences.resolved(pair)]
 
     def _located(
         self,
@@ -910,7 +966,7 @@ class _SchemaComparison:
 
         Nothing when the schema only leads back to one that is being located.
         """
-        pair = self._differences.resolved(written)
+        pair = self._declarations.shared(self._differences.resolved(written))
         if pair.key not in located:
             located[pair.key] = []
             located[pair.key] = self._causes(pair, direction, located)
