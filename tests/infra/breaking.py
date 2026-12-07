@@ -1,7 +1,7 @@
 import dataclasses
-from typing import Final, Literal, final
+from typing import Final, final
 
-from dmr.openapi.breaking import Change
+from dmr.openapi.breaking import Change, Direction, Level
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 
 JSON: Final = 'application/json'
@@ -130,8 +130,8 @@ def change(
     location: str,
     message: str,
     *,
-    direction: Literal['request', 'response'] = 'request',
-    level: Literal['breaking', 'unknown'] = 'breaking',
+    direction: Direction = 'request',
+    level: Level = 'breaking',
 ) -> Change:
     """Change that affects the only operation."""
     return Change(
@@ -170,7 +170,7 @@ def widened(location: str, message: str = MORE_VALUES) -> Change:
 def unproven(
     location: str,
     *,
-    direction: Literal['request', 'response'] = 'request',
+    direction: Direction = 'request',
 ) -> Change:
     """Schema change that is neither proven safe nor breaking."""
     return change(

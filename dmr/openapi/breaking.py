@@ -28,8 +28,8 @@ from dmr.openapi.objects.parameter import ParameterLocation
 from dmr.openapi.objects.path_item import STANDARD_HTTP_METHODS
 from dmr.types import Json
 
-_Direction: TypeAlias = Literal['request', 'response']
-_Level: TypeAlias = Literal['breaking', 'unknown']
+Direction: TypeAlias = Literal['request', 'response']
+Level: TypeAlias = Literal['breaking', 'unknown']
 _JsonObject: TypeAlias = dict[str, Json]
 _ParameterKey: TypeAlias = tuple[str, str | int]
 
@@ -109,7 +109,7 @@ _DRAFT: Final = jsonschema_rs.Draft202012
 _Containment: Final = jsonschema_rs.canonical.Containment
 _Satisfiability: Final = jsonschema_rs.canonical.Satisfiability
 # Levels by whether unaffected types cover everything a schema accepts:
-_STRUCTURED_LEVELS: Final[Mapping[object, '_Level | None']] = frozen({
+_STRUCTURED_LEVELS: Final[Mapping[object, 'Level | None']] = frozen({
     _Containment.YES: None,
     _Containment.NO: 'breaking',
     _Containment.UNKNOWN: 'unknown',
@@ -135,8 +135,8 @@ class Change:
 
     """
 
-    level: _Level
-    direction: _Direction
+    level: Level
+    direction: Direction
     location: str
     message: str
     operations: tuple[str, ...]
@@ -152,7 +152,7 @@ class _PairKey:
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _ComparedKey:
-    direction: _Direction
+    direction: Direction
     pair: _PairKey
 
 
@@ -383,7 +383,7 @@ class _StatusPair:
 class _Finding:
     location: str
     message: str
-    level: _Level = 'breaking'
+    level: Level = 'breaking'
 
 
 def _is_same(old: object, new: object) -> bool:
@@ -753,7 +753,7 @@ def _schema_pairs(old_owner: _Node, new_owner: _Node) -> Iterator[_SchemaPair]:
             yield pair
 
 
-def _compared(pair: _SchemaPair, direction: _Direction) -> _ComparedKey:
+def _compared(pair: _SchemaPair, direction: Direction) -> _ComparedKey:
     return _ComparedKey(direction=direction, pair=pair.key)
 
 
@@ -765,10 +765,10 @@ class _Levels:
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         self._registry = registry
-        self._levels: dict[_ComparedKey, _Level | None] = {}
+        self._levels: dict[_ComparedKey, Level | None] = {}
         self._canonical: dict[str, jsonschema_rs.CanonicalSchema] = {}
 
-    def level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
+    def level(self, pair: _SchemaPair, direction: Direction) -> Level | None:
         compared = _compared(pair, direction)
         if compared not in self._levels:
             self._levels[compared] = self._level(pair, direction)
@@ -777,11 +777,11 @@ class _Levels:
     def cause_level(
         self,
         cause: _SchemaPair,
-        level: _Level,
-        direction: _Direction,
+        level: Level,
+        direction: Direction,
         *,
         is_only: bool,
-    ) -> _Level:
+    ) -> Level:
         """Unknown for one of several nested schemas with a different level."""
         if is_only or self.level(cause, direction) == level:
             return level
@@ -801,8 +801,8 @@ class _Levels:
     def message(
         self,
         pair: _SchemaPair,
-        level: _Level,
-        direction: _Direction,
+        level: Level,
+        direction: Direction,
     ) -> str:
         """Says what exactly changed when the change is simple."""
         replaced = _replaced(pair)
@@ -817,7 +817,7 @@ class _Levels:
     def _explained(
         self,
         pair: _SchemaPair,
-        direction: _Direction,
+        direction: Direction,
     ) -> str | None:
         """Requests lose accepted values, responses gain returned ones."""
         wider, narrower = (
@@ -843,7 +843,7 @@ class _Levels:
             None,
         )
 
-    def _level(self, pair: _SchemaPair, direction: _Direction) -> _Level | None:
+    def _level(self, pair: _SchemaPair, direction: Direction) -> Level | None:
         try:
             containment = _containment(
                 self.canonicalize(pair.old),
@@ -984,9 +984,9 @@ class _Witnesses:
         self,
         whole: _SchemaPair,
         cause: _SchemaPair,
-        level: _Level,
-        direction: _Direction,
-    ) -> _Level:
+        level: Level,
+        direction: Direction,
+    ) -> Level:
         """Breaking when the whole schema loses a value the cause loses."""
         if (
             level != 'unknown'
@@ -1011,8 +1011,8 @@ class _Witnesses:
         self,
         whole: _SchemaPair,
         causes: list[_SchemaPair],
-        level: _Level,
-        direction: _Direction,
+        level: Level,
+        direction: Direction,
     ) -> list[_SchemaPair]:
         """Causes without those whose lost values the whole schema keeps."""
         if level != 'breaking' or len(causes) == 1:
@@ -1027,7 +1027,7 @@ class _Witnesses:
         self,
         whole: _SchemaPair,
         cause: _SchemaPair,
-        direction: _Direction,
+        direction: Direction,
     ) -> bool:
         """Whether the whole schema keeps every value the cause loses."""
         steps = _steps_to(whole, cause.key, through_alternatives=True)
@@ -1078,14 +1078,14 @@ class _Rests:
         self._differences = differences
         self._kept: dict[_ComparedKey, bool] = {}
 
-    def is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
+    def is_kept(self, pair: _SchemaPair, direction: Direction) -> bool:
         """Whether the schemas are compatible apart from shared nested ones."""
         compared = _compared(pair, direction)
         if compared not in self._kept:
             self._kept[compared] = self._is_kept(pair, direction)
         return self._kept[compared]
 
-    def _is_kept(self, pair: _SchemaPair, direction: _Direction) -> bool:
+    def _is_kept(self, pair: _SchemaPair, direction: Direction) -> bool:
         alternatives = self._differences.shared_alternatives(pair)
         old_rest = _rest(
             pair.old,
@@ -1125,7 +1125,7 @@ class _ComparedSchemas:
         self,
         old_owner: _Node,
         new_owner: _Node,
-        direction: _Direction,
+        direction: Direction,
     ) -> Iterator[_Finding]:
         self.pairs.extend(_schema_pairs(old_owner, new_owner))
         for owner, other in ((old_owner, new_owner), (new_owner, old_owner)):
@@ -1137,7 +1137,7 @@ class _ComparedSchemas:
         self,
         owner: _Node,
         unaffected: frozenset[str],
-    ) -> _Level | None:
+    ) -> Level | None:
         return 'breaking'
 
 
@@ -1614,7 +1614,7 @@ class _SchemaComparison:
         self,
         old_owner: _Node,
         new_owner: _Node,
-        direction: _Direction,
+        direction: Direction,
     ) -> Iterator[_Finding]:
         """A finding with its own level for each nested schema that differs."""
         for pair in _schema_pairs(old_owner, new_owner):
@@ -1651,7 +1651,7 @@ class _SchemaComparison:
         self,
         owner: _Node,
         unaffected: frozenset[str],
-    ) -> _Level | None:
+    ) -> Level | None:
         """Level of a change in how values of other types are serialized."""
         schema = owner.child('schema')
         try:
@@ -1667,7 +1667,7 @@ class _SchemaComparison:
     def _explaining(
         self,
         pair: _SchemaPair,
-        direction: _Direction,
+        direction: Direction,
     ) -> list[_SchemaPair]:
         """Nested schemas that differ, or the schema itself without them."""
         located: dict[_PairKey, list[_SchemaPair]] = {}
@@ -1679,7 +1679,7 @@ class _SchemaComparison:
     def _located(
         self,
         written: _SchemaPair,
-        direction: _Direction,
+        direction: Direction,
         located: dict[_PairKey, list[_SchemaPair]],
     ) -> list[_SchemaPair]:
         """The most nested schemas that explain the change.
@@ -1695,7 +1695,7 @@ class _SchemaComparison:
     def _causes(
         self,
         pair: _SchemaPair,
-        direction: _Direction,
+        direction: Direction,
         located: dict[_PairKey, list[_SchemaPair]],
     ) -> list[_SchemaPair]:
         if len(located) > _MAX_COMPARED or not self._rests.is_kept(
@@ -1716,7 +1716,7 @@ class _SchemaComparison:
             return [pair]
         return list(causes.values())
 
-    def _is_covered(self, written: _SchemaPair, direction: _Direction) -> bool:
+    def _is_covered(self, written: _SchemaPair, direction: Direction) -> bool:
         """Compatible where the schemas differ, or as they are written."""
         resolved = self._differences.resolved(written)
         return (
@@ -1727,7 +1727,7 @@ class _SchemaComparison:
 
 def _as_level(
     containment: jsonschema_rs.canonical.Containment,
-) -> _Level | None:
+) -> Level | None:
     if containment == _Containment.YES:
         return None
     return 'breaking' if containment == _Containment.NO else 'unknown'
@@ -1736,7 +1736,7 @@ def _as_level(
 def _containment(
     old_accepted: jsonschema_rs.CanonicalSchema,
     new_accepted: jsonschema_rs.CanonicalSchema,
-    direction: _Direction,
+    direction: Direction,
 ) -> jsonschema_rs.canonical.Containment:
     """Requests must stay accepted, responses must stay expected."""
     if direction == 'request':
@@ -1833,14 +1833,22 @@ def find_breaking_changes(
 
     Raises:
         ValueError: if the ``openapi`` version of any schema is missing
-            or older than ``3.1``.
-        jsonschema_rs.ReferencingError: if a reference cannot be resolved.
+            or older than ``3.1``, or a schema reference cannot be resolved.
 
     .. versionadded:: 0.18.0
 
     """
     for document in (old, new):
         _validate_version(document)
+    try:
+        return _changes(old, new)
+    except jsonschema_rs.ReferencingError as error:
+        raise ValueError(
+            f'Cannot resolve a schema reference: {error}',
+        ) from None
+
+
+def _changes(old: DumpedSchema, new: DumpedSchema) -> list[Change]:
     old = _referring_by_pointer(old)
     new = _referring_by_pointer(new)
     compared = _compared_schemas(old, new)
@@ -1998,17 +2006,27 @@ def _registry(old: DumpedSchema, new: DumpedSchema) -> jsonschema_rs.Registry:
 
 
 def _validate_version(document: DumpedSchema) -> None:
-    version = str(document.get('openapi'))
-    major_minor = version.split('.')[:2]
-    try:
-        supported = tuple(map(int, major_minor)) >= MIN_OPENAPI_VERSION
-    except ValueError:
-        supported = False
-    if not supported:
+    version = document.get('openapi')
+    if not _is_supported(version):
         minimum = '.'.join(map(str, MIN_OPENAPI_VERSION))
-        raise ValueError(
-            f'Only OpenAPI {minimum}+ schemas are supported, got {version}',
+        reason = (
+            'the "openapi" field is missing'
+            if version is None
+            else f'got {version}'
         )
+        raise ValueError(
+            f'Only OpenAPI {minimum}+ schemas are supported, {reason}',
+        )
+
+
+def _is_supported(version: object) -> bool:
+    if not isinstance(version, str):
+        return False
+    try:
+        major_minor = tuple(map(int, version.split('.')[:2]))
+    except ValueError:
+        return False
+    return major_minor >= MIN_OPENAPI_VERSION
 
 
 def _is_object(found: object) -> TypeIs[_JsonObject]:
@@ -2340,7 +2358,7 @@ def _style_changes(
     message = _style_message(old, new)
     if message is None:
         return
-    level: _Level | None = 'breaking'
+    level: Level | None = 'breaking'
     if old.style == new.style or not _PREFIXED_STYLES.intersection((
         old.style,
         new.style,
@@ -2436,7 +2454,7 @@ def _covers(media_range: str, media_type: str) -> bool:
     )
 
 
-def _is_kept_as(media_type: str, candidate: str, direction: _Direction) -> bool:
+def _is_kept_as(media_type: str, candidate: str, direction: Direction) -> bool:
     """Requests can be accepted more widely, responses sent more narrowly."""
     if direction == 'request':
         return _covers(candidate, media_type)
@@ -2474,7 +2492,7 @@ def _unkept_media_type(
     media_type: str,
     old_media: _Node,
     new_content: _Node,
-    direction: _Direction,
+    direction: Direction,
 ) -> _Finding:
     """A range and the media types in it are kept in part."""
     partly_kept = [
@@ -2500,7 +2518,7 @@ def _unkept_media_type(
 def _media_type_changes(
     old_content: _Node,
     new_content: _Node,
-    direction: _Direction,
+    direction: Direction,
     schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     for media_type in old_content.spec:
@@ -2525,7 +2543,7 @@ def _media_type_changes(
 def _encoded_changes(
     old: _Node,
     new: _Node,
-    direction: _Direction,
+    direction: Direction,
     schemas: '_Schemas',
 ) -> Iterator[_Finding]:
     """Changes of a parameter or a header that both sides describe as media."""
@@ -2605,11 +2623,11 @@ def _response_changes(
     yield from _header_changes(old, new, schemas)
 
 
-_DIRECTION_MESSAGES: Final[Mapping[_Direction, str]] = frozen({
+_DIRECTION_MESSAGES: Final[Mapping[Direction, str]] = frozen({
     'request': 'some values are no longer accepted',
     'response': 'new values may now be returned',
 })
-_REMOVED_MEDIA_TYPE: Final[Mapping[_Direction, str]] = frozen({
+_REMOVED_MEDIA_TYPE: Final[Mapping[Direction, str]] = frozen({
     'request': 'media type "{0}" is no longer accepted',
     'response': 'media type "{0}" is no longer returned',
 })
@@ -2623,7 +2641,7 @@ class _Subject:
     name: str
     is_plural: bool = True
 
-    def message(self, direction: _Direction) -> str:
+    def message(self, direction: Direction) -> str:
         if direction == 'response':
             return f'{self.name} may now be returned'
         verb = 'are' if self.is_plural else 'is'
@@ -2720,7 +2738,7 @@ class _Limit:
     """A restriction that might be the whole change of an object schema."""
 
     schema: _JsonObject
-    messages: Mapping[_Direction, str]
+    messages: Mapping[Direction, str]
 
 
 def _object_limits(wider: _Node, narrower: _Node) -> Iterator[_Limit]:
@@ -2792,7 +2810,7 @@ def _required_limits(
 def _requirement_messages(
     declared: _Properties | None,
     undeclared: _Properties | None,
-) -> dict[_Direction, str]:
+) -> dict[Direction, str]:
     """Properties the wider schema declares or not, required by the other."""
     request: list[str] = []
     response: list[str] = []
@@ -3007,7 +3025,7 @@ class _Report:
         self,
         finding: _Finding,
         *,
-        direction: _Direction,
+        direction: Direction,
         operation: str,
     ) -> None:
         change = Change(

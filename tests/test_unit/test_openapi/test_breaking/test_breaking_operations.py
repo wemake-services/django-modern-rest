@@ -1,4 +1,5 @@
 import dataclasses
+import re
 
 import pytest
 
@@ -134,10 +135,20 @@ def test_breaking(
     assert find_breaking_changes(old, new) == expected
 
 
-@pytest.mark.parametrize('version', ['3.0.3', '2.0', None])
-def test_unsupported_version(*, version: str | None) -> None:
+@pytest.mark.parametrize(
+    ('document', 'reason'),
+    [
+        ({'openapi': '3.0.3'}, 'got 3.0.3'),
+        ({'openapi': '2.0'}, 'got 2.0'),
+        ({'openapi': 'latest'}, 'got latest'),
+        ({'openapi': None}, 'the "openapi" field is missing'),
+        ({}, 'the "openapi" field is missing'),
+    ],
+)
+def test_unsupported_version(*, document: DumpedSchema, reason: str) -> None:
     """Ensures that only OpenAPI 3.1+ is supported."""
-    with pytest.raises(ValueError, match=r'3\.1'):
-        find_breaking_changes({'openapi': version}, spec({}))
-    with pytest.raises(ValueError, match=r'3\.1'):
-        find_breaking_changes(spec({}), {'openapi': version})
+    message = f'Only OpenAPI 3.1+ schemas are supported, {reason}'
+    with pytest.raises(ValueError, match=re.escape(message)):
+        find_breaking_changes(document, spec({}))
+    with pytest.raises(ValueError, match=re.escape(message)):
+        find_breaking_changes(spec({}), document)

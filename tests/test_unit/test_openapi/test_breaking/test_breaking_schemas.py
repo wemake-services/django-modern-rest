@@ -1,10 +1,10 @@
 import copy
 import dataclasses
 import itertools
+import re
 from collections.abc import Callable
 from typing import Final, final
 
-import jsonschema_rs
 import pytest
 
 from dmr.openapi.breaking import Change, find_breaking_changes
@@ -3053,7 +3053,7 @@ def test_documents_are_not_changed() -> None:
 
 
 @pytest.mark.parametrize(
-    'document',
+    ('document', 'reason'),
     [
         pytest.param(
             receiving(
@@ -3061,6 +3061,7 @@ def test_documents_are_not_changed() -> None:
                 User={**STRING, '$anchor': 'user'},
                 Admin={**STRING, '$anchor': 'user'},
             ),
+            "Anchor 'user' does not exist",
             id='anchor-declared-twice',
         ),
         pytest.param(
@@ -3068,11 +3069,22 @@ def test_documents_are_not_changed() -> None:
                 {'$ref': 'https://example.com/schemas/missing'},
                 User={**STRING, '$id': _USER_ID},
             ),
+            "Resource 'https://example.com/schemas/missing' is not present",
             id='unknown-id-next-to-a-known-one',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'Missing')),
+            "Pointer '/components/schemas/Missing' does not exist",
+            id='missing-component',
         ),
     ],
 )
-def test_unresolvable_reference(*, document: DumpedSchema) -> None:
+def test_unresolvable_reference(
+    *,
+    document: DumpedSchema,
+    reason: str,
+) -> None:
     """Ensures that a reference that leads nowhere is an error."""
-    with pytest.raises(jsonschema_rs.ReferencingError):
+    message = f'Cannot resolve a schema reference: {reason}'
+    with pytest.raises(ValueError, match=re.escape(message)):
         find_breaking_changes(document, document)
