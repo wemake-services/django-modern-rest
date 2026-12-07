@@ -39,6 +39,12 @@ _ROOT_SECURED: Final[DumpedSchema] = {
 }
 
 
+_ROOT_SECURED_EXCEPT_OPERATION: Final[DumpedSchema] = {
+    **api(operation(security=[]), securitySchemes={'token': _TOKEN}),
+    'security': [{'token': []}],
+}
+
+
 @pytest.mark.parametrize(
     ('old', 'new'),
     [
@@ -164,6 +170,34 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='security-cookie-name-case-changed',
+        ),
+        pytest.param(
+            _secured({'token': []}, token={**_TOKEN, 'in': 'query'}),
+            _secured({'token': []}, token={**_TOKEN, 'in': 'cookie'}),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "token" is no longer accepted',
+                ),
+            ],
+            id='security-api-key-moved-to-cookie',
+        ),
+        pytest.param(
+            _secured({'jwt': []}, jwt=_BEARER),
+            _secured({'jwt': []}, jwt={**_BEARER, 'scheme': 'Basic'}),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "jwt" is no longer accepted',
+                ),
+            ],
+            id='security-http-scheme-changed',
+        ),
+        pytest.param(
+            _ROOT_SECURED_EXCEPT_OPERATION,
+            _ROOT_SECURED,
+            [change('#/security', 'authentication became required')],
+            id='operation-security-override-removed',
         ),
         pytest.param(
             _secured({'oauth': ['read']}, oauth=_OAUTH),

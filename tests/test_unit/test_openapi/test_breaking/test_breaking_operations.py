@@ -94,3 +94,5 @@ def test_unsupported_version(*, version: str | None) -> None:
     """Ensures that only OpenAPI 3.1+ is supported."""
     with pytest.raises(ValueError, match=r'3\.1'):
         find_breaking_changes({'openapi': version}, spec({}))
+    with pytest.raises(ValueError, match=r'3\.1'):
+        find_breaking_changes(spec({}), {'openapi': version})
