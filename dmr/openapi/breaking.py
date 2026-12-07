@@ -58,6 +58,8 @@ _ANNOTATIONS: Final = frozenset((
     'deprecated',
     'default',
     'examples',
+    'readOnly',
+    'writeOnly',
 ))
 # Keywords that leave the values of undeclared properties free:
 _OWN_PROPERTIES: Final = frozenset((

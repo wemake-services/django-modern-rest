@@ -87,6 +87,8 @@ def _annotations() -> dict[str, object]:
         'default': {},
         'examples': [{}],
         'x-added-in': '2',
+        'readOnly': True,
+        'writeOnly': True,
     }
 
 
