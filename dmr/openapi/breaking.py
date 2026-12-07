@@ -282,6 +282,17 @@ class _Operation:
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Flow:
+    """A way to get an OAuth token."""
+
+    name: str
+    authorization_url: str | None
+    token_url: str | None
+    device_authorization_url: str | None
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class _Credential:
     """
     What a client sends to authenticate.
@@ -290,13 +301,22 @@ class _Credential:
         kind: Type of the security scheme.
         location: Where an API key is sent.
         name: Name of an API key, an HTTP authentication scheme,
-            or a security scheme when it defines nothing else to compare.
+            an OpenID Connect discovery URL, or a security scheme
+            of a type that defines nothing to compare.
+        flow: How an OAuth token is obtained.
 
     """
 
     kind: str | None
-    name: str | None
+    name: str | None = None
     location: str | None = None
+    flow: _Flow | None = None
+
+    def described(self, scheme: str) -> str:
+        quoted = f'"{scheme}"'
+        if self.flow is None:
+            return quoted
+        return f'{quoted} flow "{self.flow.name}"'  # noqa: WPS237
 
 
 @final
@@ -310,10 +330,17 @@ class _SecurityRequirement:
     def shared_with(self, other: '_SecurityRequirement') -> int:
         return len(self.credentials.keys() & other.credentials.keys())
 
+    def names_sending(self, credential: _Credential) -> list[str]:
+        return [
+            f'"{name}"'
+            for name, sent in self.schemes.items()
+            if sent == credential
+        ]
+
     def names_missing_in(self, other: '_SecurityRequirement') -> list[str]:
         """Schemes for credentials the other requirement does not ask for."""
         return [
-            f'"{name}"'
+            sent.described(name)
             for name, sent in self.schemes.items()
             if sent not in other.credentials
         ]
@@ -1836,6 +1863,13 @@ def _operations(document: _Node) -> Iterator[_Operation]:
                     )
 
 
+def _credentials(name: str, scheme: _Node) -> list[_Credential]:
+    """An OAuth client uses one of the flows."""
+    if scheme.text('type') == 'oauth2':
+        return _flow_credentials(scheme.child('flows'))
+    return [_credential(name, scheme)]
+
+
 def _credential(name: str, scheme: _Node) -> _Credential:
     """Schemes are the same when clients send the same things."""
     kind = scheme.text('type')
@@ -1853,7 +1887,27 @@ def _credential(name: str, scheme: _Node) -> _Credential:
         )
     if kind == 'http':
         return _Credential(kind=kind, name=_lowercase(scheme.text('scheme')))
-    return _Credential(kind=kind, name=name)
+    if kind == 'openIdConnect':
+        return _Credential(kind=kind, name=scheme.text('openIdConnectUrl'))
+    return _Credential(kind=kind, name=None if kind == 'mutualTLS' else name)
+
+
+def _flow_credentials(flows: _Node) -> list[_Credential]:
+    return [
+        _Credential(
+            kind='oauth2',
+            flow=_Flow(
+                name=name,
+                authorization_url=flows.child(name).text('authorizationUrl'),
+                token_url=flows.child(name).text('tokenUrl'),
+                device_authorization_url=flows.child(name).text(
+                    'deviceAuthorizationUrl',
+                ),
+            ),
+        )
+        for name in flows.spec
+        if not name.startswith(_EXTENSION_PREFIX)
+    ] or [_Credential(kind='oauth2')]
 
 
 def _is_case_insensitive(location: str | None) -> bool:
@@ -1873,15 +1927,29 @@ def _scopes(scopes: Json) -> frozenset[str]:
 def _security_requirement(
     requirement: _Node,
     schemes: _Node,
-) -> _SecurityRequirement:
+) -> Iterator[_SecurityRequirement]:
+    """One way to authenticate for every choice of credentials."""
+    choices = [
+        _credentials(name, schemes.referenced(name))
+        for name in requirement.spec
+    ]
+    for chosen in itertools.product(*choices):
+        yield _SecurityRequirement(
+            schemes=dict(zip(requirement.spec, chosen, strict=True)),
+            credentials=_required_scopes(chosen, requirement),
+        )
+
+
+def _required_scopes(
+    chosen: tuple[_Credential, ...],
+    requirement: _Node,
+) -> dict[_Credential, frozenset[str]]:
     credentials: dict[_Credential, frozenset[str]] = {}
-    sent_by: dict[str, _Credential] = {}
-    for name, scopes in requirement.spec.items():
-        sent = _credential(name, schemes.referenced(name))
-        sent_by[name] = sent
+    for sent, scopes in zip(chosen, requirement.spec.values(), strict=True):
         # Several schemes can describe the same credential:
-        credentials[sent] = credentials.get(sent, frozenset()) | _scopes(scopes)
-    return _SecurityRequirement(schemes=sent_by, credentials=credentials)
+        known = credentials.get(sent, frozenset())
+        credentials[sent] = known | _scopes(scopes)
+    return credentials
 
 
 def _security_owner(operation: _Operation) -> _Node:
@@ -1895,8 +1963,9 @@ def _security_requirements(operation: _Operation) -> list[_SecurityRequirement]:
     schemes = operation.document.child('components').child('securitySchemes')
     requirements = _security_owner(operation).elements(_SECURITY)
     return [
-        _security_requirement(requirement, schemes)
+        found
         for requirement in requirements
+        for found in _security_requirement(requirement, schemes)
     ] or [_SecurityRequirement(schemes={}, credentials={})]
 
 
@@ -1935,12 +2004,15 @@ def _scope_messages(
     client: _SecurityRequirement,
     closest: _SecurityRequirement,
 ) -> Iterator[str]:
-    for name, sent in client.schemes.items():
-        scopes = closest.credentials[sent] - client.credentials[sent]
+    for sent, held in client.credentials.items():
+        scopes = closest.credentials[sent] - held
         if scopes:
-            quoted = [f'"{scope}"' for scope in sorted(scopes)]
-            required = _counted(quoted, 'scope').name
-            yield f'{required} became required for security scheme "{name}"'
+            required = _counted(
+                [f'"{scope}"' for scope in sorted(scopes)],
+                'scope',
+            )
+            schemes = _counted(client.names_sending(sent), 'security scheme')
+            yield f'{required.name} became required for {schemes.name}'
 
 
 def _is_parameter_location(location: Json) -> TypeIs[ParameterLocation]:

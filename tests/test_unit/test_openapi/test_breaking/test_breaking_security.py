@@ -23,6 +23,44 @@ _BEARER: Final[DumpedSchema] = {'type': 'http', 'scheme': 'Bearer'}
 _OAUTH: Final[DumpedSchema] = {'type': 'oauth2', 'flows': {}}
 
 
+_PASSWORD_FLOW: Final[DumpedSchema] = {
+    'tokenUrl': 'https://example.com/token',
+    'scopes': {},
+}
+
+
+_CODE_FLOW: Final[DumpedSchema] = {
+    'authorizationUrl': 'https://example.com/authorize',
+    'tokenUrl': 'https://example.com/token',
+    'scopes': {},
+}
+
+
+_DEVICE_FLOW: Final[DumpedSchema] = {
+    'deviceAuthorizationUrl': 'https://example.com/device',
+    'tokenUrl': 'https://example.com/token',
+    'scopes': {},
+}
+
+
+_OAUTH_PASSWORD: Final[DumpedSchema] = {
+    'type': 'oauth2',
+    'flows': {'password': _PASSWORD_FLOW},
+}
+
+
+_OAUTH_TWO_FLOWS: Final[DumpedSchema] = {
+    'type': 'oauth2',
+    'flows': {'password': _PASSWORD_FLOW, 'authorizationCode': _CODE_FLOW},
+}
+
+
+_OPENID: Final[DumpedSchema] = {
+    'type': 'openIdConnect',
+    'openIdConnectUrl': 'https://example.com/openid',
+}
+
+
 _SECURITY_LOCATION: Final = '#/paths/~1users/post/security'
 
 
@@ -31,6 +69,10 @@ def _secured(
     **schemes: DumpedSchema,
 ) -> DumpedSchema:
     return api(operation(security=list(security)), securitySchemes=schemes)
+
+
+def _oauth(**flows: DumpedSchema) -> DumpedSchema:
+    return {'type': 'oauth2', 'flows': flows}
 
 
 _ROOT_SECURED: Final[DumpedSchema] = {
@@ -91,6 +133,37 @@ _ROOT_SECURED_EXCEPT_OPERATION: Final[DumpedSchema] = {
             ),
             _secured({'first': ['admin']}, first=_BEARER),
             id='security-same-credential-twice',
+        ),
+        pytest.param(
+            _secured({'oauth': ['read']}, oauth=_OAUTH_TWO_FLOWS),
+            _secured({'login': ['read']}, login=_OAUTH_TWO_FLOWS),
+            id='oauth-scheme-renamed',
+        ),
+        pytest.param(
+            _secured({'oauth': []}, oauth=_OAUTH_PASSWORD),
+            _secured({'oauth': []}, oauth=_OAUTH_TWO_FLOWS),
+            id='oauth-flow-added',
+        ),
+        pytest.param(
+            _secured(
+                {'oauth': []},
+                oauth={
+                    'type': 'oauth2',
+                    'flows': {'password': _PASSWORD_FLOW, 'x-internal': True},
+                },
+            ),
+            _secured({'oauth': []}, oauth=_OAUTH_PASSWORD),
+            id='oauth-flows-extension-removed',
+        ),
+        pytest.param(
+            _secured({'openid': []}, openid=_OPENID),
+            _secured({'login': []}, login=_OPENID),
+            id='openid-scheme-renamed',
+        ),
+        pytest.param(
+            _secured({'certificate': []}, certificate={'type': 'mutualTLS'}),
+            _secured({'tls': []}, tls={'type': 'mutualTLS'}),
+            id='mutual-tls-scheme-renamed',
         ),
     ],
 )
@@ -242,11 +315,11 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='security-scope-added-next-to-another-scheme',
         ),
         pytest.param(
-            _secured({'users': [], 'pets': []}, users=_OAUTH, pets=_OAUTH),
+            _secured({'users': [], 'pets': []}, users=_OAUTH, pets=_OPENID),
             _secured(
                 {'users': ['read'], 'pets': ['write']},
                 users=_OAUTH,
-                pets=_OAUTH,
+                pets=_OPENID,
             ),
             [
                 change(
@@ -258,6 +331,22 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='security-scope-added-to-each-scheme',
+        ),
+        pytest.param(
+            _secured({'users': [], 'pets': []}, users=_OAUTH, pets=_OAUTH),
+            _secured(
+                {'users': ['read'], 'pets': ['write']},
+                users=_OAUTH,
+                pets=_OAUTH,
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'scopes "read" and "write" became required '
+                    'for security schemes "users" and "pets"',
+                ),
+            ],
+            id='security-scope-added-to-schemes-sharing-a-credential',
         ),
         pytest.param(
             _secured(
@@ -312,6 +401,112 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
             ],
             id='security-scheme-replaced-in-requirement',
+        ),
+        pytest.param(
+            _secured({'oauth': []}, oauth=_OAUTH_PASSWORD),
+            _secured(
+                {'oauth': []},
+                oauth={
+                    'type': 'oauth2',
+                    'flows': {
+                        'password': {
+                            **_PASSWORD_FLOW,
+                            'tokenUrl': 'https://example.com/v2/token',
+                        },
+                    },
+                },
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" flow "password" '
+                    'is no longer accepted',
+                ),
+            ],
+            id='oauth-token-url-changed',
+        ),
+        pytest.param(
+            _secured({'oauth': []}, oauth=_OAUTH_TWO_FLOWS),
+            _secured({'oauth': []}, oauth=_OAUTH_PASSWORD),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" flow "authorizationCode" '
+                    'is no longer accepted',
+                ),
+            ],
+            id='oauth-flow-removed',
+        ),
+        pytest.param(
+            _secured({'oauth': []}, oauth=_oauth(authorizationCode=_CODE_FLOW)),
+            _secured(
+                {'oauth': []},
+                oauth=_oauth(
+                    authorizationCode={
+                        **_CODE_FLOW,
+                        'authorizationUrl': 'https://example.com/v2',
+                    },
+                ),
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" flow "authorizationCode" '
+                    'is no longer accepted',
+                ),
+            ],
+            id='oauth-authorization-url-changed',
+        ),
+        pytest.param(
+            _secured(
+                {'oauth': []},
+                oauth=_oauth(deviceAuthorization=_DEVICE_FLOW),
+            ),
+            _secured(
+                {'oauth': []},
+                oauth=_oauth(
+                    deviceAuthorization={
+                        **_DEVICE_FLOW,
+                        'deviceAuthorizationUrl': 'https://example.com/v2',
+                    },
+                ),
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "oauth" flow "deviceAuthorization" '
+                    'is no longer accepted',
+                ),
+            ],
+            id='oauth-device-authorization-url-changed',
+        ),
+        pytest.param(
+            _secured({'oauth': ['read']}, oauth=_OAUTH_TWO_FLOWS),
+            _secured({'oauth': ['read', 'write']}, oauth=_OAUTH_TWO_FLOWS),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'scope "write" became required for security scheme "oauth"',
+                ),
+            ],
+            id='oauth-scope-added-with-several-flows',
+        ),
+        pytest.param(
+            _secured({'openid': []}, openid=_OPENID),
+            _secured(
+                {'openid': []},
+                openid={
+                    **_OPENID,
+                    'openIdConnectUrl': 'https://example.com/v2/openid',
+                },
+            ),
+            [
+                change(
+                    _SECURITY_LOCATION,
+                    'security scheme "openid" is no longer accepted',
+                ),
+            ],
+            id='openid-url-changed',
         ),
     ],
 )
