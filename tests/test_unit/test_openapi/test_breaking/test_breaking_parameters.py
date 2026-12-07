@@ -306,7 +306,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     PARAMETER_LOCATION,
-                    'query parameter "q" explode changed from true to false',
+                    'query parameter "q" "explode" changed from true to false',
                 ),
             ],
             id='parameter-explode-changed',
@@ -350,7 +350,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     PARAMETER_LOCATION,
-                    'query parameter "q" explode changed from true to false',
+                    'query parameter "q" "explode" changed from true to false',
                 ),
             ],
             id='parameter-with-uncomparable-schema-explode-changed',

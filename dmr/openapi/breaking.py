@@ -1479,7 +1479,7 @@ def _style_changes(
             )
     elif is_structured and old.is_exploded != new.is_exploded:
         yield (
-            f'{new.label} explode changed '
+            f'{new.label} "explode" changed '
             f'from {_dumped(old.is_exploded)} to {_dumped(new.is_exploded)}'
         )
 
@@ -1535,9 +1535,9 @@ def _parameter_changes(
 
 def _added_status_message(status: str) -> str:
     if status == _DEFAULT_STATUS:
-        return 'other status codes may now be returned'
+        return 'undocumented status codes may now be returned'
     if status.endswith(_STATUS_RANGE_SUFFIX):
-        return f'status codes {status} may now be returned'
+        return f'status codes in the {status} range may now be returned'
     return f'status code {status} may now be returned'
 
 

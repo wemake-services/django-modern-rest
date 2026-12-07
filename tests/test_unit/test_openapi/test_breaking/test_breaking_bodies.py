@@ -227,7 +227,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/4XX',
-                    'status codes 4XX may now be returned',
+                    'status codes in the 4XX range may now be returned',
                     direction='response',
                 ),
             ],
@@ -244,7 +244,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             [
                 change(
                     '#/paths/~1users/post/responses/default',
-                    'other status codes may now be returned',
+                    'undocumented status codes may now be returned',
                     direction='response',
                 ),
             ],
