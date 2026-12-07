@@ -388,6 +388,18 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='parameter-with-uncomparable-schema-style-changed',
         ),
         pytest.param(
+            _serialized(schema={**UNCOMPARABLE, 'type': [{}]}),
+            _serialized(schema={**UNCOMPARABLE, 'type': [{}]}, explode=False),
+            [
+                change(
+                    PARAMETER_LOCATION,
+                    'query parameter "q" "explode" changed from true to false',
+                    level='unknown',
+                ),
+            ],
+            id='parameter-with-invalid-type-explode-changed',
+        ),
+        pytest.param(
             _serialized(schema=STRING, explode=False),
             _serialized(),
             [

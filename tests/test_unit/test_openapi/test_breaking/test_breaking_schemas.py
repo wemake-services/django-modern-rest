@@ -139,6 +139,8 @@ def _accepting_pet_and_node(
 
 
 _LIMITED_SIZE: Final = {'maximum': 100}
+_LINK: Final = {'$ref': '#/definitions/Missing'}
+_LOOP_PARAMETER: Final = ref('parameters', 'Loop')
 _NAMED_USER: Final = {
     **object_schema(name=STRING, kind={'anyOf': [{'const': True}, NOTHING]}),
     'required': ['kind', 'name'],
@@ -1092,6 +1094,37 @@ def test_narrowed_schema(
             returning({'anyOf': [_NAMED_USER, _LEGAL_USER, INTEGER]}),
             returning({'anyOf': [INTEGER, _NAMED_USER, _LEGAL_USER]}),
             id='alternatives-reordered',
+        ),
+        pytest.param(
+            receiving({**object_schema(name=STRING), 'examples': [_LINK]}),
+            receiving({**object_schema(name=STRING), 'examples': [_LINK]}),
+            id='reference-like-example-untouched',
+        ),
+        pytest.param(
+            receiving({**object_schema(name=STRING), 'default': _LINK}),
+            receiving({**object_schema(name=STRING), 'default': _LINK}),
+            id='reference-like-default-untouched',
+        ),
+        pytest.param(
+            receiving({'enum': [_LINK, 1]}),
+            receiving({'enum': [_LINK, 1]}),
+            id='reference-like-enum-value-untouched',
+        ),
+        pytest.param(
+            receiving(ref('schemas', 'Loop'), Loop=ref('schemas', 'Loop')),
+            receiving(ref('schemas', 'Loop'), Loop=ref('schemas', 'Loop')),
+            id='reference-to-itself-untouched',
+        ),
+        pytest.param(
+            spec(
+                {'/users': {'post': operation(parameters=[_LOOP_PARAMETER])}},
+                parameters={'Loop': _LOOP_PARAMETER},
+            ),
+            spec(
+                {'/users': {'post': operation(parameters=[_LOOP_PARAMETER])}},
+                parameters={'Loop': _LOOP_PARAMETER},
+            ),
+            id='parameter-reference-to-itself-untouched',
         ),
         pytest.param(
             receiving(

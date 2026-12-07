@@ -59,7 +59,13 @@ _SCALAR_TYPES: Final = frozenset((
 # A change is located through at most this many pairs of schemas:
 _MAX_COMPARED: Final = 64
 # Values of these keywords are data, not schemas:
-_DATA_KEYWORDS: Final = frozenset(('const', 'enum'))
+_DATA_KEYWORDS: Final = frozenset((
+    'const',
+    'enum',
+    'default',
+    'example',
+    'examples',
+))
 # Values of these keywords are schemas by name:
 _NAMED_SCHEMAS: Final = frozenset((_PROPERTIES, 'dependentSchemas'))
 _ANNOTATIONS: Final = frozenset((
@@ -182,8 +188,14 @@ class _Node:
 
     def resolved(self) -> '_Node':
         """Follows references to other parts of the document."""
-        target = self.followed()
-        return self if target is self else target.resolved()
+        target = self
+        seen: set[str] = set()
+        while (
+            target.text(_REFERENCE) is not None and target.pointer not in seen
+        ):
+            seen.add(target.pointer)
+            target = target.followed()
+        return target
 
     def followed(self) -> '_Node':
         """Follows one reference."""
@@ -371,17 +383,26 @@ def _declares_scalar(schema: _Node) -> bool:
     """Whether ``type`` allows neither arrays nor objects."""
     declared = schema.spec.get('type')
     types = declared if isinstance(declared, list) else [declared]
-    return all(allowed in _SCALAR_TYPES for allowed in types)
+    return all(
+        isinstance(allowed, str) and allowed in _SCALAR_TYPES
+        for allowed in types
+    )
 
 
 def _target(schema: _Node) -> _Node:
     """Other keywords next to a reference apply together with its target."""
-    while schema.text(_REFERENCE) is not None and _has_only(
-        schema.spec,
-        {_REFERENCE},
-    ):
+    seen: set[str] = set()
+    while _has_only_reference(schema) and schema.pointer not in seen:
+        seen.add(schema.pointer)
         schema = schema.followed()
     return schema
+
+
+def _has_only_reference(schema: _Node) -> bool:
+    return schema.text(_REFERENCE) is not None and _has_only(
+        schema.spec,
+        {_REFERENCE},
+    )
 
 
 def _has_only(schema: _JsonObject, keywords: Set[str]) -> bool:
@@ -640,13 +661,19 @@ def _has_same_targets(old: _Node, new: _Node, reference: str) -> bool:
         if found in followed:
             continue
         followed.add(found)
-        if not _is_same(
-            old.resolver.lookup(found).contents,
-            new.resolver.lookup(found).contents,
-        ):
+        old_target = _looked_up(old, found)
+        if not _is_same(old_target, _looked_up(new, found)):
             return False
-        pending.extend(_references(old.followed_to(found).spec))
+        pending.extend(_references(_as_object(old_target)))
     return True
+
+
+def _looked_up(schema: _Node, reference: str) -> object:
+    """Nothing for a reference-like string that leads nowhere."""
+    try:
+        return schema.resolver.lookup(reference).contents
+    except jsonschema_rs.ReferencingError:
+        return None
 
 
 def _schema_pairs(old_owner: _Node, new_owner: _Node) -> Iterator[_SchemaPair]:
