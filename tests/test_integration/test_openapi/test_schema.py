@@ -81,7 +81,6 @@ st.openapi.format(
 )
 
 # TODO: provide `Token` auth as well
-# TODO: restore `django_session` auth, removed in #1550
 
 
 @schema.parametrize()

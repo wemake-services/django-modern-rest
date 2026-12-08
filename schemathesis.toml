@@ -15,6 +15,12 @@ path = '/api/jwt-auth/jwt-obtain-access-refresh-sync/'
 payload = { username = 'admin', password = 'password' }
 extract_selector = '/access_token'
 
+[auth.dynamic.openapi.django_session]
+path = '/api/django-session-auth/django-session-sync/'
+payload = { username = 'admin', password = 'password' }
+extract_from = 'cookie'
+extract_selector = 'sessionid'
+
 [output.sanitization]
 # We don't have any real data to hide, but it is easier to debug:
 enabled = false
