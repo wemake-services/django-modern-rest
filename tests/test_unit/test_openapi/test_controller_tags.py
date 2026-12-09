@@ -121,3 +121,22 @@ def test_subclass_controller_tags() -> None:
     """Subclasses can redefine tags of the base controller."""
     assert _SubTaggedController.api_endpoints['GET'].metadata.tags == ['admins']
     assert _SubTaggedController.api_endpoints['POST'].metadata.tags == ['admin']
+
+
+class _ModifyTaggedController(Controller[PydanticSerializer]):
+    @modify(tags=['admin'])
+    def get(self) -> _SimpleModel:
+        raise NotImplementedError
+
+
+def test_modify_and_router_tag_duplicate() -> None:
+    """Same tag in modify and in router is not duplicated."""
+    schema = build_schema(
+        Router(
+            '/admin',
+            [path('', _ModifyTaggedController.as_view())],
+            tags=['admin'],
+        ),
+    ).convert()
+
+    assert schema['paths']['/admin']['get']['tags'] == ['admin']
