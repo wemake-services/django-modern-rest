@@ -124,7 +124,7 @@ def test_subclass_controller_tags() -> None:
 
 
 class _ModifyTaggedController(Controller[PydanticSerializer]):
-    @modify(tags=['admin'])
+    @modify(tags=['admin', 'endpoint'])
     def get(self) -> _SimpleModel:
         raise NotImplementedError
 
@@ -135,8 +135,8 @@ def test_modify_and_router_tag_duplicate() -> None:
         Router(
             '/admin',
             [path('', _ModifyTaggedController.as_view())],
-            tags=['admin'],
+            tags=['admin', 'router'],
         ),
     ).convert()
 
-    assert schema['paths']['/admin']['get']['tags'] == ['admin']
+    assert schema['paths']['/admin']['get']['tags'] == ['admin', 'endpoint']
