@@ -71,6 +71,9 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   together with other data, #1888
 - Added `dmr.exceptions.CSRFError`, so it can be used and customized
   with our CSRF workflow, #1897
+- Added `dmr_check_breaking` management command
+  and `dmr.openapi.breaking.find_breaking_changes` to find OpenAPI schema
+  changes that break existing API clients, #912
 
 ### Bugfixes
 
