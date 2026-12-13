@@ -155,6 +155,8 @@ Content negotiation
     from dmr.parsers import JsonParser
     DMR_SETTINGS = {Settings.parsers: [JsonParser(json_module=orjson)]}
 
+  ``meteorjson`` is also supported with exactly the same API.
+
   See :ref:`configuration-levels` on how
   to merge / override / disable this setting on multiple levels.
 
