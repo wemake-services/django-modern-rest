@@ -168,7 +168,10 @@ unit-test = [
   "inline-snapshot>=0.35,<1",
   # We don't install `orjson` on 3.14, because we run `3.14t` as well,
   # but no way to disable it specifically for `t` version :(
-  "meteorjson[orjson]>=3.13,<4; python_version<'3.14' and implementation_name=='cpython'",
+  """\
+  meteorjson[orjson]>=3.13,<4; python_version<'3.14' and \
+  implementation_name=='cpython'\
+  """,
   "polyfactory>=3.5,<4",
   "pytest>=9,<10",
   "pytest-asyncio>=1.3,<2",
@@ -210,10 +213,10 @@ only-include = [ "dmr", "dmr_pytest.py" ]
 
 
 [tool.uv]
+# TODO: remove after `orjson` is fixed:
+exclude-dependencies = [ "orjson" ]
 # Docs: https://docs.astral.sh/uv/reference/settings
 add-bounds = "major"
-# TODO: remove after `orjson` is fixed:
-exclude-dependencies = ["orjson"]
 
 
 [tool.cibuildwheel]
