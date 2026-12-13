@@ -147,7 +147,7 @@ For users, who does not want to use ``msgspec``, but prefer
 or `meteorjson <https://github.com/trailofbits/meteorjson>`_ for some reason,
 we provide the following API:
 
-.. literalinclude:: /examples/negotiation/meteorjson_integration.py
+.. literalinclude:: /examples/negotiation/orjson_integration.py
   :caption: views.py
   :language: python
   :linenos:
