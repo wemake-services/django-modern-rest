@@ -1,5 +1,5 @@
 -e ..[msgspec]
-django==5.2.19
+django==5.2.20
 django-ninja==1.8.0
 djangorestframework==3.18.3
 fastapi==0.165.0
