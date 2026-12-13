@@ -81,7 +81,7 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 ### Misc
 
-- Added explicit `meteorjson` docs and removed `orjson` from the deps,
+- Added explicit `meteorjson` docs and removed `orjson` from the deps, #1911
 
 
 ## 0.17.0 (2026-11-01)
