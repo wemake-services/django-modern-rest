@@ -1,4 +1,4 @@
-import orjson  # type: ignore[import-not-found, unused-ignore]
+import orjson
 import pydantic
 
 from dmr import Body, Controller

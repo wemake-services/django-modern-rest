@@ -143,10 +143,11 @@ and :class:`~dmr.renderers.JsonRenderer` types, which use native pure Python
 :mod:`json` with limited features support and very low performance.
 
 For users, who does not want to use ``msgspec``, but prefer
-`orjson <https://github.com/ijl/orjson>`_ for some reason,
+`orjson <https://github.com/ijl/orjson>`_
+or `meteorjson <https://github.com/trailofbits/meteorjson>`_ for some reason,
 we provide the following API:
 
-.. literalinclude:: /examples/negotiation/orjson_integration.py
+.. literalinclude:: /examples/negotiation/meteorjson_integration.py
   :caption: views.py
   :language: python
   :linenos:

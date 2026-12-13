@@ -79,6 +79,10 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   dates changing with the current time, #1638
 - Fixed typing of `BlocklistedJWToken.user` and `Token.user`, #1899
 
+### Misc
+
+- Added explicit `meteorjson` docs and removed `orjson` from the deps,
+
 
 ## 0.17.0 (2026-11-01)
 
