@@ -328,10 +328,10 @@ class JWToken:  # noqa: WPS214
         # Fast path:
         if type(self) is JWToken:  # noqa: WPS516
             payload: dict[str, Any] = {}
-            for field_name in _JWTOKEN_FIELD_NAMES:
-                field_value = getattr(self, field_name)
+            for own_field in _JWTOKEN_FIELD_NAMES:
+                field_value = getattr(self, own_field)
                 if field_value is not None:
-                    payload[field_name] = field_value
+                    payload[own_field] = field_value
             return payload
         # Subclasses can define extra fields, and `asdict` is the only
         # thing that sees them. They are rare, so they keep the old slow path.
