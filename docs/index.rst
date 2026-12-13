@@ -105,6 +105,14 @@ and extend ``django-modern-rest`` framework.
 
     -- `Sergey Miryanov <https://github.com/sergey-miryanov>`_, CPython core developer
 
+  .. epigraph::
+
+    My favorite data structure in ``django-modern-rest`` is the intermediate
+    ``dict`` that isn’t there. With ``BodyMsgspec``, you can decode JSON
+    straight into a ``msgspec.Struct``.
+
+    -- `Aleksandr Tseluiko <https://github.com/Siyet>`_, msgspec maintainer
+
 
 .. rubric:: Main features include:
 
