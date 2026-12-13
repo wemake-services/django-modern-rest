@@ -325,15 +325,16 @@ class JWToken:  # noqa: WPS214
         )
 
     def _build_payload(self) -> dict[str, Any]:
+        # Fast path:
         if type(self) is JWToken:  # noqa: WPS516
             payload: dict[str, Any] = {}
-            for field in _JWTOKEN_FIELD_NAMES:
-                field_value = getattr(self, field)
+            for field_name in _JWTOKEN_FIELD_NAMES:
+                field_value = getattr(self, field_name)
                 if field_value is not None:
-                    payload[field] = field_value
+                    payload[field_name] = field_value
             return payload
         # Subclasses can define extra fields, and `asdict` is the only
-        # thing that sees them. They are rare, so they keep the old path.
+        # thing that sees them. They are rare, so they keep the old slow path.
         return {
             field_name: field_value
             for field_name, field_value in asdict(self).items()
@@ -402,16 +403,14 @@ class JWToken:  # noqa: WPS214
             raise NotAuthenticatedError from None
 
 
-#: Field names of :class:`JWToken` in declaration order, they never change.
-#: The order is a part of our API: it defines the claim order in a token.
+# Field names of :class:`JWToken` in declaration order, they never change.
+# The order is a part of our API: it defines the claim order in a token.
 _JWTOKEN_FIELD_NAMES: Final = tuple(
     field_definition.name for field_definition in fields(JWToken)
 )
 
-#: Same names, but for the membership checks in :meth:`JWToken.decode`.
-_JWTOKEN_FIELD_NAME_SET: Final = frozenset(
-    field_definition.name for field_definition in fields(JWToken)
-)
+# Same names, but for the membership checks in :meth:`JWToken.decode`.
+_JWTOKEN_FIELD_NAME_SET: Final = frozenset(_JWTOKEN_FIELD_NAMES)
 
 
 def _normalize_datetime(datetime: dt.datetime) -> dt.datetime:
