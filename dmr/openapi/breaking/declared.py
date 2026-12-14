@@ -473,31 +473,16 @@ def found_at(document: Json, pointer: str) -> Json:
     return found
 
 
-@final
-class OwnDeclarations:
-    """Removes the properties that only one of two compared schemas has."""
-
-    __slots__ = ('_differing',)
-
-    def __init__(self) -> None:
-        """Start with no differing pairs."""
-        self._differing: set[PairKey] = set()
-
-    def shared(self, pair: SchemaPair) -> SchemaPair:
-        """The schemas with the properties that both of them declare."""
-        old_only = _declared_only_by(pair.old, pair.new)
-        new_only = _declared_only_by(pair.new, pair.old)
-        if not (old_only or new_only):
-            return pair
-        self._differing.add(pair.key)
-        return SchemaPair(
-            old=_without_properties(pair.old, old_only),
-            new=_without_properties(pair.new, new_only),
-        )
-
-    def explain(self, pairs: Iterable[PairKey]) -> bool:
-        """Whether any of the schemas differ in such properties."""
-        return not self._differing.isdisjoint(pairs)
+def shared_declarations(pair: SchemaPair) -> SchemaPair:
+    """The schemas with the properties that both of them declare."""
+    old_only = _declared_only_by(pair.old, pair.new)
+    new_only = _declared_only_by(pair.new, pair.old)
+    if not (old_only or new_only):
+        return pair
+    return SchemaPair(
+        old=_without_properties(pair.old, old_only),
+        new=_without_properties(pair.new, new_only),
+    )
 
 
 def _without_properties(schema: Node, names: frozenset[str]) -> Node:

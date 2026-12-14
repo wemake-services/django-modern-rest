@@ -141,7 +141,7 @@ class Levels:
                 direction,
             )
         except jsonschema_rs.canonical.CanonicalizationError:
-            containment = Containment.UNKNOWN
+            return 'unknown'
         return _as_level(containment)
 
 
@@ -403,7 +403,10 @@ class StrippedSchemas:
 
 
 def _as_level(
-    containment: jsonschema_rs.canonical.Containment,
+    containment: (
+        jsonschema_rs.canonical.Containment
+        | jsonschema_rs.canonical.UnknownContainmentReason
+    ),
 ) -> Level | None:
     if containment == Containment.YES:
         return None
@@ -414,7 +417,10 @@ def _containment(
     old_accepted: jsonschema_rs.CanonicalSchema,
     new_accepted: jsonschema_rs.CanonicalSchema,
     direction: Direction,
-) -> jsonschema_rs.canonical.Containment:
+) -> (
+    jsonschema_rs.canonical.Containment
+    | jsonschema_rs.canonical.UnknownContainmentReason
+):
     """Requests must stay accepted, responses must stay expected."""
     if direction == 'request':
         return new_accepted.covers(old_accepted)

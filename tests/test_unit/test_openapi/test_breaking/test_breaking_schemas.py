@@ -1428,6 +1428,19 @@ def test_narrowed_schema(
             ),
             id='optional-request-property-added-to-recursive-schema',
         ),
+        pytest.param(
+            returning(
+                ref('schemas', 'User'),
+                User=_user(ARRAY),
+                Nothing=NOTHING,
+            ),
+            returning(
+                ref('schemas', 'User'),
+                User=_user({**ARRAY, 'minItems': 1}),
+                Nothing=NOTHING,
+            ),
+            id='recursive-response-schema-narrowed',
+        ),
     ],
 )
 def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
@@ -1929,7 +1942,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 Node=_node(),
                 Limit={'maxProperties': 1},
             ),
-            [unproven(BODY_LOCATION)],
+            [narrowed(BODY_LOCATION)],
             id='property-and-dynamic-reference-target-changed',
         ),
         pytest.param(
@@ -1983,7 +1996,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 Tag=STRING,
                 Node={'type': 'array', 'items': ref('schemas', 'Node')},
             ),
-            [unproven(f'{BODY_LOCATION}/properties/name')],
+            [
+                narrowed(
+                    f'{BODY_LOCATION}/properties/name',
+                    _LONG_REJECTED,
+                ),
+            ],
             id='property-narrowed-next-to-references',
         ),
         pytest.param(
@@ -2064,20 +2082,6 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             receiving({'anyOf': [STRING, NOTHING], 'maxLength': 3}),
             [narrowed(BODY_LOCATION)],
             id='keyword-next-to-optional-schema-narrowed',
-        ),
-        pytest.param(
-            returning(
-                ref('schemas', 'User'),
-                User=_user(ARRAY),
-                Nothing=NOTHING,
-            ),
-            returning(
-                ref('schemas', 'User'),
-                User=_user({**ARRAY, 'minItems': 1}),
-                Nothing=NOTHING,
-            ),
-            [unproven('#/components/schemas/User', direction='response')],
-            id='recursive-response-schema-narrowed',
         ),
         pytest.param(
             receiving(
@@ -2600,6 +2604,67 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ),
         pytest.param(
             receiving(
+                ref('schemas', 'Node'),
+                Node=object_schema(
+                    name=STRING,
+                    age=INTEGER,
+                    next=ref('schemas', 'Node'),
+                ),
+            ),
+            receiving(
+                ref('schemas', 'Node'),
+                Node=object_schema(
+                    name=SHORT_STRING,
+                    age={**INTEGER, 'minimum': 0},
+                    next=ref('schemas', 'Node'),
+                ),
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/Node/properties/age',
+                    'integers below 0 are no longer accepted',
+                ),
+                narrowed(
+                    '#/components/schemas/Node/properties/name',
+                    _LONG_REJECTED,
+                ),
+            ],
+            id='two-properties-narrowed-in-recursive-schema',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Node'),
+                Node={
+                    **object_schema(
+                        name=STRING,
+                        age=INTEGER,
+                        next=ref('schemas', 'Node'),
+                    ),
+                    'allOf': [object_schema(name={'maxLength': 3})],
+                },
+            ),
+            receiving(
+                ref('schemas', 'Node'),
+                Node={
+                    **object_schema(
+                        name=SHORT_STRING,
+                        age={**INTEGER, 'minimum': 0},
+                        next=ref('schemas', 'Node'),
+                    ),
+                    'allOf': [object_schema(name={'maxLength': 3})],
+                },
+            ),
+            [
+                narrowed(
+                    '#/components/schemas/Node/properties/age',
+                    'integers below 0 are no longer accepted',
+                ),
+                unproven('#/components/schemas/Node/properties/name'),
+            ],
+            id='property-narrowed-to-values-recursive-schema-rejects',
+        ),
+        pytest.param(
+            receiving(
                 _limited(
                     contacts={**ARRAY, 'prefixItems': [{}], 'items': _CONTACT},
                 ),
@@ -2611,7 +2676,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
                 **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
             ),
-            [unproven(_PHONE_KIND_LOCATION)],
+            [narrowed(_PHONE_KIND_LOCATION, _PHONE_KINDS_REJECTED)],
             id='later-item-property-narrowed-next-to-unproven-change',
         ),
         pytest.param(
@@ -2633,7 +2698,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 ),
                 **_contact_parts(_RENAMED_PHONE_KINDS, 'New'),
             ),
-            [unproven(_PHONE_KIND_LOCATION)],
+            [narrowed(_PHONE_KIND_LOCATION, _PHONE_KINDS_REJECTED)],
             id='undeclared-property-narrowed-next-to-unproven-change',
         ),
         pytest.param(
@@ -2880,7 +2945,12 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 'additionalProperties': False,
             }),
             receiving({**object_schema(name=STRING), 'maxProperties': 1}),
-            [unproven(BODY_LOCATION)],
+            [
+                narrowed(
+                    BODY_LOCATION,
+                    'property "age" is no longer accepted',
+                ),
+            ],
             id='property-removed-and-properties-limited',
         ),
         pytest.param(

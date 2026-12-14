@@ -6,7 +6,10 @@ from typing import TypeAlias, final
 import jsonschema_rs
 
 from dmr.openapi.breaking.changes import Direction, Level
-from dmr.openapi.breaking.declared import ComparedSchemas, OwnDeclarations
+from dmr.openapi.breaking.declared import (
+    ComparedSchemas,
+    shared_declarations,
+)
 from dmr.openapi.breaking.documents import Finding, Node, PairKey
 from dmr.openapi.breaking.engine import STRUCTURED_LEVELS
 from dmr.openapi.breaking.keywords import MAX_COMPARED
@@ -27,7 +30,6 @@ class SchemaComparison:
 
     __slots__ = (
         '_breaking_values',
-        '_declarations',
         '_differences',
         '_levels',
         '_stripped',
@@ -35,7 +37,6 @@ class SchemaComparison:
 
     def __init__(self, registry: jsonschema_rs.Registry) -> None:
         """Compare schemas that references in the registry can reach."""
-        self._declarations = OwnDeclarations()
         self._differences = Differences(registry)
         self._levels = Levels(registry)
         self._stripped = StrippedSchemas(registry, self._differences)
@@ -56,7 +57,7 @@ class SchemaComparison:
                 continue
             nested_pairs = self._breaking_values.losing(
                 pair,
-                self._explaining(pair, direction),
+                self._located(pair, direction, {}),
                 level,
                 direction,
             )
@@ -97,19 +98,7 @@ class SchemaComparison:
             if declares_only(reference_target(schema), unaffected):
                 return None
             return 'unknown'
-        return STRUCTURED_LEVELS[containment]
-
-    def _explaining(
-        self,
-        pair: SchemaPair,
-        direction: Direction,
-    ) -> list[SchemaPair]:
-        """Nested schemas that differ, or the schema itself without them."""
-        located: dict[PairKey, list[SchemaPair]] = {}
-        nested_pairs = self._located(pair, direction, located)
-        if nested_pairs or self._declarations.explain(located):
-            return nested_pairs
-        return [self._differences.resolved(pair)]
+        return STRUCTURED_LEVELS.get(containment, 'unknown')
 
     def _located(
         self,
@@ -121,7 +110,7 @@ class SchemaComparison:
 
         Nothing when the schema only leads back to one that is being located.
         """
-        pair = self._declarations.shared(self._differences.resolved(written))
+        pair = shared_declarations(self._differences.resolved(written))
         if pair.key not in located:
             located[pair.key] = []
             located[pair.key] = self._nested_pairs(pair, direction, located)

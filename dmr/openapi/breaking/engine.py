@@ -25,7 +25,6 @@ Satisfiability: Final = jsonschema_rs.canonical.Satisfiability
 STRUCTURED_LEVELS: Final[Mapping[object, 'Level | None']] = frozen({
     Containment.YES: None,
     Containment.NO: 'breaking',
-    Containment.UNKNOWN: 'unknown',
 })
 
 
