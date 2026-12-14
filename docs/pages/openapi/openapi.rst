@@ -211,6 +211,40 @@ Available options:
 - ``--no-ensure-ascii`` — do not quote all non-ascii chars
 
 
+Detecting breaking changes
+--------------------------
+
+.. note::
+
+   This feature requires the ``'django-modern-rest[openapi]'`` extra.
+
+The ``dmr_check_breaking`` management command compares your current schema
+with an older exported one and reports the operations
+that the current schema no longer has:
+
+.. code-block:: bash
+
+  # Save the schema of the released API:
+  python manage.py dmr_export_schema myapp.urls:schema > schema.json
+
+  # Later, compare the current schema with the saved one:
+  python manage.py dmr_check_breaking myapp.urls:schema schema.json
+
+The saved schema can be a JSON or a YAML file.
+
+.. code-block:: text
+
+  operation removed
+    at #/paths/~1users/post
+    affects POST /users
+  CommandError: Found 1 breaking change
+
+The command fails when it finds such changes.
+
+The same check is available from Python
+as :func:`~dmr.openapi.breaking.find_breaking_changes`.
+
+
 Customizing OpenAPI config
 --------------------------
 
