@@ -58,7 +58,7 @@ async def _read_body(protocol: Any) -> tempfile.SpooledTemporaryFile[bytes]:
 class RSGIRequest(HttpRequest):
     """Decode an RSGI scope into a request and wrap its body handling.
 
-    Mirrors ``django.core.handlers.asgi.ASGIRequest``: ``GET``, ``POST``,
+    Mirrors Django's ASGI request: ``GET``, ``POST``,
     ``FILES`` and ``COOKIES`` are lazy accessors, so ``super().__init__()``
     must not be called.
     """
@@ -99,7 +99,7 @@ class RSGIRequest(HttpRequest):
         # ``granian Headers`` is not a ``dict``, ``keys()`` is the API:
         for name in scope.headers.keys():  # noqa: SIM118
             # Prevent spoofing via ambiguity between underscores and
-            # hyphens; same rule as django's ASGIRequest (asgi.py:90-92).
+            # hyphens; same rule as Django's ASGI request.
             # Such headers are invisible to the application.
             if '_' in name:
                 continue
@@ -230,49 +230,27 @@ async def _send_response(response: HttpResponseBase, protocol: Any) -> None:
     protocol.response_bytes(response.status_code, headers, body)
 
 
-class _Lifecycle:
-    """Tracks whether a response's ``close()`` has been initiated.
+async def _settle_tasks(tasks: list[asyncio.Future[Any]]) -> None:
+    """Retrieve completed task outcomes, cancel the pending ones.
 
-    ``close()`` is the sole ``request_finished`` source on the success
-    paths (``HttpResponseBase.close``, response.py:333-342); ``closed``
-    is set before the close is awaited, so a cancellation landing
-    inside it can neither duplicate nor lose the signal that
-    ``__rsgi__`` pairs.
+    The disconnect future completing is granian's abort marker: outcomes
+    are only retrieved here, never raised, so a failing watcher can
+    never mask the process outcome that ``__rsgi__`` re-raises via
+    ``process.result()``.
     """
-
-    __slots__ = ('closed',)
-
-    def __init__(self) -> None:
-        """Start with the response not yet closed."""
-        self.closed = False
-
-
-async def _close_response(
-    response: HttpResponseBase,
-    lifecycle: _Lifecycle,
-) -> None:
-    """Run ``response.close()`` off-loop, exactly once per request.
-
-    The shield keeps cleanup running to completion once it has been
-    scheduled: the owning task may be cancelled at this await (server
-    shutdown, or the disconnect cancellation in
-    ``_await_with_watchdog``), and such a cancellation must detach the
-    close, never skip it. The signal is then owned by the close, so
-    ``__rsgi__`` must pair none.
-
-    A streaming response may have closed itself while its chunks were
-    being pumped (``dmr.streaming.stream.StreamingResponse`` does it in
-    the generator's ``finally``), and Django's ``close()`` is not
-    idempotent: it sends ``request_finished`` every time it is called,
-    so a second call would pair a second signal with this request.
-    """
-    lifecycle.closed = True
-    if response.closed:
-        return
-    with contextlib.suppress(asyncio.CancelledError):
-        await asyncio.shield(
-            sync_to_async(response.close, thread_sensitive=False)(),
-        )
+    # Allow views to handle cancellation. ``asyncio.wait`` instead of
+    # awaiting each task: swallowing ``CancelledError`` here makes
+    # coverage 7.18's 3.11 C tracer lose the caller's lines.
+    pending = [task for task in tasks if not task.done()]
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.wait(pending)
+    for task in tasks:
+        # ``exception()`` raises on done-cancelled: skip it,
+        # ``process.result()`` pairs the signal.
+        if not task.cancelled():
+            task.exception()
 
 
 class RSGIHandler(BaseHandler):
@@ -287,31 +265,28 @@ class RSGIHandler(BaseHandler):
         super().__init__()
         self.load_middleware(is_async=True)
 
-    async def _handle(
+    async def _process(
         self,
-        scope: Any,
-        body_file: Any,
+        request: RSGIRequest,
         protocol: Any,
-        lifecycle: _Lifecycle,
-    ) -> None:
-        """Produce, send and close the response for one request.
+    ) -> HttpResponseBase:
+        """Produce and send the response for one request.
 
-        Closing is owned here for every response this frame creates:
-        a cancellation arriving inside ``_send_response`` must still
-        close it, or a ``FileResponse`` would leak its file descriptor
-        and the cookies and resource closers would never run.
+        The response is returned even when the send is cancelled: the
+        parent closes it; dropping it would leak a ``FileResponse``
+        descriptor.
         """
-        request = self.request_class(scope, body_file)
-        response: HttpResponseBase | None = None
-        try:
-            async with ThreadSensitiveContext():
-                response = await self._produce_response(request)
-            if isinstance(response, FileResponse):
-                response.block_size = self.chunk_size
+        async with ThreadSensitiveContext():
+            response = await self._produce_response(request)
+        if isinstance(response, FileResponse):
+            response.block_size = self.chunk_size
+        # A cancelled send is expected: keep the explicit branch.
+        try:  # noqa: SIM105
             await _send_response(response, protocol)
-        finally:
-            if response is not None:
-                await _close_response(response, lifecycle)
+        except asyncio.CancelledError:
+            # Client disconnected: the parent closes the response.
+            pass  # noqa: WPS420
+        return response
 
     async def _produce_response(
         self,
@@ -319,27 +294,10 @@ class RSGIHandler(BaseHandler):
     ) -> HttpResponseBase:
         """Run the middleware stack and return the response."""
         response = await self.get_response_async(request)
-        # Django's ASGI handler sets this so ``HttpResponseBase.close()``
-        # can attribute ``request_finished``; missing in the stubs:
+        # ``close()`` attributes ``request_finished`` via
+        # ``_handler_class``; missing in the stubs:
         response._handler_class = self.__class__  # type: ignore[attr-defined]  # noqa: SLF001
         return response
-
-    async def _await_with_watchdog(
-        self,
-        process: asyncio.Future[None],
-        watcher: asyncio.Future[None],
-    ) -> None:
-        """Await ``process`` until ``watcher`` completes, then cancel it."""
-        await asyncio.wait(
-            {process, watcher},
-            return_when=asyncio.FIRST_COMPLETED,
-        )
-        if process.done():
-            await process
-            return
-        process.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await process
 
     async def __rsgi__(self, scope: Any, protocol: Any) -> None:  # noqa: PLW3201
         """Handle one RSGI connection, cancelling on client disconnect."""
@@ -350,25 +308,34 @@ class RSGIHandler(BaseHandler):
         set_script_prefix(settings.FORCE_SCRIPT_NAME or '')
         # RSGI has no disconnect messages on the body stream:
         body_file = await _read_body(protocol)
-        await signals.request_started.asend(sender=self.__class__, scope=scope)
-        lifecycle = _Lifecycle()
-        process = asyncio.ensure_future(
-            self._handle(scope, body_file, protocol, lifecycle),
+        await signals.request_started.asend(  # codespell:ignore
+            sender=self.__class__,
+            scope=scope,
         )
+        request = self.request_class(scope, body_file)
         # granian returns a future (``PyFutureAwaitable``), not a
         # coroutine, so ``create_task`` would raise here:
         watcher = asyncio.ensure_future(protocol.client_disconnect())
-        await self._await_with_watchdog(process, watcher)
-        watcher.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await watcher
-        # close after _handle finished, so a response closing in its finally
-        # can't read a closed file; an orphaned _handle closes its own response:
-        body_file.close()
-        # pair ``request_finished`` only when ``_handle`` never closed a
-        # response; a closed response sent it via ``HttpResponseBase.close()``:
-        if not lifecycle.closed:
-            await signals.request_finished.asend(sender=self.__class__)
+        process = asyncio.create_task(self._process(request, protocol))
+        tasks: list[asyncio.Future[Any]] = [watcher, process]
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        await _settle_tasks(tasks)
+        try:
+            response = process.result()
+        except asyncio.CancelledError:
+            # No response was produced: this frame owns the signal.
+            await signals.request_finished.asend(  # codespell:ignore
+                sender=self.__class__,
+            )
+        else:
+            # A stream may have closed itself in its generator
+            # ``finally``; ``close()`` is not idempotent and sends
+            # ``request_finished`` on every call:
+            if not response.closed:
+                await sync_to_async(response.close, thread_sensitive=False)()
+        finally:
+            # close after the process task: its stream may read the body:
+            body_file.close()
 
 
 def get_rsgi_application() -> RSGIHandler:

@@ -1,8 +1,4 @@
-"""Hermetic fakes for the granian RSGI transport objects.
-
-No granian install, no network: the RSGI ``scope``, ``headers`` and
-``protocol`` objects are plain Python fakes recording every call.
-"""
+"""Hermetic fakes for the granian RSGI transport objects."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -60,11 +56,7 @@ class FakeScope:
 
 
 class FakeTransport:
-    """Streaming transport recording everything sent through it.
-
-    With a ``disconnect_event``, the first ``send_bytes`` resolves it
-    and then hangs, modelling a client abort arriving mid-send.
-    """
+    """Streaming transport recording everything sent through it."""
 
     def __init__(self, disconnect_event: Any = None) -> None:
         """Start with empty send logs and an optional abort trigger."""
@@ -105,10 +97,13 @@ class FakeProtocol:
         # ``transport`` is nulled out by the release test to prove the
         # handler holds no reference, so the slot is untyped here:
         self.transport: Any = FakeTransport(self._sent)
-        #: armed by the test to fail the watcher once the process task
-        #: is provably suspended inside the response close:
+        #: set by the test once the send is in flight; fails the watcher:
         self.watcher_release = (
             asyncio.Event() if disconnect == 'raise' else None
+        )
+        #: set by the test once the view starts; releases the watcher:
+        self.disconnect_release = (
+            asyncio.Event() if disconnect == 'manual' else None
         )
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
@@ -160,8 +155,9 @@ class FakeProtocol:
 
         async def _await_disconnect() -> None:
             """Return right away when disconnecting, block otherwise."""
-            if self._disconnect == 'now':
-                await asyncio.sleep(0)
+            if self._disconnect == 'manual':
+                assert self.disconnect_release is not None
+                await self.disconnect_release.wait()
                 return
             if self._sent is not None:
                 await self._sent.wait()

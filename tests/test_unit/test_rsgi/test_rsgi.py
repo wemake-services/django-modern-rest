@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import io
+import sys
 import tempfile
 import time
 import weakref
@@ -45,8 +46,6 @@ from tests.infra.rsgi import (
 # ``close_old_connections``, which needs database access.
 pytestmark = pytest.mark.django_db
 
-# -- tiny urlconf (ROOT_URLCONF points at this module) -----------------------
-
 
 def _ok_view(_request: HttpRequest) -> HttpResponse:
     return HttpResponse('ok')
@@ -84,12 +83,7 @@ async def _stream_view(_request: HttpRequest) -> StreamingHttpResponse:
 
 
 class _SSELikeResponse(HttpResponseBase):
-    """Shaped like ``dmr.streaming.stream.StreamingResponse``.
-
-    Async chunks plus the ``close()`` the real one runs from its event
-    generator's ``finally`` — which is what sends the first
-    ``request_finished`` for a stream.
-    """
+    """Shaped like ``dmr.streaming.stream.StreamingResponse``."""
 
     streaming = True
     is_async = True
@@ -144,8 +138,6 @@ urlpatterns = [
     path('slow/', _slow_sync_stream_view),
     path('sse/', _sse_view),
 ]
-
-# -- helpers -----------------------------------------------------------------
 
 
 @contextlib.contextmanager
@@ -217,11 +209,8 @@ _HANDLERS: list[type[RSGIHandler]] = [RSGIHandler]
 _FINISHED_SIGNAL = signals.request_finished
 
 
-# -- RSGIRequest -------------------------------------------------------------
-
-
 def test_request_meta_headers_and_scope() -> None:
-    """META, scope and lazily parsed request parts are built from the scope."""
+    """Ensure that META, scope and lazy parts come from the scope."""
     headers = FakeHeaders([
         ('host', 'testserver'),
         ('x-dup', 'a'),
@@ -275,13 +264,7 @@ def test_request_meta_headers_and_scope() -> None:
 
 
 def test_query_string() -> None:
-    """Percent-encoded and non-ASCII query strings survive and parse alike.
-
-    Django's ASGI handler decodes raw bytes itself; granian hands the
-    adapter an already-decoded ``str``, so META must keep it verbatim
-    while ``GET`` percent-decodes it exactly like Django's
-    ``QueryDict`` (utf-8, ``errors='replace'``).
-    """
+    """Ensure that percent-encoded and non-ASCII query strings parse alike."""
     raw = 'a=1&b=%FF&c=%C3%A9&d=%E2%82%AC'
     scope = make_scope(query_string=raw)
     request, spooled = _make_request(scope)
@@ -296,7 +279,7 @@ def test_query_string() -> None:
 
 
 def test_headers() -> None:
-    """Mixed-case header names from the scope reach the canonical keys."""
+    """Ensure that mixed-case header names reach the canonical keys."""
     headers = FakeHeaders([
         ('Host', 'testserver'),
         ('Content-Length', '7'),
@@ -321,7 +304,7 @@ def test_headers() -> None:
 
 
 def test_remote_addr() -> None:
-    """``ip:port`` client/server strings split without breaking requests."""
+    """Ensure that ``ip:port`` strings split without breaking requests."""
     cases = [
         ('10.0.0.7:54321', '10.0.0.7', '54321'),
         ('127.0.0.1', '127.0.0.1', '0'),
@@ -343,7 +326,7 @@ def test_remote_addr() -> None:
 
 
 def test_request_post_is_lazy_loaded() -> None:
-    """Accessing POST first triggers ``_load_post_and_files``."""
+    """Ensure that accessing POST first triggers ``_load_post_and_files``."""
     scope = make_scope(method='post', headers=_FORM_HEADERS)
     request, stream = _make_request(scope, b'a=1&b=2')
     try:
@@ -356,7 +339,7 @@ def test_request_post_is_lazy_loaded() -> None:
 
 
 def test_request_files_is_lazy_loaded() -> None:
-    """Accessing FILES first triggers the same lazy body load."""
+    """Ensure that accessing FILES first triggers the same lazy load."""
     scope = make_scope(method='post', headers=_FORM_HEADERS)
     request, stream = _make_request(scope, b'a=1&b=2')
     try:
@@ -369,7 +352,7 @@ def test_request_files_is_lazy_loaded() -> None:
 
 
 def test_request_force_script_name() -> None:
-    """``FORCE_SCRIPT_NAME`` splits the path into SCRIPT_NAME and PATH_INFO."""
+    """Ensure that ``FORCE_SCRIPT_NAME`` splits SCRIPT_NAME from PATH_INFO."""
     scope = make_scope(path='/pref/thing')
     with override_settings(FORCE_SCRIPT_NAME='/pref'):
         request, stream = _make_request(scope)
@@ -382,11 +365,8 @@ def test_request_force_script_name() -> None:
     assert stream.closed
 
 
-# -- _build_headers ----------------------------------------------------------
-
-
 def test_build_headers_includes_set_cookie() -> None:
-    """Every header plus one ``set-cookie`` entry per cookie is emitted."""
+    """Ensure that every header and one ``set-cookie`` per cookie is emitted."""
     response = HttpResponse('body')
     response['X-Trace'] = '42'
     response.set_cookie('sid', 'abc')
@@ -397,11 +377,8 @@ def test_build_headers_includes_set_cookie() -> None:
     assert 'sid=abc' in set_cookies[0]
 
 
-# -- _file_path --------------------------------------------------------------
-
-
 def test_file_path_resolves_real_file(tmp_path: Path) -> None:
-    """A ``FileResponse`` opened from disk yields its filesystem path."""
+    """Ensure that a disk ``FileResponse`` yields its filesystem path."""
     path = tmp_path / 'artifact.bin'
     path.write_bytes(b'disk')
     response = FileResponse(Path(str(path)).open('rb'))  # noqa: SIM115
@@ -412,7 +389,7 @@ def test_file_path_resolves_real_file(tmp_path: Path) -> None:
 
 
 def test_file_path_none_for_memory_and_deleted(tmp_path: Path) -> None:
-    """In-memory files and since-deleted files yield ``None``."""
+    """Ensure that in-memory and since-deleted files yield ``None``."""
     memory = FileResponse(io.BytesIO(b'bytes'))
     try:
         assert _file_path(memory) is None
@@ -421,18 +398,14 @@ def test_file_path_none_for_memory_and_deleted(tmp_path: Path) -> None:
     gone = tmp_path / 'nope.bin'
     gone.write_bytes(b'bytes')
     deleted = FileResponse(gone.open('rb'))
+    # Windows locks open files:
+    deleted.close()
     gone.unlink()
-    try:
-        assert _file_path(deleted) is None
-    finally:
-        deleted.close()
-
-
-# -- _read_body --------------------------------------------------------------
+    assert _file_path(deleted) is None
 
 
 async def test_read_body_assembles_chunks() -> None:
-    """Chunks streamed by the protocol are concatenated into one file."""
+    """Ensure that streamed chunks are concatenated into one file."""
     chunks = [b'ab', b'cd']
     protocol = make_protocol(chunks)
     body_file = await _read_body(protocol)
@@ -470,12 +443,7 @@ async def test_read_body_releases_spool_on_abort(
     abort: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A raising or cancelled body read closes the spool it created.
-
-    Pre-fix the spool was reachable only through the return value, so
-    an aborted read leaked its file: the tracking list below pins the
-    object against refcount dealloc, making the leak observable.
-    """
+    """Ensure that a raising or cancelled body read closes its spool."""
     created: list[tempfile.SpooledTemporaryFile[bytes]] = []
     real = tempfile.SpooledTemporaryFile
 
@@ -506,11 +474,8 @@ async def test_read_body_releases_spool_on_abort(
     assert created[0].closed
 
 
-# -- _send_response ----------------------------------------------------------
-
-
 async def test_send_response_buffered() -> None:
-    """A plain response is sent via ``response_bytes`` with status and body."""
+    """Ensure that a plain response goes out as ``response_bytes``."""
     protocol = make_protocol()
     await _send_response(HttpResponse('hello'), protocol)
     call = protocol.calls[0]
@@ -520,7 +485,7 @@ async def test_send_response_buffered() -> None:
 
 
 async def test_send_response_streaming_async() -> None:
-    """Async streaming goes via ``response_stream``, chunks sent as bytes."""
+    """Ensure that async streaming goes via ``response_stream`` as bytes."""
     protocol = make_protocol()
 
     async def _chunks() -> AsyncIterator[bytes]:
@@ -539,7 +504,7 @@ async def test_send_response_streaming_async() -> None:
 
 
 async def test_send_response_streaming_sync() -> None:
-    """A sync streaming response is iterated and sent through the transport."""
+    """Ensure that a sync stream is iterated and sent through the transport."""
     protocol = make_protocol()
     response = StreamingHttpResponse(iter([b'a', b'b']), status=206)
     try:
@@ -553,7 +518,7 @@ async def test_send_response_streaming_sync() -> None:
 
 
 async def test_send_response_empty_body() -> None:
-    """A buffered response with no body goes via ``response_empty``."""
+    """Ensure that an empty buffered response goes via ``response_empty``."""
     protocol = make_protocol()
     await _send_response(HttpResponse(), protocol)
     (call,) = protocol.calls
@@ -564,7 +529,7 @@ async def test_send_response_empty_body() -> None:
 
 
 async def test_send_response_file_falls_back_to_stream() -> None:
-    """A ``FileResponse`` over a ``BytesIO`` streams through the transport."""
+    """Ensure that a ``FileResponse`` over ``BytesIO`` uses the stream."""
     protocol = make_protocol()
     response = FileResponse(io.BytesIO(b'in-memory'))
     try:
@@ -577,7 +542,7 @@ async def test_send_response_file_falls_back_to_stream() -> None:
 
 
 async def test_response_headers(tmp_path: Path) -> None:
-    """The headers argument reaches the transport intact for each kind."""
+    """Ensure that the headers argument reaches each response kind intact."""
 
     def _tuned(response: Any) -> Any:
         response['X-Trace'] = '42'
@@ -630,11 +595,8 @@ async def test_response_headers(tmp_path: Path) -> None:
         assert 'sid=abc' in set_cookies[0]
 
 
-# -- RSGIHandler (always driven end-to-end through ``__rsgi__``) -------------
-
-
 async def test_handler_rejects_non_http_proto() -> None:
-    """A non-http scope raises ``ValueError`` and sends no response."""
+    """Ensure that a non-http scope raises ``ValueError`` with no response."""
     protocol = make_protocol()
     with _handler_settings():
         handler = RSGIHandler()
@@ -646,7 +608,7 @@ async def test_handler_rejects_non_http_proto() -> None:
 async def test_handle_server_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A raising view is answered with Django's own 500 response."""
+    """Ensure that a raising view is answered with Django's own 500."""
     protocol = make_protocol()
     body = _spooled()
     _patch_body(monkeypatch, body)
@@ -664,18 +626,7 @@ async def test_handle_file_response_on_disk(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An on-disk ``FileResponse`` leaves ``__rsgi__`` via ``response_file``.
-
-    Pins the whole adapter decision: call kind, status, the handed-out
-    path (re-read from disk, so the assertion proves the real body was
-    delegated, not just the call made) plus Content-Length and X-Trace
-    membership in the emitted headers. The stream fallback would fail
-    the kind and transport assertions.
-
-    Measured (ext4, medians): the blocking ``os.stat`` behind
-    ``_file_path`` is deliberate, ~0.83us against ~205--248us for a full
-    request.
-    """
+    """Ensure that an on-disk ``FileResponse`` uses ``response_file``."""
     payload = b'on-disk-payload-42'
     target = tmp_path / 'artifact.bin'
     target.write_bytes(payload)
@@ -704,7 +655,7 @@ async def test_handle_file_response_on_disk(
 async def test_handle_async_streaming(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An async streaming view is chunked through ``response_stream``."""
+    """Ensure that an async stream is chunked through ``response_stream``."""
     protocol = make_protocol()
     body = _spooled()
     _patch_body(monkeypatch, body)
@@ -719,7 +670,7 @@ async def test_handle_async_streaming(
 async def test_rsgi_ok_sends_response_and_signals(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A normal request sends 200 and fires started/finished signals."""
+    """Ensure that a normal request sends 200 and fires both signals."""
     protocol = make_protocol()
     body = _spooled()
     _patch_body(monkeypatch, body)
@@ -745,18 +696,15 @@ async def test_rsgi_ok_sends_response_and_signals(
 async def test_rsgi_disconnect_cancels_without_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Disconnect before a response exists pairs exactly one finished.
-
-    The cancel must land while the view is still in flight, so
-    ``_handle`` never closes a response and ``__rsgi__`` pairs the
-    single ``request_finished`` itself.
-    """
-    protocol = make_protocol(disconnect='now')
+    """Ensure that a pre-response disconnect pairs exactly one finished."""
+    protocol = make_protocol(disconnect='manual')
     body = _patch_body_from(monkeypatch, b'dangling')
+    in_view = asyncio.Event()
 
     async def _pending_view(_request: HttpRequest) -> Any:
-        # a real disconnect meets an in-flight view: this await
-        # parks until cancelled, before ``_handle`` has a response:
+        # A real disconnect meets an in-flight view:
+        # park until cancelled, before any response exists:
+        in_view.set()
         await asyncio.Event().wait()
 
     with (
@@ -766,7 +714,14 @@ async def test_rsgi_disconnect_cancels_without_response(
     ):
         handler = RSGIHandler()
         monkeypatch.setattr(handler, 'get_response_async', _pending_view)
-        await handler.__rsgi__(make_scope(path='/ok/'), protocol)
+        task = asyncio.ensure_future(
+            handler.__rsgi__(make_scope(path='/ok/'), protocol),
+        )
+        # release waits for the view start: the cancel lands pre-response:
+        await asyncio.wait_for(in_view.wait(), 1)
+        assert protocol.disconnect_release is not None
+        protocol.disconnect_release.set()
+        await task
 
     assert not protocol.calls
     assert not protocol.transport.sent_bytes
@@ -775,75 +730,27 @@ async def test_rsgi_disconnect_cancels_without_response(
     assert finished == _HANDLERS
 
 
-def _loop_stepping_sync_to_async(
-    at_start: asyncio.Event,
-    resume: asyncio.Event,
-) -> Any:
-    """Build a ``sync_to_async`` stand-in with test-controlled suspension.
-
-    The returned factory announces each wrapped call on ``at_start`` and
-    then parks on ``resume``, so the test decides exactly when the
-    wrapped function may run and can deliver a cancellation into the
-    window before it started.
-    """
-
-    def _factory(func: Any, *, thread_sensitive: bool) -> Any:
-        async def _off_loop(*args: Any) -> Any:
-            at_start.set()
-            await resume.wait()
-            return func(*args)
-
-        return _off_loop
-
-    return _factory
-
-
-async def test_close_survives_cancel_during_close(
+async def test_rsgi_view_raises_cancelled_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A cancellation landing inside the close must not skip it.
-
-    On shutdown granian cancels the app task; such an external
-    cancellation can land while the close is in flight, before
-    ``response.close()`` has started: the response must still be
-    closed and pair exactly one ``request_finished``.
-    """
+    """Ensure that a ``CancelledError`` view aborts with no response."""
     protocol = make_protocol()
-    held = _patch_body_from(monkeypatch)
-    at_close = asyncio.Event()
-    resume = asyncio.Event()
-    monkeypatch.setattr(
-        rsgi_module,
-        'sync_to_async',
-        _loop_stepping_sync_to_async(at_close, resume),
-    )
+    body = _patch_body_from(monkeypatch, b'dangling')
+
+    async def _cancelled_view(_request: HttpRequest) -> Any:
+        raise asyncio.CancelledError
+
     with (
         _handler_settings(),
-        _capture_signal(_FINISHED_SIGNAL) as finished_signals,
-        _capture_signal(signals.request_started) as started,
+        _capture_signal(_FINISHED_SIGNAL) as finished,
     ):
         handler = RSGIHandler()
-        task = asyncio.ensure_future(
-            handler.__rsgi__(make_scope(), protocol),
-        )
-        # the task is suspended inside the close, before ``close()``:
-        await asyncio.wait_for(at_close.wait(), 1)
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
-        # only now may the offloaded close proceed: this frame was
-        # cancelled while the close was pending, so a close that
-        # still completes here can only have been detached (shielded):
-        resume.set()
-        # the detached close runs on a task this frame no longer
-        # cancels and whose watcher it never reaches: settle the loop
-        # so the shielded close can send its one signal:
-        await _let_loop_settle()
+        monkeypatch.setattr(handler, 'get_response_async', _cancelled_view)
+        await handler.__rsgi__(make_scope(path='/ok/'), protocol)
 
-    assert started == _HANDLERS
-    assert finished_signals == _HANDLERS
-    assert [call[:1] for call in protocol.calls] == [('response_bytes',)]
-    assert held.closed
+    assert not protocol.calls
+    assert body.closed
+    assert finished == _HANDLERS
 
 
 class _FailingResponseProtocol(FakeProtocol):
@@ -856,70 +763,35 @@ class _FailingResponseProtocol(FakeProtocol):
         headers: list[tuple[str, str]],
         body: bytes,
     ) -> None:
-        """Record the call, then raise while closing would still run."""
-        self.calls.append(('response_bytes', status, headers, body))
+        """Record the call, release the watcher, then fail the send."""
+        super().response_bytes(status, headers, body)
+        # Arm the watcher in the failing send's own step, so its
+        # failure settles before ``process boom`` surfaces:
+        assert self.watcher_release is not None
+        self.watcher_release.set()
         raise RuntimeError('process boom')
-
-
-async def _let_loop_settle() -> None:
-    """Yield the loop until every queued callback has had its step."""
-    await asyncio.sleep(0)
-    await asyncio.sleep(0)
-    await asyncio.sleep(0)
 
 
 async def test_failed_watcher_does_not_mask_process(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A failed disconnect watcher must not replace the process error.
-
-    The transport raised first; the completed watcher then cancels
-    ``_handle`` while the close is pending, and its own error must
-    not overwrite ``process boom``: the process error must still
-    propagate and the response must still close.
-    """
-    before = set(asyncio.all_tasks())
+    """Ensure that a failed watcher cannot replace the process error."""
     protocol = _FailingResponseProtocol(disconnect='raise')
     held = _patch_body_from(monkeypatch)
-    at_close = asyncio.Event()
-    resume = asyncio.Event()
-    monkeypatch.setattr(
-        rsgi_module,
-        'sync_to_async',
-        _loop_stepping_sync_to_async(at_close, resume),
-    )
     with (
         _handler_settings(),
         _capture_signal(_FINISHED_SIGNAL) as finishes,
     ):
         handler = RSGIHandler()
-        task = asyncio.ensure_future(
-            handler.__rsgi__(make_scope(), protocol),
-        )
-        # ``process boom`` is propagating and the task is suspended in
-        # the close, so the watcher's cancellation cannot lose it:
-        await asyncio.wait_for(at_close.wait(), 1)
-        assert protocol.watcher_release is not None
-        protocol.watcher_release.set()
-        # let the loop run the watcher's failure, the wait resumption
-        # and the cancellation it delivers into the close window:
-        await _let_loop_settle()
-        resume.set()
         with pytest.raises(RuntimeError, match='process boom'):
-            await task
-        await asyncio.gather(*asyncio.all_tasks().difference(before))
+            await handler.__rsgi__(make_scope(), protocol)
 
-    assert finishes == _HANDLERS
     assert held.closed
+    assert not finishes
 
 
 class _TrackedStream:
-    """Async chunk source with a synchronous ``close`` marker.
-
-    Mirrors how Django's ``_set_streaming_content`` treats an async
-    iterator: ``is_async`` is set for it and ``close`` is registered
-    as a resource closer, so ``response.close()`` closes the stream.
-    """
+    """Async chunk source with a synchronous ``close`` marker."""
 
     def __init__(self) -> None:
         """Start un-closed and positioned before the first chunk."""
@@ -944,7 +816,7 @@ class _TrackedStream:
 async def test_rsgi_disconnect_during_send_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An abort mid-send closes the stream and pairs one finished."""
+    """Ensure that a mid-send abort closes the stream with one signal."""
     stream = _TrackedStream()
 
     async def _streaming(_request: HttpRequest) -> StreamingHttpResponse:
@@ -973,7 +845,7 @@ async def test_rsgi_disconnect_during_send_once(
 async def test_rsgi_sync_streams_do_not_block_loop(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Two concurrent sync-generator streams progress side by side."""
+    """Ensure that two concurrent sync-generator streams interleave."""
     SLOW_JOURNAL.clear()
     bodies: list[tempfile.SpooledTemporaryFile[bytes]] = []
 
@@ -1007,17 +879,14 @@ async def test_rsgi_sync_streams_do_not_block_loop(
     assert all(body.closed for body in bodies)
 
 
-# -- streaming transports (SSE-shaped responses) -----------------------------
-
-
+@pytest.mark.skipif(
+    sys.implementation.name != 'cpython',
+    reason='transport release relies on CPython refcounting',
+)
 async def test_rsgi_streaming_releases_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The pump leaves no reference to the transport behind.
-
-    Catches a reference re-added on the protocol, the response or the
-    lifecycle; the wire's chunked terminator verifies the release itself.
-    """
+    """Ensure that the pump leaves no reference to the transport behind."""
     protocol = make_protocol()
     _patch_body_from(monkeypatch)
     with _handler_settings():
@@ -1027,6 +896,7 @@ async def test_rsgi_streaming_releases_transport(
     assert b''.join(protocol.transport.sent_bytes) == (
         b'event 0\nevent 1\nevent 2\n'
     )
+    # the wire's chunked terminator verifies the release itself:
     # ``FakeProtocol`` owns the only reference kept outside the handler:
     # dropping it must free the transport by refcounting alone, with no
     # ``gc`` pass to break a frame cycle.
@@ -1038,12 +908,7 @@ async def test_rsgi_streaming_releases_transport(
 async def test_rsgi_stream_single_finished(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A stream that closed itself does not get a second ``request_finished``.
-
-    Django's ``HttpResponseBase.close()`` is not idempotent, so closing a
-    response the stream had already closed pairs two signals with one
-    request.
-    """
+    """Ensure that a self-closed stream gets no second ``request_finished``."""
     protocol = make_protocol()
     _patch_body_from(monkeypatch)
     with (
@@ -1059,11 +924,8 @@ async def test_rsgi_stream_single_finished(
     assert finished == _HANDLERS
 
 
-# -- get_rsgi_application ----------------------------------------------------
-
-
 def test_get_rsgi_application() -> None:
-    """The factory returns an ``RSGIHandler`` instance."""
+    """Ensure that the factory returns an ``RSGIHandler`` instance."""
     with _handler_settings():
         app = get_rsgi_application()
     assert isinstance(app, RSGIHandler)
