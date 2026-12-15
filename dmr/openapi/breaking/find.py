@@ -18,7 +18,8 @@ def find_breaking_changes(
 
     Raises:
         ValueError: if the ``openapi`` version of any schema is missing
-            or older than ``3.1``, or a schema reference cannot be resolved.
+            or older than ``3.1``, or a reference to an OpenAPI object
+            cannot be resolved.
 
     .. versionadded:: 0.18.0
 

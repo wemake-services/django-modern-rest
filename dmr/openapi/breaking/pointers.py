@@ -3,11 +3,17 @@
 from typing_extensions import TypeIs
 
 from dmr.openapi.breaking.changes import JsonObject
+from dmr.types import Json
 
 
 def is_object(found: object) -> TypeIs[JsonObject]:
     """Whether the value is a JSON object."""
     return isinstance(found, dict)
+
+
+def is_list(found: object) -> TypeIs[list[Json]]:
+    """Whether the value is a JSON array."""
+    return isinstance(found, list)
 
 
 def as_object(found: object) -> JsonObject:
