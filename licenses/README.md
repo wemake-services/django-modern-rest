@@ -7,6 +7,7 @@ Libs:
 
 - Swagger UI, Apache-2.0
 - Redoc, MIT
+- Redoc 3, MIT
 - Scalar, MIT
 - Stoplight Elements, Apache-2.0
 
@@ -14,6 +15,7 @@ Here are their versions:
 
 - Swagger: 5.32.1
 - Redoc: 2.5.2
+- Redoc 3: 3.3.0
 - Scalar: 1.49.2
 - Stoplight Elements: 9.0.16
 

@@ -74,6 +74,7 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 - Added `dmr_check_breaking` management command
   and `dmr.openapi.breaking.find_breaking_changes` to find OpenAPI schema
   changes that break existing API clients, #912
+- Added Redoc 3 support via `RedocView.as_view(schema, version=3)`, #1920
 
 ### Bugfixes
 

@@ -86,6 +86,11 @@ urlpatterns = [
         OpenAPIYamlView.as_view(schema),
         name='openapi_yaml',
     ),
+    path(
+        'docs/redoc3/',
+        RedocView.as_view(schema, version=3),
+        name='redoc3',
+    ),
     path('docs/redoc/', RedocView.as_view(schema), name='redoc'),
     path('docs/scalar/', ScalarView.as_view(schema), name='scalar'),
     path('docs/swagger/', SwaggerView.as_view(schema), name='swagger'),
