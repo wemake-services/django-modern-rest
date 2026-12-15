@@ -144,6 +144,11 @@ Breaking changes
 
 .. autoclass:: dmr.openapi.breaking.Change
 
+.. autoclass:: dmr.openapi.breaking.Level
+   :members:
+
+.. autodata:: dmr.openapi.breaking.Direction
+
 
 OpenAPI Core
 ------------

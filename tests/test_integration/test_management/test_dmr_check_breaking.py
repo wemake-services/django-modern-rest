@@ -32,6 +32,25 @@ def _with_removed_operation(schema: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _with_uncomparable_username(schema: dict[str, Any]) -> dict[str, Any]:
+    schemas = schema['components']['schemas']
+    user = schemas['_ConstrainedUserSchema']
+    username = {**user['properties']['username'], 'pattern': r'a\Z'}
+    return {
+        **schema,
+        'components': {
+            **schema['components'],
+            'schemas': {
+                **schemas,
+                '_ConstrainedUserSchema': {
+                    **user,
+                    'properties': {**user['properties'], 'username': username},
+                },
+            },
+        },
+    }
+
+
 def _check(baseline: pathlib.Path, **options: Any) -> str:
     out = StringIO()
     call_command(
@@ -93,10 +112,77 @@ def test_breaking_change(
         )
 
     assert out.getvalue() == (
-        'operation removed\n'
+        '[breaking] request: operation removed\n'
         '  at #/paths/~1api~1removed~1/get\n'
         '  affects GET /api/removed/\n'
     )
+
+
+def test_unknown_change(
+    tmp_path: pathlib.Path,
+    *,
+    exported: dict[str, Any],
+) -> None:
+    """Ensures that a change of unknown compatibility is only reported."""
+    baseline = tmp_path / 'schema.json'
+    baseline.write_text(
+        json.dumps(_with_uncomparable_username(exported)),
+        encoding='utf-8',
+    )
+
+    operation = '#/paths/~1api~1controllers~1constrained-user~1/post'
+    assert _check(baseline) == (
+        '[unknown] request: schema changed, compatibility unknown\n'
+        f'  at {operation}/requestBody/content/application~1json/schema\n'
+        '  affects POST /api/controllers/constrained-user/\n'
+        '[unknown] response: schema changed, compatibility unknown\n'
+        f'  at {operation}/responses/201/content/application~1json/schema\n'
+        '  affects POST /api/controllers/constrained-user/\n'
+        'Found 2 changes with unknown compatibility\n'
+    )
+
+
+def test_unknown_change_in_strict_mode(
+    tmp_path: pathlib.Path,
+    *,
+    exported: dict[str, Any],
+) -> None:
+    """Ensures that ``--strict`` fails on changes of unknown compatibility."""
+    baseline = tmp_path / 'schema.json'
+    baseline.write_text(
+        json.dumps(_with_uncomparable_username(exported)),
+        encoding='utf-8',
+    )
+
+    with pytest.raises(
+        CommandError,
+        match=r'^Found 2 changes with unknown compatibility$',
+    ):
+        _check(baseline, strict=True)
+
+
+def test_breaking_and_unknown_changes(
+    tmp_path: pathlib.Path,
+    *,
+    exported: dict[str, Any],
+) -> None:
+    """Ensures that the summary counts both kinds of changes."""
+    baseline = tmp_path / 'schema.json'
+    baseline.write_text(
+        json.dumps(
+            _with_removed_operation(_with_uncomparable_username(exported)),
+        ),
+        encoding='utf-8',
+    )
+
+    with pytest.raises(
+        CommandError,
+        match=(
+            r'^Found 1 breaking change '
+            r'and 2 changes with unknown compatibility$'
+        ),
+    ):
+        _check(baseline)
 
 
 def test_missing_baseline(tmp_path: pathlib.Path) -> None:

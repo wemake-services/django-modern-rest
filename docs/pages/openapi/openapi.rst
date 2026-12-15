@@ -219,8 +219,8 @@ Detecting breaking changes
    This feature requires the ``'django-modern-rest[openapi]'`` extra.
 
 The ``dmr_check_breaking`` management command compares your current schema
-with an older exported one and reports the operations
-that the current schema no longer has:
+with an older exported one and reports the changes
+that break existing API clients:
 
 .. code-block:: bash
 
@@ -231,15 +231,27 @@ that the current schema no longer has:
   python manage.py dmr_check_breaking myapp.urls:schema schema.json
 
 The saved schema can be a JSON or a YAML file.
+The command reports removed operations and changes
+in the schemas of request and response bodies.
 
 .. code-block:: text
 
-  operation removed
-    at #/paths/~1users/post
+  [breaking] request: operation removed
+    at #/paths/~1users~1{id}/delete
+    affects DELETE /users/{id}
+  [unknown] request: some values are no longer accepted
+    at #/paths/~1users/post/requestBody/content/application~1json/schema
     affects POST /users
-  CommandError: Found 1 breaking change
+  CommandError: Found 1 breaking change and 1 change with unknown compatibility
 
-The command fails when it finds such changes.
+Each change has a level:
+
+- ``breaking``: the change breaks existing API clients
+- ``unknown``: a body schema has changed
+  and the change cannot be proven compatible
+
+The command fails when it finds ``breaking`` changes.
+Pass ``--strict`` to also fail on ``unknown`` ones.
 
 The same check is available from Python
 as :func:`~dmr.openapi.breaking.find_breaking_changes`.

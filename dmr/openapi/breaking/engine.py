@@ -15,6 +15,7 @@ except ImportError:  # pragma: no cover
 
 OLD_URI: Final = 'urn:dmr:old'
 NEW_URI: Final = 'urn:dmr:new'
+DRAFT: Final = jsonschema_rs.Draft202012
 
 
 def schema_registry(
@@ -24,5 +25,5 @@ def schema_registry(
     """Both documents as resources that references can lead to."""
     return jsonschema_rs.Registry(
         [(OLD_URI, old), (NEW_URI, new)],
-        draft=jsonschema_rs.Draft202012,
+        draft=DRAFT,
     )

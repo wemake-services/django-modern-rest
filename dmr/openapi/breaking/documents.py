@@ -3,13 +3,11 @@
 import dataclasses
 from collections.abc import Iterator
 from typing import final
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import jsonschema_rs
 
-from dmr.openapi.breaking.changes import (
-    JsonObject,
-)
+from dmr.openapi.breaking.changes import JsonObject
 from dmr.openapi.breaking.keywords import (
     PATH_PARAMETER,
     REFERENCE,
@@ -40,6 +38,10 @@ class Node:
         """The string under the key."""
         found = self.spec.get(key)
         return found if isinstance(found, str) else None
+
+    def referenced(self, key: str) -> 'Node':
+        """The part under the key, with references followed."""
+        return self.child(key).resolved()
 
     def resolved(self) -> 'Node':
         """Follows references to other parts of the document."""
@@ -83,12 +85,6 @@ class Operation:
         return PATH_PARAMETER.sub('{}', self.path), self.method
 
     @property
-    def location(self) -> str:
-        """``#`` and the JSON pointer to the operation."""
-        pointer = self.node.pointer
-        return f'#{pointer}'
-
-    @property
     def label(self) -> str:
         """How changes name the operation."""
         verb = self.method.upper()
@@ -126,3 +122,10 @@ def _by_method(path_item: Node) -> dict[str, Node]:
         },
         **{method: custom.child(method) for method in custom.spec},
     }
+
+
+def uri(node: Node) -> str:
+    """The absolute reference to the part."""
+    base_uri = node.resolver.base_uri
+    fragment = quote(node.pointer, safe='/~')
+    return f'{base_uri}#{fragment}'
