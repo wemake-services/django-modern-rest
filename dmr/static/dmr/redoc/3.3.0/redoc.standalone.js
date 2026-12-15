@@ -1,4 +1,4 @@
-/** 
+/**
 * @license MIT
 * (c) Copyright 2026 Redocly LLC, all rights reserved.
 * -------------------------------------------------------------
@@ -557,7 +557,7 @@ function useAtomValueWithDelay<Value>(
   --sidebar-content-offset-right: calc(var(--menu-item-label-margin-horizontal) + var(--menu-item-padding-horizontal)); // @presenter Spacing
 
   --sidebar-chevron-size: var(--spacing-xs); // @presenter Spacing
-  
+
   --sidebar-header-padding-top: var(--spacing-xxs); // @presenter Spacing
   --sidebar-header-padding-bottom: calc(var(--sidebar-spacing-unit) * 0.75); // @presenter Spacing
   --sidebar-header-menu-offset: var(--spacing-xs); // @presenter Spacing
@@ -639,7 +639,7 @@ function useAtomValueWithDelay<Value>(
   --tag-large-padding-horizontal: 16px; //@presenter Spacing
   --tag-large-padding: 0 var(--tag-large-padding-horizontal); //@presenter Spacing
   --tag-large-content-padding: var(--tag-large-padding-vertical); //@presenter Spacing
-  
+
   --tag-margin: 0 5px 0 0; //@presenter Spacing
   --tag-gap: 4px; //@presenter Spacing
 
@@ -992,7 +992,7 @@ function useAtomValueWithDelay<Value>(
     --tag-bg-color: #F0E5FA; // @presenter Color
     --tag-bg-color-hover: #E6D4F7; // @presenter Color
   }
-      
+
   // shorten alias for exchange tag:
   .tag-exch {
     --tag-color: #9B51E0; // @presenter Color
@@ -1013,7 +1013,7 @@ function useAtomValueWithDelay<Value>(
     --tag-bg-color: transparent;
     --tag-bg-color-hover: transparent;
   }
-      
+
   // @tokens End
 `;L();var Wre=F`
   /**
@@ -2297,7 +2297,7 @@ function useAtomValueWithDelay<Value>(
   --select-text-color: var(--text-color-secondary); // @presenter Color
   --select-border-radius: var(--border-radius-lg); // @presenter BorderRadius
   --select-border: var(--border-width) var(--border-style) var(--border-color-primary); // @presenter Border
-  
+
   --select-input-padding-vertical: 6px; // @presenter Spacing
   --select-input-padding-horizontal: 6px; // @presenter Spacing
   --select-input-padding: var(--select-input-padding-vertical) var(--select-input-padding-horizontal);
@@ -2325,7 +2325,7 @@ function useAtomValueWithDelay<Value>(
   --select-list-item-border-radius: var(--border-radius-md); // @presenter BorderRadius
   --select-list-item-bg-color-active: transparent; // @presenter Color
   --select-list-item-bg-color-hover: var(--menu-item-bg-color-hover); // @presenter Color
-  --select-list-item-font-weight-active: var(--font-weight-medium); // @presenter Color  
+  --select-list-item-font-weight-active: var(--font-weight-medium); // @presenter Color
   // @tokens End
 `;L();var $re=F`
   /**
@@ -2535,7 +2535,7 @@ function useAtomValueWithDelay<Value>(
   --admonition-idea-border-style: var(--admonition-border-style); // @presenter Color
   --admonition-idea-border-width: var(--admonition-border-width); // @presenter Color
   --admonition-idea-border: var(--admonition-idea-border-width) var(--admonition-idea-border-style) var(--admonition-idea-border-color); // @presenter Border
-  
+
   // @tokens End
 `;L();var rie=F`
   /**
@@ -2617,8 +2617,8 @@ function useAtomValueWithDelay<Value>(
 
   // @tokens End
 `;L();var aie=F`
-  /** 
-    * @tokens Button colors token 
+  /**
+    * @tokens Button colors token
     */
 
   --button-content-color: var(--color-warm-grey-10); // @presenter Color
@@ -2713,7 +2713,7 @@ function useAtomValueWithDelay<Value>(
     --button-border-radius: var(--border-radius-md);
     --button-padding: 1px var(--spacing-sm);
     --button-line-height: var(--line-height-base);
-    
+
     --button-icon-size: 14px;
     --button-icon-padding: 5px; /* Padding for small buttons with only icon */
     --button-icon-left-padding: 1px var(--spacing-sm) 1px 10px; /* Padding for small buttons with icon on the left */
@@ -2739,7 +2739,7 @@ function useAtomValueWithDelay<Value>(
     --button-border-radius: var(--border-radius-xl);
     --button-padding: var(--spacing-xs) var(--spacing-md);
     --button-line-height: var(--line-height-lg); // @presenter LineHeight
-    
+
     --button-icon-size: 18px;
     --button-icon-padding: 11px; /* Padding for large buttons with only icon */
     --button-icon-left-padding: var(--spacing-xs) var(--spacing-md) var(--spacing-xs) 18px; /* Padding for large buttons with icon on the left */
@@ -2777,7 +2777,7 @@ function useAtomValueWithDelay<Value>(
     --button-bg-color-active: var(--button-bg-color-secondary-pressed); // @presenter Color
     --button-border-color: transparent; // @presenter Color
     --button-border-color-disabled: transparent; // @presenter Color
-     
+
     --button-bg-color-danger: var(--button-bg-color-secondary-danger);
     --button-bg-color-danger-hover: var(--button-bg-color-secondary-danger-hover);
     --button-bg-color-danger-pressed: var(--button-bg-color-secondary-danger-pressed);
@@ -2795,7 +2795,7 @@ function useAtomValueWithDelay<Value>(
     --button-border-color-hover: var(--border-color-primary); // @presenter Color
     --button-border-color-active: var(--border-color-primary); // @presenter Color
     --button-bg-color-disabled: transparent; // @presenter Color
-    --button-border-width: 1px; 
+    --button-border-width: 1px;
     --button-border-width-disabled: 1px;
     --button-bg-color: transparent; // @presenter Color
     --button-border-color-disabled: var(--color-warm-grey-2); // @presenter Color
@@ -2824,9 +2824,9 @@ function useAtomValueWithDelay<Value>(
 
   .button-variant-link {
     --button-color: var(--button-content-color-link);
-    --button-color-hover: var(--button-content-color-link-hover); 
+    --button-color-hover: var(--button-content-color-link-hover);
     --button-color-active: var(--button-content-color-link-pressed);
-      
+
     --button-bg-color-disabled: transparent; // @presenter Color
 
     --button-border-color: transparent; // @presenter Color
@@ -4429,7 +4429,7 @@ function useAtomValueWithDelay<Value>(
     --switch-height: 18px; // @presenter Height
     --switch-padding: calc((var(--spacing-xxs) / 2) - var(--switch-border-width)); // @presenter Padding
     --switch-bg-transition: background-color 0.3s; // @presenter Transition
-    
+
     // Knob
 
     --switch-knob-bg-color: var(--color-white); // @presenter Color
@@ -4482,7 +4482,7 @@ function useAtomValueWithDelay<Value>(
   --card-cta-margin-top: var(--spacing-base);
   --card-cta-gap: var(--spacing-xxs);
   --card-cta-font-size: var(--font-size-base);
-  --card-cta-font-weight: var(--font-weight-regular);  
+  --card-cta-font-weight: var(--font-weight-regular);
   --card-cta-text-color: var(--text-color-secondary);
   --card-cta-icon-width: 14px;
   --card-cta-icon-height: 14px;
@@ -5188,7 +5188,7 @@ function useAtomValueWithDelay<Value>(
         --color-brand-subtle-4: #6e6f7a66;
         --text-color-on-color: #000000;
 
-        --search-ai-gradient-start-color: var(--color-brand-3); 
+        --search-ai-gradient-start-color: var(--color-brand-3);
         --search-ai-gradient-end-color: var(--color-brand-7);
       `;case`pink`:return F`
         --color-brand-1: #4f2841;
@@ -5354,11 +5354,11 @@ function useAtomValueWithDelay<Value>(
         --button-bg-color-primary-hover-legacy: var(--color-blue-5);
         --button-bg-color-primary-pressed-legacy: var(--color-blue-4);
 
-        --toc-item-text-color-active-legacy: var(--text-color-primary); 
+        --toc-item-text-color-active-legacy: var(--text-color-primary);
         --toc-item-border-color-active-legacy: var(--border-color-invers);
 
         --checkbox-border-color-legacy: var(--border-color-primary);
-        
+
         --switch-bg-color-selected-legacy: var(--color-warm-grey-7);
         --switch-border-color-selected-legacy: var(--color-warm-grey-7);
 
@@ -5367,8 +5367,8 @@ function useAtomValueWithDelay<Value>(
         --admonition-default-bg-color-legacy: var(--color-warm-grey-3);
         --admonition-default-border-color-legacy: var(--color-warm-grey-5);
 
-        --code-block-highlighted-bg-color-legacy: color-mix(in srgb, var(--color-warm-grey-4) 40%, transparent); 
-        
+        --code-block-highlighted-bg-color-legacy: color-mix(in srgb, var(--color-warm-grey-4) 40%, transparent);
+
         --link-color-primary-legacy: var(--color-blue-7);
         --link-color-primary-hover-legacy: var(--color-blue-8);
         --link-color-visited-legacy: var(--color-purple-8);
@@ -5475,7 +5475,7 @@ function useAtomValueWithDelay<Value>(
   }
 
   .tag-magenta,
-  .tag-hook { 
+  .tag-hook {
     --tag-color: var(--color-magenta-4); // @presenter Color
     --tag-bg-color: var(--color-magenta-1); // @presenter Color
     --tag-bg-color-hover: var(--color-magenta-2); // @presenter Color
@@ -5701,7 +5701,7 @@ function useAtomValueWithDelay<Value>(
     --tag-bg-color: #472669; // @presenter Color
     --tag-bg-color-hover: #5C3187; // @presenter Color
   }
-      
+
   // shorten alias for exchange tag:
   .tag-exch {
     --tag-color: #C79CF2; // @presenter Color
@@ -5733,7 +5733,7 @@ function useAtomValueWithDelay<Value>(
     --switch-bg-color-pressed: transparent; // @presenter Color
     --switch-bg-color-disabled: transparent; // @presenter Color
     --switch-bg-color-disabled-selected: var(--color-warm-grey-5); // @presenter Color
-    
+
     --switch-border-color: var(--color-warm-grey-6); // @presenter Color
     --switch-border-color-hover: var(--color-warm-grey-7); // @presenter Color
     --switch-border-color-pressed: var(--color-warm-grey-8); // @presenter Color
@@ -5746,7 +5746,7 @@ function useAtomValueWithDelay<Value>(
     --switch-height: 18px; // @presenter Height
     --switch-padding: calc((var(--spacing-xxs) / 2) - var(--switch-border-width)); // @presenter Padding
     --switch-bg-transition: background-color 0.3s; // @presenter Transition
-    
+
     // Knob
 
     --switch-knob-bg-color: var(--color-warm-grey-8); // @presenter Color
@@ -5760,7 +5760,7 @@ function useAtomValueWithDelay<Value>(
 `;L();var uae=F`
   --card-icon-border-color: var(--color-warm-grey-4);
   --card-icon-bg-color: var(--color-warm-grey-3);
-  
+
   .card-variant-filled {
     --card-bg-color: var(--color-warm-grey-3);
     --card-bg-color-hover: var(--color-brand-subtle-bg-hover, var(--card-bg-color-hover-legacy));
@@ -5831,7 +5831,7 @@ function useAtomValueWithDelay<Value>(
   /**
   * @tokens Banner
   */
- 
+
   --banner-warning-text-color: var(--color-white); // @presenter Color
 
   // @tokens End
@@ -6863,7 +6863,7 @@ function useAtomValueWithDelay<Value>(
   --schema-nested-offset: calc(var(--spacing-sm) - 1px); // @presenter Spacing
   --schema-nested-bg-color: var(--tree-bg-color-active); // @presenter Color
   --schema-nested-hyperlink-offset: 2px; // @presenter Spacing
-  
+
   /**
     * @tokens API Reference Schema Required styles
     */
