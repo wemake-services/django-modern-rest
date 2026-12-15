@@ -19,8 +19,9 @@ def at_same_positions(old: Node, new: Node) -> Iterator[tuple[Node, Node]]:
     """Schemas both sides have under the same property name or as items."""
     old_declared = old.child(PROPERTIES)
     new_declared = new.child(PROPERTIES)
-    for name in old_declared.spec.keys() & new_declared.spec.keys():
-        yield old_declared.child(name), new_declared.child(name)
+    for name in old_declared.spec:
+        if name in new_declared.spec:
+            yield old_declared.child(name), new_declared.child(name)
     if EACH_ITEM in _paired_keywords(old, new):
         yield old.child(EACH_ITEM), new.child(EACH_ITEM)
 

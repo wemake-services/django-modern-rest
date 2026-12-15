@@ -34,6 +34,11 @@ def as_object(found: object) -> JsonObject:
     return found if is_object(found) else {}
 
 
+def as_list(found: object) -> list[Json]:
+    """The value if it is a JSON array, an empty one otherwise."""
+    return found if is_list(found) else []
+
+
 def _escape(key: str | int) -> str:
     return str(key).replace('~', '~0').replace('/', '~1')
 

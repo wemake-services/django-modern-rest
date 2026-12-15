@@ -12,7 +12,7 @@ from dmr.openapi.breaking.keywords import (
     PATH_PARAMETER,
     REFERENCE,
 )
-from dmr.openapi.breaking.pointers import as_object, join
+from dmr.openapi.breaking.pointers import as_list, as_object, join
 from dmr.openapi.mappers.schema_normalization import DumpedSchema
 from dmr.openapi.objects.path_item import STANDARD_HTTP_METHODS
 
@@ -33,6 +33,17 @@ class Node:
             pointer=join(self.pointer, key),
             resolver=self.resolver,
         )
+
+    def elements(self, key: str) -> list['Node']:
+        """The parts listed under the key."""
+        return [
+            Node(
+                spec=as_object(element),
+                pointer=join(self.pointer, key, index),
+                resolver=self.resolver,
+            )
+            for index, element in enumerate(as_list(self.spec.get(key)))
+        ]
 
     def text(self, key: str) -> str | None:
         """The string under the key."""

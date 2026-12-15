@@ -37,6 +37,11 @@ _BOX_OF_USERS: Final = {
     'type': 'object',
     'additionalProperties': _NAMED_WITH_AGE,
 }
+_IDENTIFIED: Final = {**object_schema(id=_INTEGER), 'required': ['id']}
+_ANY_BY_PATTERN: Final = {'type': 'object', 'patternProperties': {'^a': {}}}
+_USER_WITH_TEXT_AGE: Final = {'allOf': [_USER, object_schema(age=_STRING)]}
+_NOTHING: Final[DumpedSchema] = {'type': 'null'}
+_LIST_OF_USERS: Final = {'type': 'array', 'items': _USER}
 _DYNAMIC_USER: Final = {'$dynamicRef': '#/components/schemas/User'}
 _BODY: Final = (
     '#/paths/~1users/post/requestBody/content/application~1json/schema'
@@ -50,6 +55,10 @@ _RESPONSE: Final = (
 _FEWER_VALUES: Final = 'some values are no longer accepted'
 _MORE_VALUES: Final = 'new values may now be returned'
 _UNKNOWN: Final = 'schema changed, compatibility unknown'
+
+
+def _optional(schema: DumpedSchema) -> DumpedSchema:
+    return {'anyOf': [schema, _NOTHING]}
 
 
 def _possible(
@@ -182,6 +191,30 @@ _SIDES: Final = (
             id='dynamic-reference-target-narrowed',
         ),
         pytest.param(
+            _described({'anyOf': [{**_STRING, 'maxLength': 10}, _INTEGER]}),
+            _described(_INTEGER),
+            Level.breaking,
+            id='alternative-removed',
+        ),
+        pytest.param(
+            _described({'oneOf': [_STRING, _INTEGER]}),
+            _described({'oneOf': [_STRING, {**_INTEGER, 'minimum': 0}]}),
+            Level.breaking,
+            id='exclusive-alternative-narrowed',
+        ),
+        pytest.param(
+            _described(_optional(object_schema(name={}))),
+            _described(_optional(_NAMED_WITH_AGE)),
+            Level.breaking,
+            id='property-narrowed-in-alternative-next-to-optional-one',
+        ),
+        pytest.param(
+            _described({**_optional(_STRING), 'maxLength': 5}),
+            _described({**_optional(_STRING), 'maxLength': 3}),
+            Level.breaking,
+            id='keyword-next-to-alternatives-narrowed',
+        ),
+        pytest.param(
             _described(
                 _USER,
                 User=object_schema(name=ref('schemas', 'Name')),
@@ -258,6 +291,81 @@ def test_narrowed_schema(
             receiving({**_NAMED, 'example': {'name': 'a'}}),
             receiving({**_NAMED_WITH_AGE, 'example': {'name': 'a'}}),
             id='optional-property-added-next-to-example',
+        ),
+        pytest.param(
+            receiving(_optional(_USER), User=_NAMED),
+            receiving(_optional(_USER), User=_NAMED_WITH_AGE),
+            id='optional-property-added-to-alternative',
+        ),
+        pytest.param(
+            receiving({'oneOf': [_NAMED, _INTEGER]}),
+            receiving({'oneOf': [_INTEGER, _NAMED_WITH_AGE]}),
+            id='optional-property-added-to-moved-exclusive-alternative',
+        ),
+        pytest.param(
+            receiving(
+                {'anyOf': [_USER, ref('schemas', 'Pet')]},
+                User=_NAMED,
+                Pet=object_schema(tag=_STRING),
+            ),
+            receiving(
+                {'anyOf': [_USER, ref('schemas', 'Pet')]},
+                User=_NAMED_WITH_AGE,
+                Pet=object_schema(tag=_STRING, age=_INTEGER),
+            ),
+            id='optional-property-added-to-several-object-alternatives',
+        ),
+        pytest.param(
+            receiving(_LIST_OF_USERS, User=_NAMED),
+            receiving(_optional(_LIST_OF_USERS), User=_NAMED_WITH_AGE),
+            id='optional-property-added-and-list-of-them-became-optional',
+        ),
+        pytest.param(
+            receiving(
+                {'items': _USER, **_optional({'type': 'array'})},
+                User=_NAMED,
+            ),
+            receiving(
+                {'items': _USER, **_optional({'type': 'array'})},
+                User=_NAMED_WITH_AGE,
+            ),
+            id='optional-property-added-to-items-next-to-alternatives',
+        ),
+        pytest.param(
+            receiving(_USER, User=_NAMED),
+            receiving(
+                {'allOf': [_USER], 'description': 'Who signs up'},
+                User=_NAMED_WITH_AGE,
+            ),
+            id='optional-property-added-and-reference-got-description',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER, _USER]}, User=_NAMED),
+            receiving({'allOf': [_USER, _USER]}, User=_NAMED_WITH_AGE),
+            id='optional-property-added-to-schema-applied-twice',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER, _NAMED]}, User=_IDENTIFIED),
+            receiving({'allOf': [_USER, _NAMED_WITH_AGE]}, User=_IDENTIFIED),
+            id='optional-property-added-to-schema-applied-with-another',
+        ),
+        pytest.param(
+            returning(
+                {'allOf': [_USER, _BOX]},
+                User=_NAMED_WITH_AGE,
+                Box=object_schema(size=_INTEGER, color=_STRING),
+            ),
+            returning(
+                {'allOf': [_BOX, _USER]},
+                User=_NAMED,
+                Box=object_schema(size=_INTEGER),
+            ),
+            id='optional-properties-removed-from-schemas-applied-together',
+        ),
+        pytest.param(
+            returning(_optional(_NAMED_WITH_AGE)),
+            returning(_NAMED),
+            id='optional-property-and-alternative-removed-from-response',
         ),
         pytest.param(
             returning(_NAMED_WITH_AGE),
@@ -381,6 +489,15 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='all-properties-replaced',
         ),
         pytest.param(
+            receiving({
+                **object_schema(name=_STRING, owner=_NAMED),
+                'additionalProperties': False,
+            }),
+            receiving({**_NAMED, 'additionalProperties': False}),
+            [change(_BODY, _FEWER_VALUES)],
+            id='property-removed-where-undeclared-ones-are-rejected',
+        ),
+        pytest.param(
             receiving({**_NAMED, 'required': ['age']}),
             receiving({**_NAMED_WITH_AGE, 'required': ['age']}),
             [change(_BODY, _FEWER_VALUES)],
@@ -408,13 +525,219 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='optional-property-added-next-to-invalid-keyword',
         ),
         pytest.param(
-            receiving({'anyOf': [_USER, {'type': 'null'}]}, User=_NAMED),
+            receiving({'anyOf': [_NAMED, object_schema(title=_STRING)]}),
+            receiving({
+                'anyOf': [_NAMED_WITH_AGE, object_schema(title=_STRING)],
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-one-of-two-object-alternatives',
+        ),
+        pytest.param(
             receiving(
-                {'anyOf': [_USER, {'type': 'null'}]},
+                {'anyOf': [_USER, ref('schemas', 'Admin')]},
+                User=_IDENTIFIED,
+                Admin=_NAMED,
+            ),
+            receiving(
+                {'anyOf': [_USER, ref('schemas', 'Owner')]},
+                User=_IDENTIFIED,
+                Owner=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='object-alternative-replaced-next-to-another-object',
+        ),
+        pytest.param(
+            receiving({'anyOf': [_NAMED, {'const': 1}]}),
+            receiving({'anyOf': [_NAMED_WITH_AGE, {'const': 1}]}),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-next-to-alternative-of-any-type',
+        ),
+        pytest.param(
+            receiving(_optional(_USER), User=_NAMED),
+            receiving(
+                {'anyOf': [_USER, _NOTHING, _LIST_OF_USERS]},
                 User=_NAMED_WITH_AGE,
             ),
             [_possible(_BODY, _FEWER_VALUES)],
-            id='optional-property-added-to-alternative',
+            id='optional-property-added-to-schema-of-new-alternative',
+        ),
+        pytest.param(
+            receiving({
+                **_optional(_NAMED),
+                'allOf': [object_schema(title={})],
+            }),
+            receiving({
+                **_optional(_NAMED_WITH_AGE),
+                'allOf': [object_schema(title=_STRING)],
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-alternative-next-to-changed-schema',
+        ),
+        pytest.param(
+            receiving({**_optional(_NAMED), 'oneOf': [_NAMED, _INTEGER]}),
+            receiving({
+                **_optional(_NAMED_WITH_AGE),
+                'oneOf': [_NAMED, _INTEGER],
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-alternative-next-to-exclusive-ones',
+        ),
+        pytest.param(
+            receiving({'properties': {'age': {}}, **_optional(_NAMED)}),
+            receiving({
+                'properties': {'age': {}},
+                **_optional(_NAMED_WITH_AGE),
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-declared-next-to-alternatives-narrowed-in-one',
+        ),
+        pytest.param(
+            receiving({
+                **_optional(_NAMED),
+                'allOf': [object_schema(age=_STRING)],
+            }),
+            receiving({
+                **_optional(_NAMED_WITH_AGE),
+                'allOf': [object_schema(age=_STRING)],
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-of-schema-applied-with-alternatives-narrowed-in-one',
+        ),
+        pytest.param(
+            receiving({**_optional(_NAMED), 'required': ['age']}),
+            receiving({**_optional(_NAMED_WITH_AGE), 'required': ['age']}),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-required-next-to-alternatives-narrowed-in-one',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER, _NAMED]}, User=object_schema(age={})),
+            receiving(
+                {'allOf': [_USER, _NAMED_WITH_AGE]},
+                User=object_schema(age={}),
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-of-schema-applied-together-narrowed-in-another',
+        ),
+        pytest.param(
+            receiving(
+                {'allOf': [_USER, _NAMED]},
+                User={**_IDENTIFIED, 'required': ['id', 'age']},
+            ),
+            receiving(
+                {'allOf': [_USER, _NAMED_WITH_AGE]},
+                User={**_IDENTIFIED, 'required': ['id', 'age']},
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-required-by-schema-applied-together-narrowed',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(owner=_USER, editor=_USER_WITH_TEXT_AGE),
+                User=_NAMED,
+            ),
+            receiving(
+                object_schema(owner=_USER, editor=_USER_WITH_TEXT_AGE),
+                User=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-added-where-later-use-applies-schema-declaring-it',
+        ),
+        pytest.param(
+            receiving(
+                object_schema(editor=_USER_WITH_TEXT_AGE, owner=_USER),
+                User=_NAMED,
+            ),
+            receiving(
+                object_schema(editor=_USER_WITH_TEXT_AGE, owner=_USER),
+                User=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-added-where-earlier-use-applies-schema-declaring-it',
+        ),
+        pytest.param(
+            receiving(
+                {'allOf': [_BOX, object_schema(owner=_USER_WITH_TEXT_AGE)]},
+                Box=object_schema(owner=_USER),
+                User=_NAMED,
+            ),
+            receiving(
+                {'allOf': [_BOX, object_schema(owner=_USER_WITH_TEXT_AGE)]},
+                Box=object_schema(owner=_USER),
+                User=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-added-under-property-that-schemas-applied-together-share',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER, _NAMED_WITH_AGE]}, User=_IDENTIFIED),
+            receiving(
+                {'allOf': [_USER, _NAMED]},
+                User={**_IDENTIFIED, 'properties': {'age': _STRING}},
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-moved-between-schemas-applied-together-and-narrowed',
+        ),
+        pytest.param(
+            receiving({'allOf': [_NAMED, {'type': 'object'}]}),
+            receiving({'allOf': [_NAMED_WITH_AGE, {'type': 'object'}]}),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-next-to-schema-declaring-nothing',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER]}, User=_NAMED),
+            receiving(
+                {'allOf': [_USER, object_schema(age=_INTEGER)]},
+                User=_NAMED,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-in-new-schema-applied-together',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER, _NAMED]}, User=_ANY_BY_PATTERN),
+            receiving(
+                {'allOf': [_USER, _NAMED_WITH_AGE]},
+                User=_ANY_BY_PATTERN,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-added-to-schema-applied-with-pattern-properties',
+        ),
+        pytest.param(
+            receiving({'allOf': [_NAMED, _IDENTIFIED]}),
+            receiving({'allOf': [_NAMED_WITH_AGE, _IDENTIFIED]}),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-one-of-schemas-written-in-place',
+        ),
+        pytest.param(
+            receiving({'allOf': [_USER]}, User=_NAMED),
+            receiving(
+                {'allOf': [_USER, object_schema(friend=_USER)]},
+                User=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-schema-a-new-applied-schema-reads',
+        ),
+        pytest.param(
+            _with_two_bodies(
+                _NAMED,
+                {**_optional(object_schema(title=_STRING)), 'allOf': [_USER]},
+                User=_NAMED_WITH_AGE,
+            ),
+            _with_two_bodies(
+                _USER,
+                {
+                    **_optional(object_schema(title=_STRING, pages=_INTEGER)),
+                    'allOf': [_USER],
+                },
+                User=_NAMED_WITH_AGE,
+            ),
+            [
+                _possible(
+                    _ADMINS_BODY,
+                    _FEWER_VALUES,
+                    operations=('POST /admins',),
+                ),
+            ],
+            id='property-added-in-schema-read-next-to-alternatives',
         ),
         pytest.param(
             returning(
