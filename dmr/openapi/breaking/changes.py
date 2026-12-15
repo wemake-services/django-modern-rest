@@ -18,7 +18,7 @@ class Level(enum.StrEnum):
 
     Attributes:
         breaking: The change breaks clients.
-        unknown: The change is not proven compatible.
+        unknown: The change is not proven compatible or breaking.
 
     .. versionadded:: 0.18.0
 

@@ -236,19 +236,22 @@ in the schemas of request and response bodies.
 
 .. code-block:: text
 
-  [breaking] request: operation removed
-    at #/paths/~1users~1{id}/delete
-    affects DELETE /users/{id}
-  [unknown] request: some values are no longer accepted
+  [breaking] request: some values are no longer accepted
     at #/paths/~1users/post/requestBody/content/application~1json/schema
     affects POST /users
+  [unknown] response: schema changed, compatibility unknown
+    at #/paths/~1login/post/responses/200/content/application~1json/schema
+    affects POST /login
   CommandError: Found 1 breaking change and 1 change with unknown compatibility
 
 Each change has a level:
 
-- ``breaking``: the change breaks existing API clients
+- ``breaking``: requests that were valid are now rejected,
+  or responses can contain something that old clients do not expect
 - ``unknown``: a body schema has changed
-  and the change cannot be proven compatible
+  and the change cannot be proven compatible or breaking
+
+An optional property added to an object is not reported.
 
 The command fails when it finds ``breaking`` changes.
 Pass ``--strict`` to also fail on ``unknown`` ones.

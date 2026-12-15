@@ -17,7 +17,7 @@ def is_unchanged(old: Node, new: Node) -> bool:
         old_schema, new_schema = pending.pop()
         if not _is_same(old_schema, new_schema):
             return False
-        for reference in set(_references(old_schema)) - followed:
+        for reference in set(references(old_schema)) - followed:
             followed.add(reference)
             pending.append((_target(old, reference), _target(new, reference)))
     return True
@@ -35,7 +35,7 @@ def _is_same(old: object, new: object) -> bool:
     return (old.__class__, old) == (new.__class__, new)
 
 
-def _references(found: object) -> Iterator[str]:
+def references(found: object) -> Iterator[str]:
     """Reference strings at any depth, those inside data keywords included."""
     nested: Iterable[object] = ()
     if is_object(found):
@@ -48,7 +48,7 @@ def _references(found: object) -> Iterator[str]:
     elif is_list(found):
         nested = found
     for element in nested:
-        yield from _references(element)
+        yield from references(element)
 
 
 def _target(schema: Node, reference: str) -> object:
