@@ -175,6 +175,7 @@ CONTENT_SECURITY_POLICY = {
         '/docs/stoplight/',
         '/docs/scalar/',
         '/docs/redoc/',
+        '/docs/redoc3/',
     ],
     'DIRECTIVES': {
         'default-src': [NONE],
