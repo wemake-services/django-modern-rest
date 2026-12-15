@@ -150,6 +150,13 @@ example:
 example-run:
     uv run python manage.py runserver
 
+# Start Django + DRM example app under granian (RSGI)
+[group('testing')]
+[env('DJANGO_SETTINGS_MODULE', 'server.settings')]
+[working-directory('django_test_app')]
+example-rsgi:
+    uv run granian --interface rsgi server.rsgi:application
+
 # Validate package dependencies and run security audit
 [group('testing')]
 package:

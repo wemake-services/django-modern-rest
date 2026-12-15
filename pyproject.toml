@@ -107,6 +107,7 @@ dev = [
   { include-group = "dev-and-docs" },
   { include-group = "integration" },
   { include-group = "unit-test" },
+  { include-group = "rsgi" },
 ]
 docs = [
   "django-filter>=25.2,<27",
@@ -153,6 +154,7 @@ integration-drivers = [
   "oracledb>=26,<27",
   "psycopg>=3.3.5,<4",
 ]
+rsgi = [ "granian==2.8.9" ]
 # This is a special group, it has special rules.
 # It is installed in `cibuildwheel` and must be minimal.
 unit-test = [
