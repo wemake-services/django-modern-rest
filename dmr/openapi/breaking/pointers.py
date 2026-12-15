@@ -6,6 +6,19 @@ from dmr.openapi.breaking.changes import JsonObject
 from dmr.types import Json
 
 
+def found_at(document: Json, pointer: str) -> Json:
+    """Nothing when the pointer leads nowhere."""
+    found = document
+    for escaped in pointer.split('/')[1:]:
+        key = escaped.replace('~1', '/').replace('~0', '~')
+        if is_list(found):
+            is_index = key.isdecimal() and int(key) < len(found)
+            found = found[int(key)] if is_index else None
+        else:
+            found = as_object(found).get(key)
+    return found
+
+
 def is_object(found: object) -> TypeIs[JsonObject]:
     """Whether the value is a JSON object."""
     return isinstance(found, dict)
