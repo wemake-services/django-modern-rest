@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, TypeAlias
 
 from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import render
@@ -10,6 +10,8 @@ from dmr.decorators import dispatch_decorator
 from dmr.openapi.openapi import OpenAPI
 from dmr.openapi.views.base import OpenAPIView
 from dmr.settings import Settings, resolve_setting
+
+_RedocVersion: TypeAlias = Literal[2, 3]
 
 
 @dispatch_decorator(ensure_csrf_cookie)
@@ -34,7 +36,7 @@ class RedocView(OpenAPIView):
     content_type: ClassVar[str] = 'text/html'
     template_name: ClassVar[str] = 'dmr/redoc.html'
 
-    version: Literal[2, 3] = 2
+    version: _RedocVersion = 2
 
     @classmethod
     @override
@@ -42,7 +44,7 @@ class RedocView(OpenAPIView):
         cls,
         schema: OpenAPI,
         *,
-        version: Literal[2, 3] = 2,
+        version: _RedocVersion = 2,
         skip_validation: bool = False,
         **initkwargs: Any,
     ) -> Callable[..., HttpResponseBase]:
