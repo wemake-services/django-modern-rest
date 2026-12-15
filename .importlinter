@@ -95,6 +95,7 @@ ignore_imports =
   # Yaml:
   dmr.openapi.views.yaml -> yaml
   dmr.management.commands.dmr_export_schema -> yaml
+  dmr.management.commands.dmr_check_breaking -> yaml
   # Optional json support from msgspec:
   dmr.settings -> msgspec
   dmr.internal.json -> msgspec
