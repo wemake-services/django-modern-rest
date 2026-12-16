@@ -27,7 +27,6 @@ class RedocView(OpenAPIView):
         content_type: Content type of the rendered response. Defaults to
             ``"text/html"``.
         template_name: Template used to render the Redoc page.
-        version: Redoc major version. Defaults to 3.
 
     .. versionchanged:: 0.18.0
         The default changed from Redoc 2 to Redoc 3.
@@ -43,7 +42,7 @@ class RedocView(OpenAPIView):
 
     @property
     def version(self) -> _RedocVersion:
-        """Return the Redoc major version."""
+        """Return the Redoc major version. Defaults to 3."""
         # An assertion is used to guarantee that the value has been set.
         assert self._version is not None  # noqa: S101
         return self._version
