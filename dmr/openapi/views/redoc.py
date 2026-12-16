@@ -27,16 +27,26 @@ class RedocView(OpenAPIView):
         content_type: Content type of the rendered response. Defaults to
             ``"text/html"``.
         template_name: Template used to render the Redoc page.
-        version: Redoc major version. Defaults to 2.
-            Use ``RedocView.as_view(schema, version=3)`` for Redoc 3.
+        version: Redoc major version. Defaults to 3.
 
-            .. versionadded:: 0.18.0
+    .. versionchanged:: 0.18.0
+        The default changed from Redoc 2 to Redoc 3.
+        To keep using Redoc 2, pass the new ``version`` argument as
+        ``RedocView.as_view(schema, version=2)``.
     """
 
     content_type: ClassVar[str] = 'text/html'
     template_name: ClassVar[str] = 'dmr/redoc.html'
 
-    version: _RedocVersion = 2
+    # Private API:
+    _version: _RedocVersion | None = None
+
+    @property
+    def version(self) -> _RedocVersion:
+        """Return the Redoc major version."""
+        # An assertion is used to guarantee that the value has been set.
+        assert self._version is not None  # noqa: S101
+        return self._version
 
     @classmethod
     @override
@@ -44,15 +54,15 @@ class RedocView(OpenAPIView):
         cls,
         schema: OpenAPI,
         *,
-        version: _RedocVersion = 2,
         skip_validation: bool = False,
+        version: _RedocVersion = 3,
         **initkwargs: Any,
     ) -> Callable[..., HttpResponseBase]:
         """Select the Redoc major version when registering the view."""
         return super().as_view(
-            schema,
-            version=version,
+            schema=schema,
             skip_validation=skip_validation,
+            _version=version,
             **initkwargs,
         )
 

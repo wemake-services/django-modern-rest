@@ -722,10 +722,17 @@ OpenAPI
   Supported keys are:
 
   - ``swagger``: base URL to ``swagger-ui-dist`` (without file name)
-  - ``redoc``: full URL to the Redoc 2 standalone script
-  - ``redoc3``: full URL to the Redoc 3 standalone ES module
+  - ``redoc3``: full URL to the Redoc 3 standalone ES module (default version)
+  - ``redoc``: full URL to the Redoc 2 standalone script (``version=2``)
   - ``scalar``: full URL to ``@scalar/api-reference`` standalone bundle
   - ``stoplight``: base URL to ``@stoplight/elements`` (without file name)
+
+  .. versionchanged:: 0.18.0
+    Redoc 3 is now the default. Each CDN key stays tied to its Redoc
+    major version. If you only configured ``redoc``, the default view
+    loads the bundled Redoc 3 module. Add ``redoc3`` to serve it from a CDN,
+    or use ``RedocView.as_view(schema, version=2)`` to keep using Redoc 2
+    with your existing CDN URL.
 
   You can also modify the exact versions that we use for each tool this way.
 
