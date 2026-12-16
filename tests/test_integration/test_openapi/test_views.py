@@ -32,6 +32,9 @@ def _modify_cdn_settings(
             'redoc': (
                 'https://cdn.redoc.ly/redoc/2.5.2/bundles/redoc.standalone.js'
             ),
+            'redoc3': (
+                'https://unpkg.com/redoc@3.3.0/bundles/redoc.standalone.js'
+            ),
             'scalar': (
                 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.49.2/dist/browser/standalone.js'
             ),
@@ -47,6 +50,7 @@ _ENDPOINTS: Final = frozen({
     'swagger': 'text/html',
     'scalar': 'text/html',
     'redoc': 'text/html',
+    'redoc3': 'text/html',
 })
 
 
@@ -131,3 +135,32 @@ def test_yaml_returns_correct_structure(dmr_client: DMRClient) -> None:
 
     assert response.headers['Content-Type'] == 'application/yaml'
     assert yaml.safe_load(response.content)['openapi'] == '3.1.0'
+
+
+@pytest.mark.usefixtures('_modify_cdn_settings')
+@pytest.mark.parametrize(
+    ('endpoint_name', 'local_path', 'initializer'),
+    [
+        ('redoc', 'dmr/redoc/2.5.2/redoc.standalone.js', 'init.js'),
+        ('redoc3', 'dmr/redoc/3.3.0/redoc.standalone.js', 'init3.js'),
+    ],
+)
+def test_redoc_assets(
+    dmr_client: DMRClient,
+    settings: LazySettings,
+    *,
+    use_cdn: bool,
+    endpoint_name: str,
+    local_path: str,
+    initializer: str,
+) -> None:
+    """Each Redoc version loads its own bundle and initializer."""
+    html = dmr_client.get(reverse(endpoint_name)).content.decode()
+    bundle = (
+        settings.DMR_SETTINGS[Settings.openapi_static_cdn][endpoint_name]
+        if use_cdn
+        else local_path
+    )
+
+    assert bundle in html
+    assert f'dmr/redoc/{initializer}' in html

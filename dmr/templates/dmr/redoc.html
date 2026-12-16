@@ -11,12 +11,19 @@
   <div id="redoc-app"></div>
   {{ schema|json_script:"redoc-schema" }}
 
-  {% if redoc_cdn %}
-    <script src="{{ redoc_cdn }}"></script>
+  {% if redoc_version == 3 %}
+    {% if not redoc_cdn %}
+      {% static 'dmr/redoc/3.3.0/redoc.standalone.js' as redoc_cdn %}
+    {% endif %}
+    <script id="redoc-init" type="module"
+            src="{% static 'dmr/redoc/init3.js' %}"
+            data-module="{{ redoc_cdn }}"></script>
   {% else %}
-    <script src="{% static 'dmr/redoc/2.5.2/redoc.standalone.js' %}"></script>
+    {% if not redoc_cdn %}
+      {% static 'dmr/redoc/2.5.2/redoc.standalone.js' as redoc_cdn %}
+    {% endif %}
+    <script src="{{ redoc_cdn }}"></script>
+    <script src="{% static 'dmr/redoc/init.js' %}"></script>
   {% endif %}
-
-  <script src="{% static 'dmr/redoc/init.js' %}"></script>
 </body>
 </html>

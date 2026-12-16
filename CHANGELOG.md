@@ -49,6 +49,10 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
   use `InternalServerError` instead, #1890
 - Remove `csrf_response_spec` utility function,
   use regular `ResponseSpec` instead, #1897
+- Changed the default for `RedocView` from Redoc 2 to Redoc 3.
+  For CDN delivery, set `redoc3` in `Settings.openapi_static_cdn`
+  to the URL of the Redoc 3 standalone ES module. To keep Redoc 2 and its
+  existing `redoc` CDN key, use `RedocView.as_view(schema, version=2)`, #1920
 
 ### Features
 

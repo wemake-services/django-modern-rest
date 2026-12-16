@@ -127,7 +127,7 @@ example:
     cd django_test_app \
       && uv run python -m mypy --config-file mypy.ini \
       && uv run python manage.py makemigrations --dry-run --check \
-      && uv run python manage.py collectstatic --no-input --dry-run
+      && uv run python manage.py collectstatic --no-input --dry-run -v 0
     PYTHONPATH='docs/' uv run python -m pytest -o addopts='' \
       docs/examples/testing/polyfactory_usage.py \
       docs/examples/testing/django_request_factory.py \
@@ -208,8 +208,8 @@ makemessages:
 [group('i18n')]
 translations:
     uv run dennis-cmd lint dmr/locale
-    uv run django-admin compilemessages --ignore dmr || true
-    uv run django-admin compilemessages
+    uv run django-admin compilemessages --ignore dmr > /dev/null || true
+    uv run django-admin compilemessages > /dev/null
 
 # Check that committed `.mo` files match their `.po` files
 [group('i18n')]
@@ -217,7 +217,7 @@ translations:
 translations-check:
     # `compilemessages` skips `.po` files that are not newer than their `.mo`:
     find locale -name '*.po' -exec touch {} +
-    uv run django-admin compilemessages
+    uv run django-admin compilemessages > /dev/null
     if [ -n "$(git status --porcelain -- locale)" ]; then \
       git status --short -- locale; \
       echo 'Compiled translations are out of date, run `just translations` and commit `.mo` files'; \
