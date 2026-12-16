@@ -1,0 +1,158 @@
+# Gujarati translation for django-modern-rest.
+# Copyright (C) 2026, wemake.services
+# This file is distributed under the same license as django-modern-rest.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-modern-rest\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:49+0530\n"
+"PO-Revision-Date: 2026-12-16 15:10+0530\n"
+"Last-Translator: harshsparmar\n"
+"Language-Team: Gujarati\n"
+"Language: gu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-brace-format
+msgid ""
+"Path {cls} with field_model={field_model} does not allow unnamed path "
+"parameters args={args}"
+msgstr ""
+"field_model={field_model} ધરાવતો Path {cls}, નામ વગરના path પેરામીટર્સ "
+"args={args} ને મંજૂરી આપતો નથી"
+
+#, python-brace-format
+msgid ""
+"Trying to parse files with {parser_name} that does not support "
+"SupportsFileParsing protocol"
+msgstr ""
+"{parser_name} વડે ફાઇલો પાર્સ કરવાનો પ્રયાસ કરવામાં આવી રહ્યો છે, જે "
+"SupportsFileParsing પ્રોટોકોલને સપોર્ટ કરતો નથી"
+
+#, python-brace-format
+msgid "Method {method} is not allowed, allowed: {allowed}"
+msgstr "મેથડ {method} ની મંજૂરી નથી. મંજૂર મેથડ્સ: {allowed}"
+
+msgid "Raised when internal error happens"
+msgstr "જ્યારે આંતરિક ભૂલ થાય ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "Internal server error"
+msgstr "આંતરિક સર્વર ભૂલ"
+
+msgid "Raised when path does not exist"
+msgstr "જ્યારે પાથ અસ્તિત્વમાં ન હોય ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "Page not found"
+msgstr "પેજ મળ્યું નથી"
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr ""
+"જ્યારે આપેલ `Accept` હેડરની આવશ્યકતા પૂરી કરી શકાતી નથી ત્યારે આ ભૂલ ઊભી "
+"થાય છે"
+
+msgid "Not acceptable"
+msgstr "સ્વીકારી શકાય તેમ નથી"
+
+msgid "Raised when auth was not successful"
+msgstr "જ્યારે પ્રમાણીકરણ નિષ્ફળ જાય ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "Not authenticated"
+msgstr "પ્રમાણીકૃત નથી"
+
+msgid "Raised when throttling rate was hit"
+msgstr "જ્યારે વિનંતીઓની નિર્ધારિત મર્યાદા ઓળંગાય ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "Too many requests"
+msgstr "ઘણી બધી વિનંતીઓ"
+
+msgid "Raised when CSRF check fails"
+msgstr "જ્યારે CSRF તપાસ નિષ્ફળ જાય ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "CSRF Failed."
+msgstr "CSRF તપાસ નિષ્ફળ ગઈ."
+
+msgid "Raised when request components cannot be parsed"
+msgstr ""
+"જ્યારે વિનંતીના ઘટકોનું પાર્સિંગ કરી શકાતું નથી ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid "Raised when returned response does not match the response schema"
+msgstr ""
+"જ્યારે પરત કરવામાં આવેલ પ્રતિસાદ નિર્ધારિત સ્કીમા સાથે મેળ ખાતો નથી "
+"ત્યારે આ ભૂલ ઊભી થાય છે"
+
+msgid ""
+"HTTP requests with the 'application/x-www-form-urlencoded' content type must "
+"be UTF-8 encoded."
+msgstr ""
+"'application/x-www-form-urlencoded' કન્ટેન્ટ પ્રકાર ધરાવતી HTTP વિનંતીઓ "
+"UTF-8 એન્કોડેડ હોવી આવશ્યક છે."
+
+#, python-brace-format
+msgid ""
+"Negotiated renderer {renderer_type} does not match returned content-type "
+"{content_type}"
+msgstr ""
+"નક્કી કરેલ રેન્ડરર {renderer_type} પરત કરવામાં આવેલ content-type "
+"{content_type} સાથે મેળ ખાતો નથી"
+
+#, python-brace-format
+msgid ""
+"Cannot serialize response body with accepted types {accepted_types}, "
+"supported={supported}"
+msgstr ""
+"સ્વીકૃત પ્રકારો {accepted_types} સાથે પ્રતિસાદની બોડી સીરિયલાઇઝ કરી શકાતી "
+"નથી, supported={supported}"
+
+#, python-brace-format
+msgid ""
+"Cannot parse request body with content type {content_type}, "
+"expected={expected}"
+msgstr ""
+"કન્ટેન્ટ પ્રકાર {content_type} ધરાવતી વિનંતીની બોડી પાર્સ કરી શકાતી "
+"નથી, expected={expected}"
+
+msgid "Invalid cursor"
+msgstr "અમાન્ય કર્સર"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF તપાસ નિષ્ફળ: {reason}"
+
+msgid "BlocklistedJWToken"
+msgstr "બ્લોકલિસ્ટમાં મૂકેલ JWT ટોકન"
+
+msgid "BlocklistedJWTokens"
+msgstr "બ્લોકલિસ્ટમાં મૂકેલ JWT ટોકન્સ"
+
+msgid "Name"
+msgstr "નામ"
+
+msgid "Token hash"
+msgstr "ટોકન હેશ"
+
+msgid "Expires at"
+msgstr "સમાપ્તિનો સમય"
+
+msgid "Revoked at"
+msgstr "રદ કર્યાનો સમય"
+
+msgid "Last used at"
+msgstr "છેલ્લા ઉપયોગનો સમય"
+
+msgid "Created at"
+msgstr "બનાવ્યાનો સમય"
+
+msgid "Updated at"
+msgstr "છેલ્લે અપડેટ કર્યાનો સમય"
+
+msgid "Token"
+msgstr "ટોકન"
+
+msgid "Tokens"
+msgstr "ટોકન્સ"
+
+#, python-brace-format
+msgid "Value {value} of type {type} is not supported for {target_type}"
+msgstr "{type} પ્રકારની કિંમત {value} {target_type} માટે સપોર્ટેડ નથી"
