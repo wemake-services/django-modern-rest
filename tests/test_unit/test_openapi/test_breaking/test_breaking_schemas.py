@@ -1,3 +1,4 @@
+import copy
 import dataclasses
 from collections.abc import Callable
 from typing import Final, final
@@ -29,9 +30,19 @@ _STRING: Final[DumpedSchema] = {'type': 'string'}
 _INTEGER: Final[DumpedSchema] = {'type': 'integer'}
 _UNCOMPARABLE: Final[DumpedSchema] = {'type': 'string', 'pattern': r'a\Z'}
 _USER: Final = ref('schemas', 'User')
+_NAMED: Final = object_schema(name=_STRING)
+_NAMED_WITH_AGE: Final = object_schema(name=_STRING, age=_INTEGER)
+_BOX: Final = ref('schemas', 'Box')
+_BOX_OF_USERS: Final = {
+    'type': 'object',
+    'additionalProperties': _NAMED_WITH_AGE,
+}
 _DYNAMIC_USER: Final = {'$dynamicRef': '#/components/schemas/User'}
 _BODY: Final = (
     '#/paths/~1users/post/requestBody/content/application~1json/schema'
+)
+_ADMINS_BODY: Final = (
+    '#/paths/~1admins/post/requestBody/content/application~1json/schema'
 )
 _RESPONSE: Final = (
     '#/paths/~1users/post/responses/200/content/application~1json/schema'
@@ -61,6 +72,28 @@ def _named(pattern: str) -> DumpedSchema:
     return {'type': 'object', 'patternProperties': {pattern: _STRING}}
 
 
+def _with_two_operations(user: DumpedSchema) -> DumpedSchema:
+    accepting_user = {'post': operation(body=_USER)}
+    return spec(
+        {'/users': accepting_user, '/admins': accepting_user},
+        schemas={'User': user},
+    )
+
+
+def _with_two_bodies(
+    users: DumpedSchema,
+    admins: DumpedSchema,
+    **schemas: DumpedSchema,
+) -> DumpedSchema:
+    return spec(
+        {
+            '/users': {'post': operation(body=users)},
+            '/admins': {'post': operation(body=admins)},
+        },
+        schemas=schemas,
+    )
+
+
 def _with_shared_response(schema: DumpedSchema) -> DumpedSchema:
     shared = ref('responses', 'User')
     return api(
@@ -87,13 +120,13 @@ class _Side:
     expected: Change
 
 
-_REQUEST: Final = _Side(receiving, _possible(_BODY, _FEWER_VALUES))
+_REQUEST: Final = _Side(receiving, change(_BODY, _FEWER_VALUES))
 _SIDES: Final = (
     pytest.param(_REQUEST, id='request'),
     pytest.param(
         _Side(
             returning,
-            _possible(_RESPONSE, _MORE_VALUES, direction='response'),
+            change(_RESPONSE, _MORE_VALUES, direction='response'),
         ),
         id='response',
     ),
@@ -102,26 +135,30 @@ _SIDES: Final = (
 
 @pytest.mark.parametrize('side', _SIDES)
 @pytest.mark.parametrize(
-    ('wide', 'narrow'),
+    ('wide', 'narrow', 'level'),
     [
         pytest.param(
             _described({'type': 'number'}),
             _described(_INTEGER),
+            Level.breaking,
             id='number-became-integer',
         ),
         pytest.param(
             _described({'enum': ['a', 'b']}),
             _described({'enum': ['a']}),
+            Level.breaking,
             id='enum-value-removed',
         ),
         pytest.param(
             _described({'enum': [1, True]}),
             _described({'enum': [True, True]}),
+            Level.breaking,
             id='number-replaced-with-boolean-equal-to-it',
         ),
         pytest.param(
             _described(object_schema(name=_STRING)),
             _described({**object_schema(name=_STRING), 'required': ['name']}),
+            Level.breaking,
             id='property-became-required',
         ),
         pytest.param(
@@ -129,16 +166,19 @@ _SIDES: Final = (
             _described(
                 object_schema(tags={'type': 'array', 'items': _STRING}),
             ),
+            Level.unknown,
             id='item-schema-added-to-property',
         ),
         pytest.param(
             _described(_USER, User={}),
             _described(_USER, User=_STRING),
+            Level.breaking,
             id='reference-target-narrowed',
         ),
         pytest.param(
             _described(_DYNAMIC_USER, User={}),
             _described(_DYNAMIC_USER, User=_STRING),
+            Level.unknown,
             id='dynamic-reference-target-narrowed',
         ),
         pytest.param(
@@ -152,7 +192,32 @@ _SIDES: Final = (
                 User=object_schema(name=ref('schemas', 'Name')),
                 Name=_STRING,
             ),
+            Level.breaking,
             id='schema-behind-two-references-narrowed',
+        ),
+        pytest.param(
+            _described(object_schema(name={})),
+            _described(object_schema(name=_STRING, age=_INTEGER)),
+            Level.breaking,
+            id='property-narrowed-next-to-optional-one',
+        ),
+        pytest.param(
+            _described(object_schema(name=_STRING)),
+            _described({
+                **object_schema(name=_STRING, age=_INTEGER),
+                'required': ['age'],
+            }),
+            Level.breaking,
+            id='required-property-added',
+        ),
+        pytest.param(
+            _described(_USER, User=object_schema(tags={'items': {}})),
+            _described(
+                _USER,
+                User=object_schema(tags={'items': _STRING}, age=_INTEGER),
+            ),
+            Level.breaking,
+            id='items-narrowed-next-to-optional-property',
         ),
     ],
 )
@@ -160,6 +225,7 @@ def test_narrowed_schema(
     *,
     wide: _Described,
     narrow: _Described,
+    level: Level,
     side: _Side,
 ) -> None:
     """Ensures that requests must not narrow and responses must not widen."""
@@ -169,7 +235,9 @@ def test_narrowed_schema(
         for described in sides
     )
 
-    assert find_breaking_changes(old, new) == [side.expected]
+    expected = dataclasses.replace(side.expected, level=level)
+
+    assert find_breaking_changes(old, new) == [expected]
     assert find_breaking_changes(new, old) == []
 
 
@@ -180,6 +248,69 @@ def test_narrowed_schema(
             receiving(_STRING),
             receiving({'anyOf': [_STRING]}),
             id='schema-written-differently',
+        ),
+        pytest.param(
+            receiving(_NAMED),
+            receiving(_NAMED_WITH_AGE),
+            id='optional-request-property-added',
+        ),
+        pytest.param(
+            receiving({**_NAMED, 'example': {'name': 'a'}}),
+            receiving({**_NAMED_WITH_AGE, 'example': {'name': 'a'}}),
+            id='optional-property-added-next-to-example',
+        ),
+        pytest.param(
+            returning(_NAMED_WITH_AGE),
+            returning(_NAMED),
+            id='optional-response-property-removed',
+        ),
+        pytest.param(
+            api({
+                **operation(body=_NAMED),
+                **responding(object_schema(title=_STRING, pages=_INTEGER)),
+            }),
+            api({
+                **operation(body=_NAMED_WITH_AGE),
+                **responding(object_schema(title=_STRING)),
+            }),
+            id='request-property-added-and-response-property-removed',
+        ),
+        pytest.param(
+            _with_two_operations(_NAMED),
+            _with_two_operations(_NAMED_WITH_AGE),
+            id='optional-property-added-to-schema-of-two-operations',
+        ),
+        pytest.param(
+            receiving(object_schema(users={'type': 'array', 'items': _NAMED})),
+            receiving(
+                object_schema(
+                    users={'type': 'array', 'items': _NAMED_WITH_AGE},
+                ),
+            ),
+            id='optional-property-added-behind-property-and-items',
+        ),
+        pytest.param(
+            receiving(_USER, User=object_schema(friend=_USER)),
+            receiving(_USER, User=object_schema(friend=_USER, age=_INTEGER)),
+            id='optional-property-added-to-recursive-schema',
+        ),
+        pytest.param(
+            receiving(object_schema(author=_NAMED, editor=_NAMED)),
+            receiving(
+                object_schema(author=_NAMED_WITH_AGE, editor=_NAMED_WITH_AGE),
+            ),
+            id='optional-property-added-to-object-used-twice',
+        ),
+        pytest.param(
+            receiving(
+                ref('schemas', 'Users/prefixItems/0'),
+                Users={'prefixItems': [_NAMED]},
+            ),
+            receiving(
+                ref('schemas', 'Users/prefixItems/0'),
+                Users={'prefixItems': [_NAMED_WITH_AGE]},
+            ),
+            id='optional-property-added-to-schema-referenced-inside-a-list',
         ),
         pytest.param(
             receiving({'anyOf': [_STRING, _INTEGER]}),
@@ -244,6 +375,121 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             id='pattern-not-supported',
         ),
         pytest.param(
+            receiving(_NAMED),
+            receiving(object_schema(title=_STRING)),
+            [change(_BODY, _FEWER_VALUES)],
+            id='all-properties-replaced',
+        ),
+        pytest.param(
+            receiving({**_NAMED, 'required': ['age']}),
+            receiving({**_NAMED_WITH_AGE, 'required': ['age']}),
+            [change(_BODY, _FEWER_VALUES)],
+            id='required-undeclared-property-declared',
+        ),
+        pytest.param(
+            receiving({**_NAMED, 'patternProperties': {'^a': _STRING}}),
+            receiving({
+                **_NAMED_WITH_AGE,
+                'patternProperties': {'^a': _STRING},
+            }),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='property-added-against-pattern-properties-schema',
+        ),
+        pytest.param(
+            receiving({**_NAMED, 'allOf': [_USER]}, User=_NAMED),
+            receiving({**_NAMED_WITH_AGE, 'allOf': [_USER]}, User=_NAMED),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-next-to-schemas-applied-together',
+        ),
+        pytest.param(
+            receiving(_NAMED),
+            receiving({**_NAMED_WITH_AGE, 'required': 'age'}),
+            [_possible(_BODY, _UNKNOWN)],
+            id='optional-property-added-next-to-invalid-keyword',
+        ),
+        pytest.param(
+            receiving({'anyOf': [_USER, {'type': 'null'}]}, User=_NAMED),
+            receiving(
+                {'anyOf': [_USER, {'type': 'null'}]},
+                User=_NAMED_WITH_AGE,
+            ),
+            [_possible(_BODY, _FEWER_VALUES)],
+            id='optional-property-added-to-alternative',
+        ),
+        pytest.param(
+            returning(
+                object_schema(author=_USER, editor=_USER),
+                User=_NAMED_WITH_AGE,
+            ),
+            returning(
+                object_schema(
+                    author=ref('schemas', 'Author'),
+                    editor=_USER,
+                ),
+                User=_NAMED_WITH_AGE,
+                Author=_NAMED,
+            ),
+            [_possible(_RESPONSE, _MORE_VALUES, direction='response')],
+            id='property-removed-in-one-of-two-uses',
+        ),
+        pytest.param(
+            receiving(
+                {**object_schema(user=_USER), 'additionalProperties': False},
+                User=object_schema(friend=_USER),
+            ),
+            receiving(
+                {
+                    **object_schema(user=_USER, owner=_USER),
+                    'additionalProperties': False,
+                },
+                User=object_schema(friend=_USER, age=_INTEGER),
+            ),
+            [_possible(_BODY, _UNKNOWN)],
+            id='optional-property-added-to-schema-of-new-property',
+        ),
+        pytest.param(
+            _with_two_bodies(
+                _USER,
+                object_schema(user=ref('schemas', 'Admin')),
+                User=_NAMED,
+                Admin=object_schema(name=_STRING, age={}),
+            ),
+            _with_two_bodies(
+                _USER,
+                object_schema(user=_USER, note=_STRING),
+                User=_NAMED_WITH_AGE,
+            ),
+            [
+                _possible(_BODY, _FEWER_VALUES),
+                _possible(
+                    _ADMINS_BODY,
+                    _FEWER_VALUES,
+                    operations=('POST /admins',),
+                ),
+            ],
+            id='property-added-for-one-operation-and-narrowed-for-another',
+        ),
+        pytest.param(
+            api(
+                {
+                    **operation(body=_NAMED),
+                    **responding(object_schema(box=_BOX, note=_STRING)),
+                },
+                schemas={'Box': _BOX_OF_USERS},
+            ),
+            api(
+                {
+                    **operation(
+                        body=ref('schemas', 'Box/additionalProperties'),
+                    ),
+                    **responding(object_schema(box=_BOX)),
+                },
+                schemas={'Box': _BOX_OF_USERS},
+            ),
+            [_possible(_RESPONSE, _MORE_VALUES, direction='response')],
+            id='property-added-in-schema-another-comparison-reads-as-written',
+        ),
+        pytest.param(
             receiving(_named('^a')),
             receiving(_named('a$')),
             [_possible(_BODY, _UNKNOWN)],
@@ -265,7 +511,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             api(responding(_STRING, key='itemSchema')),
             api(responding(_INTEGER, key='itemSchema')),
             [
-                _possible(
+                change(
                     '#/paths/~1users/post/responses/200/content'
                     '/application~1json/itemSchema',
                     _MORE_VALUES,
@@ -288,8 +534,8 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
             ),
             [
-                _possible(_BODY, _FEWER_VALUES),
-                _possible(_RESPONSE, _MORE_VALUES, direction='response'),
+                change(_BODY, _FEWER_VALUES),
+                change(_RESPONSE, _MORE_VALUES, direction='response'),
             ],
             id='property-of-request-and-response-schema-replaced',
         ),
@@ -317,7 +563,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 requestBodies={'User': media(_STRING)},
             ),
             [
-                _possible(
+                change(
                     '#/components/requestBodies/User/content'
                     '/application~1json/schema',
                     _FEWER_VALUES,
@@ -330,7 +576,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             spec({'/users/{id}': {'post': operation(body={})}}),
             spec({'/users/{id}': {'post': operation(body=_STRING)}}),
             [
-                _possible(
+                change(
                     '#/paths/~1users~1{id}/post/requestBody/content'
                     '/application~1json/schema',
                     _FEWER_VALUES,
@@ -343,7 +589,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
             _with_shared_response(_STRING),
             _with_shared_response({}),
             [
-                _possible(
+                change(
                     '#/components/responses/User/content'
                     '/application~1json/schema',
                     _MORE_VALUES,
@@ -370,7 +616,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
             }),
             [
-                _possible(
+                change(
                     '#/paths/~1users/post/requestBody/content/text~1plain/schema',
                     _FEWER_VALUES,
                 ),
@@ -379,11 +625,21 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
         ),
     ],
 )
-def test_possibly_breaking(
+def test_reported(
     *,
     old: DumpedSchema,
     new: DumpedSchema,
     expected: list[Change],
 ) -> None:
-    """Ensures that changes that may break clients are reported."""
+    """Ensures that changes are reported with the level they are proven to."""
     assert find_breaking_changes(old, new) == expected
+
+
+def test_documents_are_not_changed() -> None:
+    """Ensures that the compared documents stay as they were given."""
+    old = receiving(object_schema(name=_STRING))
+    new = receiving(object_schema(name=_STRING, age=_INTEGER))
+    expected = copy.deepcopy(new)
+
+    assert find_breaking_changes(old, new) == []
+    assert new == expected

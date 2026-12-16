@@ -1,5 +1,7 @@
 """Changes in operations of two OpenAPI documents."""
 
+import dataclasses
+from collections.abc import Iterator
 from typing import final
 
 import jsonschema_rs
@@ -34,7 +36,7 @@ class Detector:
         self._old = root(old, registry.resolver(OLD_URI))
         self._new = root(new, registry.resolver(NEW_URI))
         self._report = Report()
-        self._schemas = SchemaComparison(registry)
+        self._schemas = SchemaComparison(old, new, registry)
 
     def detect(self) -> list[Change]:
         """Changes in the operations that the old document has."""
@@ -42,11 +44,16 @@ class Detector:
             operation.key: operation
             for operation in document_operations(self._new)
         }
-        for old_operation in document_operations(self._old):
-            self._operation(
-                old_operation,
-                new_operations.get(old_operation.key),
-            )
+        operations = [
+            (old_operation, new_operations.get(old_operation.key))
+            for old_operation in document_operations(self._old)
+        ]
+        for old_operation, new_operation in operations:
+            if new_operation is not None:
+                for body in _bodies(old_operation, new_operation):
+                    self._schemas.compare(body.old, body.new, body.direction)
+        for old_operation, new_operation in operations:  # noqa: WPS440
+            self._operation(old_operation, new_operation)
         return self._report.changes()
 
     def _operation(
@@ -64,42 +71,55 @@ class Detector:
                 operation=old_operation.label,
             )
             return
-        self._media_types(
-            old_operation.node.referenced('requestBody'),
-            new_operation.node.referenced('requestBody'),
-            new_operation,
-            'request',
-        )
-        self._responses(old_operation, new_operation)
-
-    def _responses(self, old: Operation, new: Operation) -> None:
-        old_responses = old.node.child('responses')
-        new_responses = new.node.child('responses')
-        for status in old_responses.spec:
-            self._media_types(
-                old_responses.referenced(status),
-                new_responses.referenced(status),
-                new,
-                'response',
-            )
-
-    def _media_types(
-        self,
-        old_owner: Node,
-        new_owner: Node,
-        operation: Operation,
-        direction: Direction,
-    ) -> None:
-        old_content = old_owner.child(MEDIA_TYPES)
-        new_content = new_owner.child(MEDIA_TYPES)
-        for media_type in old_content.spec:
+        for body in _bodies(old_operation, new_operation):
             for finding in self._schemas.findings(
-                old_content.referenced(media_type),
-                new_content.referenced(media_type),
-                direction,
+                body.old,
+                body.new,
+                body.direction,
             ):
                 self._report.add(
                     finding,
-                    direction=direction,
-                    operation=operation.label,
+                    direction=body.direction,
+                    operation=new_operation.label,
                 )
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class _Body:
+    """A request or a response body with one media type."""
+
+    old: Node
+    new: Node
+    direction: Direction
+
+
+def _bodies(old: Operation, new: Operation) -> Iterator[_Body]:
+    yield from _media_types(
+        old.node.referenced('requestBody'),
+        new.node.referenced('requestBody'),
+        'request',
+    )
+    old_responses = old.node.child('responses')
+    new_responses = new.node.child('responses')
+    for status in old_responses.spec:
+        yield from _media_types(
+            old_responses.referenced(status),
+            new_responses.referenced(status),
+            'response',
+        )
+
+
+def _media_types(
+    old_owner: Node,
+    new_owner: Node,
+    direction: Direction,
+) -> Iterator[_Body]:
+    old_content = old_owner.child(MEDIA_TYPES)
+    new_content = new_owner.child(MEDIA_TYPES)
+    for media_type in old_content.spec:
+        yield _Body(
+            old=old_content.referenced(media_type),
+            new=new_content.referenced(media_type),
+            direction=direction,
+        )
