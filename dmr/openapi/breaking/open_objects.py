@@ -12,15 +12,15 @@ from dmr.openapi.breaking.keywords import (
     REFERENCE,
     REQUIRED,
 )
-from dmr.openapi.breaking.pointers import is_list, is_object
+from dmr.openapi.breaking.pointers import as_object, is_list, is_object
 
 
 def declared_only_by(declaring: Node, other: Node) -> frozenset[str]:
     """Objects that share no property are different objects."""
     if not (is_open_object(declaring.spec) and is_open_object(other.spec)):
         return frozenset()
-    declared = declaring.child(PROPERTIES).spec.keys()
-    known = other.child(PROPERTIES).spec.keys()
+    declared = declared_properties(declaring).keys()
+    known = declared_properties(other).keys()
     if known and not known & declared:
         return frozenset()
     required = other.spec.get(REQUIRED)
@@ -29,10 +29,15 @@ def declared_only_by(declaring: Node, other: Node) -> frozenset[str]:
     )
 
 
+def declared_properties(schema: Node) -> JsonObject:
+    """Schemas of the properties by name, nothing if none are declared."""
+    return as_object(schema.spec.get(PROPERTIES))
+
+
 def hides_properties(declaring: Node, other: Node) -> bool:
     """Whether other keywords can also describe a property one side lacks."""
-    declared = declaring.child(PROPERTIES).spec.keys()
-    return bool(declared - other.child(PROPERTIES).spec.keys()) and not (
+    declared = declared_properties(declaring).keys()
+    return bool(declared - declared_properties(other).keys()) and not (
         _is_plain_object(declaring.spec) and _is_plain_object(other.spec)
     )
 

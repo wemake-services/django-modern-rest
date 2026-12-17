@@ -1,7 +1,7 @@
 """Schemas that the old and the new schema have at the same positions."""
 
 import dataclasses
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 
 from dmr.openapi.breaking.changes import JsonObject
 from dmr.openapi.breaking.documents import Node
@@ -10,8 +10,8 @@ from dmr.openapi.breaking.keywords import (
     PROPERTIES,
     REFERENCE_KEYWORDS,
 )
-from dmr.openapi.breaking.open_objects import declared_only_by
-from dmr.openapi.breaking.pointers import as_object, is_list, is_object
+from dmr.openapi.breaking.open_objects import declared_properties
+from dmr.openapi.breaking.pointers import is_list, is_object
 from dmr.openapi.breaking.schemas import is_unchanged
 
 
@@ -26,14 +26,14 @@ def at_same_positions(old: Node, new: Node) -> Iterator[tuple[Node, Node]]:
         yield old.child(EACH_ITEM), new.child(EACH_ITEM)
 
 
-def unpaired_part(schema: Node, other: Node) -> Node:
-    """Keywords and properties that the other schema has nothing against."""
+def unpaired_part(schema: Node, other: Node, one_sided: Set[str]) -> Node:
+    """Keywords and properties that the other schema has nothing against.
+
+    One-sided properties are those only the schema declares.
+    """
     paired = _paired_keywords(schema, other)
-    skipped = (
-        declared_only_by(schema, other) | other.child(PROPERTIES).spec.keys()
-    )
-    return dataclasses.replace(
-        schema,
+    known = declared_properties(other)
+    return Node(
         spec={
             **{
                 keyword: found
@@ -42,10 +42,12 @@ def unpaired_part(schema: Node, other: Node) -> Node:
             },
             PROPERTIES: {
                 name: found
-                for name, found in schema.child(PROPERTIES).spec.items()
-                if name not in skipped
+                for name, found in declared_properties(schema).items()
+                if name not in known and name not in one_sided
             },
         },
+        pointer=schema.pointer,
+        resolver=schema.resolver,
     )
 
 
@@ -63,8 +65,8 @@ def differ_in_nested_schemas(old: Node, new: Node) -> bool:
 
 
 def _same_names(old: Node, new: Node) -> Iterator[tuple[object, object]]:
-    old_declared = as_object(old.spec.get(PROPERTIES))
-    new_declared = as_object(new.spec.get(PROPERTIES))
+    old_declared = declared_properties(old)
+    new_declared = declared_properties(new)
     for name in old_declared.keys() & new_declared.keys():
         yield old_declared[name], new_declared[name]
 
@@ -83,10 +85,7 @@ def _hides_change(old: Node, new: Node, keyword: str) -> bool:
     """Whether the keyword changed and holds schemas or leads to them."""
     old_part = _only(old.spec, keyword)
     new_part = _only(new.spec, keyword)
-    return not is_unchanged(
-        dataclasses.replace(old, spec=old_part),
-        dataclasses.replace(new, spec=new_part),
-    ) and any(
+    return any(
         keyword in REFERENCE_KEYWORDS
         or is_object(found)
         or (
@@ -94,6 +93,9 @@ def _hides_change(old: Node, new: Node, keyword: str) -> bool:
             and any(isinstance(nested, (dict, list)) for nested in found)
         )
         for found in (*old_part.values(), *new_part.values())
+    ) and not is_unchanged(
+        dataclasses.replace(old, spec=old_part),
+        dataclasses.replace(new, spec=new_part),
     )
 
 

@@ -1,8 +1,9 @@
 """Properties removed from both documents before schemas are compared."""
 
-import copy
 from collections.abc import Iterable, Iterator
 from typing import final
+
+from jsonschema_rs.canonical.schema import clone
 
 from dmr.openapi.breaking.changes import JsonObject
 from dmr.openapi.breaking.declared import OneSidedProperties, SchemaKey
@@ -34,6 +35,10 @@ class RemovedProperties:
             for holder in trimmed.holders()
         }
 
+    def __bool__(self) -> bool:
+        """Whether any property is removed."""
+        return any(self._names.values())
+
     def allows(self, one_sided: OneSidedProperties) -> bool:
         """Whether the comparison reads every schema the way it expects."""
         return self._disputed.isdisjoint(
@@ -42,7 +47,7 @@ class RemovedProperties:
 
     def without(self, document: DumpedSchema, base_uri: str) -> DumpedSchema:
         """The document without the properties."""
-        trimmed = copy.deepcopy(document)
+        trimmed = clone(document)
         for schema, names in self._names.items():
             if schema.base_uri == base_uri:
                 _remove(as_object(found_at(trimmed, schema.pointer)), names)

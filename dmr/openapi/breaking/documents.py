@@ -36,10 +36,11 @@ class Node:
 
     def elements(self, key: str) -> list['Node']:
         """The parts listed under the key."""
+        pointer = join(self.pointer, key)
         return [
             Node(
                 spec=as_object(element),
-                pointer=join(self.pointer, key, index),
+                pointer=join(pointer, index),
                 resolver=self.resolver,
             )
             for index, element in enumerate(as_list(self.spec.get(key)))
