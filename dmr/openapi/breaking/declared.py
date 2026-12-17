@@ -6,18 +6,19 @@ from typing import final
 
 import jsonschema_rs
 
+from dmr.openapi.breaking.alternatives import match_alternatives
 from dmr.openapi.breaking.documents import Node
-from dmr.openapi.breaking.keywords import REFERENCE
 from dmr.openapi.breaking.open_objects import (
     declared_only_by,
-    has_only,
     hides_properties,
+    reference_target,
 )
 from dmr.openapi.breaking.positions import (
     at_same_positions,
     differ_in_nested_schemas,
     unpaired_part,
 )
+from dmr.openapi.breaking.together import match_applied_together
 
 
 @final
@@ -71,18 +72,32 @@ class OneSidedProperties:
         seen: set[tuple[str, str]] = set()
         pending = [(old_root, new_root)]
         while pending:
-            old, new = map(_reference_target, pending.pop())
+            old, new = map(reference_target, pending.pop())
             if (old.pointer, new.pointer) in seen:
                 continue
             seen.add((old.pointer, new.pointer))
-            if not (
-                _are_comparable(old, new)
-                and self._declare(old, new)
-                and self._declare(new, old)
-            ):
+            nested = self._nested(old, new)
+            if nested is None:
                 return False
-            pending.extend(at_same_positions(old, new))
+            pending.extend(nested)
         return True
+
+    def _nested(self, old: Node, new: Node) -> list[tuple[Node, Node]] | None:
+        """Nothing when the schemas differ where they cannot be paired."""
+        matched = match_alternatives(old, new) or match_applied_together(
+            old,
+            new,
+        )
+        if matched is not None:
+            self.unpaired.extend(matched.unpaired)
+            return matched.pairs if matched.is_complete else None
+        if (
+            _are_comparable(old, new)
+            and self._declare(old, new)
+            and self._declare(new, old)
+        ):
+            return list(at_same_positions(old, new))
+        return None
 
     def _declare(self, declaring: Node, other: Node) -> bool:
         """A schema paired with several others must lose the same names."""
@@ -98,12 +113,3 @@ def _are_comparable(old: Node, new: Node) -> bool:
         or hides_properties(old, new)
         or hides_properties(new, old)
     )
-
-
-def _reference_target(schema: Node) -> Node:
-    """Other keywords next to a reference apply together with its target."""
-    seen: set[str] = set()
-    while has_only(schema.spec, {REFERENCE}) and schema.pointer not in seen:
-        seen.add(schema.pointer)
-        schema = schema.followed()
-    return schema

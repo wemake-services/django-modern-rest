@@ -9,6 +9,7 @@ from dmr.openapi.breaking.keywords import (
     ANNOTATIONS,
     OWN_PROPERTIES,
     PROPERTIES,
+    REFERENCE,
     REQUIRED,
 )
 from dmr.openapi.breaking.pointers import is_list, is_object
@@ -16,7 +17,7 @@ from dmr.openapi.breaking.pointers import is_list, is_object
 
 def declared_only_by(declaring: Node, other: Node) -> frozenset[str]:
     """Objects that share no property are different objects."""
-    if not (_is_open_object(declaring.spec) and _is_open_object(other.spec)):
+    if not (is_open_object(declaring.spec) and is_open_object(other.spec)):
         return frozenset()
     declared = declaring.child(PROPERTIES).spec.keys()
     known = other.child(PROPERTIES).spec.keys()
@@ -36,6 +37,15 @@ def hides_properties(declaring: Node, other: Node) -> bool:
     )
 
 
+def reference_target(schema: Node) -> Node:
+    """Other keywords next to a reference apply together with its target."""
+    seen: set[str] = set()
+    while has_only(schema.spec, {REFERENCE}) and schema.pointer not in seen:
+        seen.add(schema.pointer)
+        schema = schema.followed()
+    return schema
+
+
 def has_only(schema: JsonObject, keywords: Set[str]) -> bool:
     """Whether nothing else limits the value: extensions do not."""
     return all(
@@ -46,7 +56,8 @@ def has_only(schema: JsonObject, keywords: Set[str]) -> bool:
     )
 
 
-def _is_open_object(schema: JsonObject) -> bool:
+def is_open_object(schema: JsonObject) -> bool:
+    """Whether undeclared properties are accepted with any value."""
     undeclared = schema.get(ADDITIONAL_PROPERTIES, True)
     return _is_plain_object(schema) and (
         undeclared is True or (is_object(undeclared) and not undeclared)
