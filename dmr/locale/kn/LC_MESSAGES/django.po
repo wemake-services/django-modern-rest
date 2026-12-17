@@ -1,0 +1,153 @@
+# django-modern-rest.
+# Copyright (C) 2026, wemake.services
+# This file is distributed under the same license as the django-modern-rest package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-modern-rest 0.17.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 20:12+0530\n"
+"PO-Revision-Date: 2026-12-16 20:15+0530\n"
+"Last-Translator: \n"
+"Language-Team: Kannada <kn@li.org>\n"
+"Language: kn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+#, python-brace-format
+msgid ""
+"Path {cls} with field_model={field_model} does not allow unnamed path "
+"parameters args={args}"
+msgstr ""
+"field_model={field_model} ಹೊಂದಿರುವ ಪಾತ್ {cls} ಹೆಸರಿಲ್ಲದ ಪಾತ್ "
+"ಪ್ಯಾರಾಮೀಟರ್‌ಗಳಿಗೆ args={args} ಅನುಮತಿ ನೀಡುವುದಿಲ್ಲ"
+
+#, python-brace-format
+msgid ""
+"Trying to parse files with {parser_name} that does not support "
+"SupportsFileParsing protocol"
+msgstr ""
+"SupportsFileParsing ಪ್ರೋಟೋಕಾಲ್ ಅನ್ನು ಬೆಂಬಲಿಸದ {parser_name} ಮೂಲಕ "
+"ಫೈಲ್‌ಗಳನ್ನು ಪಾರ್ಸ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ"
+
+#, python-brace-format
+msgid "Method {method} is not allowed, allowed: {allowed}"
+msgstr "{method} ಮೆಥಡ್‌ಗೆ ಅನುಮತಿ ಇಲ್ಲ, ಅನುಮತಿಸಲಾದ ಮೆಥಡ್‌ಗಳು: {allowed}"
+
+msgid "Raised when internal error happens"
+msgstr "ಆಂತರಿಕ ದೋಷ ಸಂಭವಿಸಿದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Internal server error"
+msgstr "ಸರ್ವರ್‌ನ ಆಂತರಿಕ ದೋಷ"
+
+msgid "Raised when path does not exist"
+msgstr "ಪಾತ್ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲದಿದ್ದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Page not found"
+msgstr "ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ"
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr "ನೀಡಲಾದ `Accept` ಹೆಡರ್‌ನ ಅವಶ್ಯಕತೆಗಳನ್ನು ಪೂರೈಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Not acceptable"
+msgstr "ಸ್ವೀಕಾರಾರ್ಹವಲ್ಲ"
+
+msgid "Raised when auth was not successful"
+msgstr "ದೃಢೀಕರಣ ವಿಫಲವಾದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Not authenticated"
+msgstr "ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ"
+
+msgid "Raised when throttling rate was hit"
+msgstr "ವಿನಂತಿಗಳ ದರ ಮಿತಿಯನ್ನು ತಲುಪಿದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Too many requests"
+msgstr "ಅತಿಯಾದ ವಿನಂತಿಗಳು"
+
+msgid "Raised when CSRF check fails"
+msgstr "CSRF ಪರಿಶೀಲನೆ ವಿಫಲವಾದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "CSRF Failed."
+msgstr "CSRF ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ."
+
+msgid "Raised when request components cannot be parsed"
+msgstr "ವಿನಂತಿಯ ಘಟಕಗಳನ್ನು ಪಾರ್ಸ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗದಿದ್ದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid "Raised when returned response does not match the response schema"
+msgstr "ಹಿಂತಿರುಗಿಸಲಾದ ಪ್ರತಿಕ್ರಿಯೆಯು ಪ್ರತಿಕ್ರಿಯೆಯ ಸ್ಕೀಮಾಗೆ ಹೊಂದಿಕೆಯಾಗದಿದ್ದಾಗ ಉಂಟಾಗುತ್ತದೆ"
+
+msgid ""
+"HTTP requests with the 'application/x-www-form-urlencoded' content type must "
+"be UTF-8 encoded."
+msgstr ""
+"'application/x-www-form-urlencoded' ಕಂಟೆಂಟ್ ಟೈಪ್ ಹೊಂದಿರುವ HTTP ವಿನಂತಿಗಳು "
+"UTF-8 ಎನ್‌ಕೋಡಿಂಗ್‌ನಲ್ಲಿರಬೇಕು."
+
+#, python-brace-format
+msgid ""
+"Negotiated renderer {renderer_type} does not match returned content-type "
+"{content_type}"
+msgstr ""
+"ಒಪ್ಪಿಗೆಯಾದ ರೆಂಡರರ್ {renderer_type} ಹಿಂತಿರುಗಿಸಲಾದ ಕಂಟೆಂಟ್ ಟೈಪ್ "
+"{content_type} ಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ"
+
+#, python-brace-format
+msgid ""
+"Cannot serialize response body with accepted types {accepted_types}, "
+"supported={supported}"
+msgstr ""
+"ಸ್ವೀಕರಿಸಲಾದ ಪ್ರಕಾರಗಳು {accepted_types} ಬಳಸಿ ಪ್ರತಿಕ್ರಿಯೆಯ ಬಾಡಿಯನ್ನು "
+"ಸೀರಿಯಲೈಸ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಬೆಂಬಲಿತ ಪ್ರಕಾರಗಳು={supported}"
+
+#, python-brace-format
+msgid ""
+"Cannot parse request body with content type {content_type}, "
+"expected={expected}"
+msgstr ""
+"ಕಂಟೆಂಟ್ ಟೈಪ್ {content_type} ಹೊಂದಿರುವ ವಿನಂತಿಯ ಬಾಡಿಯನ್ನು ಪಾರ್ಸ್ ಮಾಡಲು "
+"ಸಾಧ್ಯವಿಲ್ಲ, ನಿರೀಕ್ಷಿತ ಪ್ರಕಾರ={expected}"
+
+msgid "Invalid cursor"
+msgstr "ಅಮಾನ್ಯ ಕರ್ಸರ್"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ: {reason}"
+
+msgid "BlocklistedJWToken"
+msgstr "ನಿರ್ಬಂಧಿತ JWT ಟೋಕನ್"
+
+msgid "BlocklistedJWTokens"
+msgstr "ನಿರ್ಬಂಧಿತ JWT ಟೋಕನ್‌ಗಳು"
+
+msgid "Name"
+msgstr "ಹೆಸರು"
+
+msgid "Token hash"
+msgstr "ಟೋಕನ್ ಹ್ಯಾಶ್"
+
+msgid "Expires at"
+msgstr "ಅವಧಿ ಮುಗಿಯುವ ಸಮಯ"
+
+msgid "Revoked at"
+msgstr "ರದ್ದುಗೊಳಿಸಿದ ಸಮಯ"
+
+msgid "Last used at"
+msgstr "ಕೊನೆಯದಾಗಿ ಬಳಸಿದ ಸಮಯ"
+
+msgid "Created at"
+msgstr "ರಚಿಸಿದ ಸಮಯ"
+
+msgid "Updated at"
+msgstr "ನವೀಕರಿಸಿದ ಸಮಯ"
+
+msgid "Token"
+msgstr "ಟೋಕನ್"
+
+msgid "Tokens"
+msgstr "ಟೋಕನ್‌ಗಳು"
+
+#, python-brace-format
+msgid "Value {value} of type {type} is not supported for {target_type}"
+msgstr "{type} ಪ್ರಕಾರದ ಮೌಲ್ಯ {value} ಅನ್ನು {target_type} ಬೆಂಬಲಿಸುವುದಿಲ್ಲ"
