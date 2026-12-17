@@ -101,8 +101,8 @@ class OneSidedProperties:
 
     def _declare(self, declaring: Node, other: Node) -> bool:
         """A schema paired with several others must lose the same names."""
-        self.unpaired.append(unpaired_part(declaring, other))
         names = declared_only_by(declaring, other)
+        self.unpaired.append(unpaired_part(declaring, other, names))
         return self.names.setdefault(SchemaKey.of(declaring), names) == names
 
 

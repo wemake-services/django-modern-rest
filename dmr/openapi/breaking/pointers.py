@@ -39,10 +39,9 @@ def as_list(found: object) -> list[Json]:
     return found if is_list(found) else []
 
 
-def _escape(key: str | int) -> str:
-    return str(key).replace('~', '~0').replace('/', '~1')
-
-
-def join(pointer: str, *keys: str | int) -> str:
-    """The JSON pointer extended with the keys."""
-    return '/'.join((pointer, *map(_escape, keys)))
+def join(pointer: str, key: str | int) -> str:
+    """The JSON pointer extended with the key."""
+    escaped = str(key)
+    if '~' in escaped or '/' in escaped:
+        escaped = escaped.replace('~', '~0').replace('/', '~1')
+    return f'{pointer}/{escaped}'

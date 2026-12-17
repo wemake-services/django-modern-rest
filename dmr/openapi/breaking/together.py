@@ -8,11 +8,11 @@ from dmr.openapi.breaking.alternatives import MatchedSchemas
 from dmr.openapi.breaking.documents import Node, uri
 from dmr.openapi.breaking.keywords import (
     ALL_OF,
-    PROPERTIES,
     REFERENCE,
     REQUIRED,
 )
 from dmr.openapi.breaking.open_objects import (
+    declared_properties,
     has_only,
     is_open_object,
     reference_target,
@@ -87,6 +87,6 @@ def _mentioned(schemas: tuple[Node, ...]) -> set[str]:
     names: set[str] = set()
     for schema in schemas:
         required = as_list(schema.spec.get(REQUIRED))
-        names.update(schema.child(PROPERTIES).spec)
+        names.update(declared_properties(schema))
         names.update(name for name in required if isinstance(name, str))
     return names
