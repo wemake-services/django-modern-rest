@@ -767,7 +767,7 @@ def test_compatible(*, old: DumpedSchema, new: DumpedSchema) -> None:
                 },
                 User=object_schema(friend=_USER, age=_INTEGER),
             ),
-            [_possible(_BODY, _UNKNOWN)],
+            [_possible(_BODY, _FEWER_VALUES)],
             id='optional-property-added-to-schema-of-new-property',
         ),
         pytest.param(
