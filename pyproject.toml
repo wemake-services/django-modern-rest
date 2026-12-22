@@ -104,7 +104,7 @@ dev = [
   "ty>=1,<2",
   "types-django-filter>=25.2,<27",
   "types-docker>=7.2,<8",
-  "types-docutils>=0.22,<0.24",
+  "types-docutils>=0.23,<0.24",
   "types-pyyaml>=6,<7",
   "types-redis>=4.6,<5",
   "types-setuptools>=82,<85",
@@ -117,7 +117,7 @@ docs = [
   "django-filter>=25.2,<27",
   "django-mantle>=26.6,<27",
   "django-modern-schemas>=0.1.1,<0.2",
-  "docutils>=0.22,<0.23",
+  "docutils>=0.23,<0.24",
   "myst-parser>=5,<6",
   "shibuya>=2026.1,<2027",
   "sphinx>=9,<10",
@@ -222,6 +222,9 @@ only-include = [ "dmr", "dmr_pytest.py" ]
 exclude-dependencies = [ "orjson" ]
 # Docs: https://docs.astral.sh/uv/reference/settings
 add-bounds = "major"
+
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
 
 
 [tool.cibuildwheel]
