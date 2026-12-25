@@ -12,8 +12,7 @@ metadata:
 ## Overview
 
 This skill bundles migration prompts in [references/](references/).
-The table below highlights the three latest releases with breaking changes.
-Older prompts can remain bundled for historical transitions.
+The table below includes the latest transitions and bundled historical prompts.
 The prompts are based on `CHANGELOG.md`, release notes, and tagged sources,
 using the official release prompt when one is published.
 
@@ -40,6 +39,16 @@ For each release, select its bundled prompt by destination version:
 | 0.14 to 0.15 | [references/0.14-to-0.15.md](references/0.14-to-0.15.md) |
 | 0.15 to 0.16 | [references/0.15-to-0.16.md](references/0.15-to-0.16.md) |
 | 0.16 to 0.17 | [references/0.16-to-0.17.md](references/0.16-to-0.17.md) |
+| 0.17 to 0.18 | [references/0.17-to-0.18.md](references/0.17-to-0.18.md) (WIP) |
+
+`0.18.0` is still in development as of the bundled prompt's source
+revision. Use its prompt for an explicitly requested development build,
+or when crossing the published release after checking its final notes and
+tagged sources. Do not treat the WIP prompt as proof of publication or as
+an authoritative description of a future final release. A development
+version can sort before its final release: include the WIP transition
+explicitly when that build contains the changes, even though `0.18.0`
+itself is not in the published-release interval.
 
 For `0.13` to `0.14`, read the bundled
 [historical prompt](references/0.13-to-0.14.md). The
