@@ -15,7 +15,6 @@ from typing import (
 
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
-from faker import Faker
 from typing_extensions import TypeForm
 
 from dmr.errors import ErrorDetail
@@ -25,6 +24,8 @@ from dmr.parsers import Parser, Raw
 from dmr.renderers import Renderer
 
 if TYPE_CHECKING:
+    from faker import Faker
+
     from dmr.controller import Controller
     from dmr.metadata import EndpointMetadata
 
@@ -61,7 +62,7 @@ class ExampleFactory(Protocol):
     """
 
     __model__: type[Any]
-    __faker__: ClassVar[Faker]
+    __faker__: ClassVar['Faker']
     __random__: ClassVar[Random]
     __random_seed__: ClassVar[int]
     __use_defaults__: ClassVar[bool]
