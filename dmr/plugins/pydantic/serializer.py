@@ -1,7 +1,6 @@
 import dataclasses
 from collections.abc import Callable, Mapping
 from functools import lru_cache
-from importlib.util import find_spec
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -45,10 +44,13 @@ if TYPE_CHECKING:
     from dmr.metadata import EndpointMetadata
 
 # Importing the example module registers a Polyfactory model factory.
-_examples_hook: ExamplesHook | None = None
-if find_spec('polyfactory') is not None:  # pragma: no branch
-    from dmr.plugins.pydantic.example import get_example_providers
+_examples_hook: ExamplesHook | None
 
+try:
+    from dmr.plugins.pydantic.example import get_example_providers
+except ImportError:  # pragma: no cover
+    _examples_hook = None
+else:
     _examples_hook = get_example_providers
 
 #: Mode that we use for default serialization.
