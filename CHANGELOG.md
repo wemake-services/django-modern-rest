@@ -26,6 +26,14 @@ Prompts of the three latest breaking releases also live in the
 ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 
+## WIP
+
+### Bugfixes
+
+- Fixed importing `dmr` and its Pydantic plugin without
+  `faker` and `polyfactory` installed, #1943
+
+
 ## 0.18.0
 
 Since this release `django-modern-rest` is officially in beta!
