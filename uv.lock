@@ -1094,7 +1094,7 @@ dev = [
     { name = "strict-no-cover", specifier = ">=0.1,<1" },
     { name = "syrupy", specifier = ">=5.1,<8" },
     { name = "testcontainers", extras = ["redis"], specifier = ">=4.15,<5" },
-    { name = "tracecov", specifier = ">=0.26,<0.27" },
+    { name = "tracecov", specifier = ">=0.26,<0.28" },
     { name = "ty", specifier = ">=1,<2" },
     { name = "types-django-filter", specifier = ">=25.2,<27" },
     { name = "types-docker", specifier = ">=7.2,<8" },
@@ -1136,7 +1136,7 @@ docs = [
 integration = [
     { name = "pytest-codspeed", specifier = ">=4.3,<6" },
     { name = "testcontainers", extras = ["redis"], specifier = ">=4.15,<5" },
-    { name = "tracecov", specifier = ">=0.26,<0.27" },
+    { name = "tracecov", specifier = ">=0.26,<0.28" },
 ]
 integration-drivers = [
     { name = "mysqlclient", specifier = ">=2.2.8,<3" },
@@ -4214,38 +4214,38 @@ wheels = [
 
 [[package]]
 name = "tracecov"
-version = "0.26.2"
+version = "0.27.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tracecov-community" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/64/2b/9e361b042310ee4c8cdfbd0dc6b9dd5a6be9b5f0d507f3454a366bdee178/tracecov-0.26.2.tar.gz", hash = "sha256:91e0e2c335f240d177d1d6046754bd4a8a21bb815065724499567eebd738770b", size = 23807, upload-time = "2026-11-24T20:56:24.667Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/32/9abfcfd910e59ddf494b5fef5cf4ad8bdcf4e09d3dd9dbd26fdc37d1c29a/tracecov-0.27.0.tar.gz", hash = "sha256:d2b55ae75f699b5405eef07727b8c3bc7ba28235ecd4b5f6ababf63d7cd21615", size = 27942, upload-time = "2026-12-13T21:29:46.124Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/29/eb6c12e55fde4aa1e85b1bcc6bb0efbc2f1a82b6b8b69b087c658462d9e1/tracecov-0.26.2-py3-none-any.whl", hash = "sha256:7bff66c9fa4f726d5c393b3e6f125c8febfa9af839955b94fe20a9b79ffee814", size = 29303, upload-time = "2026-11-24T20:56:23.786Z" },
+    { url = "https://files.pythonhosted.org/packages/60/a7/4e6ed26eba39208014e0fea5f6634464f03d1be34828ff69f737f08af503/tracecov-0.27.0-py3-none-any.whl", hash = "sha256:a1bb25755432d7c53c2cebda600241091972736e174f4a80824054f6e7bfb7a2", size = 34408, upload-time = "2026-12-13T21:29:45.151Z" },
 ]
 
 [[package]]
 name = "tracecov-community"
-version = "0.26.2"
+version = "0.27.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e2/1d/a35e8bd1d19801a0e9c2c6a79b637b83296ea10ad0b3cd0583c2627ad9e4/tracecov_community-0.26.2-cp310-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:533ac2bbaf0a905fd13c6f1c7cca7604ff8821a3460848fa3a027c6923a4a0f2", size = 11571378, upload-time = "2026-11-24T21:07:48.387Z" },
-    { url = "https://files.pythonhosted.org/packages/d2/e7/7c454fedf7357403d90720c69a1a17e40b6c694bc1a03f6552e5079624a3/tracecov_community-0.26.2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:85b0dbd3b8624bc15c56f4347a925c3cc606a28da5271045f9a3a619643143a9", size = 6257221, upload-time = "2026-11-24T21:07:50.766Z" },
-    { url = "https://files.pythonhosted.org/packages/96/4e/d147519cd68019827ea27b3fbeb4ea9bc636b802cca7aabe40d987130c0b/tracecov_community-0.26.2-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:97a4552911fa086a130e5ef52a7ca1c0de0cffd2f03464c2903e481adcf64042", size = 5777881, upload-time = "2026-11-24T21:07:52.973Z" },
-    { url = "https://files.pythonhosted.org/packages/1b/80/a51ca777e9b470ceb4e2b5eea0ddaf1b9123fd71973a3352924bb47d8c9c/tracecov_community-0.26.2-cp310-abi3-win_amd64.whl", hash = "sha256:dad7d61c4822a590fe06c42b917460b3f10d3712d2192b8adaefe9a12cd28d6d", size = 6484794, upload-time = "2026-11-24T21:07:54.445Z" },
-    { url = "https://files.pythonhosted.org/packages/93/c9/8114cbde9886216f6cbd3019d07ad6e943b72fa62a3105b5bd37c40a6196/tracecov_community-0.26.2-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:546cb68ef4b0a6567a0fe6082d3deab9f179b3b3235a250b101a12878561cf5b", size = 5569056, upload-time = "2026-11-24T21:07:56.019Z" },
-    { url = "https://files.pythonhosted.org/packages/4e/e0/97926957de54488c94a0e8c2d578d2b2497f333fcea4c302011ed1577fee/tracecov_community-0.26.2-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ee69c3615a998ae3d892e407fdcb7141b6e87534169c0f4f72d503c80f2a7557", size = 6251305, upload-time = "2026-11-24T21:07:57.662Z" },
-    { url = "https://files.pythonhosted.org/packages/f9/2f/cfa2008adcc477e29b281cadc06ea0767804006c3af31d82171255860b50/tracecov_community-0.26.2-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:19ac7f730b1819eefe17584ddce9c493b7cd64fcf33ce9c837268b5a474b1982", size = 5773314, upload-time = "2026-11-24T21:07:59.204Z" },
-    { url = "https://files.pythonhosted.org/packages/19/da/2557a98a46a0ccb86015e729e3f2c4a1cba6855776bac063ceab09067230/tracecov_community-0.26.2-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:24e752c44ef2e99665f09809c350b13eb1398ed9c1717378f5683fe7de249b95", size = 5956382, upload-time = "2026-11-24T21:08:00.732Z" },
-    { url = "https://files.pythonhosted.org/packages/94/af/784c7914c6eebe9951a00b9d4efc26c8a3d4ea98b8837aca15ff36d28f46/tracecov_community-0.26.2-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:ea5d45aa83e3acf2a5347f34e03bb1b94e1c59d4dc5ae4281aaea95581b9ae74", size = 6459437, upload-time = "2026-11-24T21:08:02.373Z" },
-    { url = "https://files.pythonhosted.org/packages/64/11/ae23f7c10995545b935fd65598e5cfe9dee9b36b7ec0d29b50093a212e36/tracecov_community-0.26.2-cp314-cp314t-win_amd64.whl", hash = "sha256:e4b7b5699a6586654c6c9a4d551d1d38ecc5a85d0b4955c91516c5155d71361e", size = 6468350, upload-time = "2026-11-24T21:08:04.241Z" },
-    { url = "https://files.pythonhosted.org/packages/19/c0/18ebc674ed841f41f1a0ad409b34487b0fc338cb6bb33235b8b20a99aaad/tracecov_community-0.26.2-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:b0b35483f09745c679eea9b1840b51db2ff3fe810a60a5fd0f2f6a18d9581a38", size = 5568775, upload-time = "2026-11-24T21:08:05.825Z" },
-    { url = "https://files.pythonhosted.org/packages/a2/39/860a5e84ca3c4ac5483782a953cfd345c578cbab628b1e2cada7cd29cfef/tracecov_community-0.26.2-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:abac040ed861366cf1461b058cd0afae882904ddcff790b5d30af66aa7b10266", size = 6251166, upload-time = "2026-11-24T21:08:07.315Z" },
-    { url = "https://files.pythonhosted.org/packages/11/5a/b2377f8d032b15c9092a3d32a06ae26e7e190aad2f7d61f6782f07848e28/tracecov_community-0.26.2-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:41df4571763b5d49414e2c6a9e31fb08e7cef9835f2e01e448fac121b6f65f33", size = 5773191, upload-time = "2026-11-24T21:08:08.707Z" },
-    { url = "https://files.pythonhosted.org/packages/da/4d/f3bf4dbc1ef95c27be1dcf2661a7f73474353bb0cd8d634c4c352dd11660/tracecov_community-0.26.2-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:625d6a234252b7378231892873b941cc7de4b671a24daf7478360abf24c3294d", size = 5956134, upload-time = "2026-11-24T21:08:10.322Z" },
-    { url = "https://files.pythonhosted.org/packages/89/b1/765c5b4fbed284bd01cd3e27e55cdfdaae94b67dc4e46591959b12ec28a3/tracecov_community-0.26.2-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:6b0822249e2460042bf3816e31dd7f199e0b972ba6de3a0ac63e2d23b2438eb9", size = 6458998, upload-time = "2026-11-24T21:08:11.792Z" },
-    { url = "https://files.pythonhosted.org/packages/5e/39/ef0d884cc7b830aae0901f3ededd99a18933b063c739077044dd492246e3/tracecov_community-0.26.2-cp315-cp315t-win_amd64.whl", hash = "sha256:40b78b8b9eb5456019a43fea0a074c4e3f15770ed92ddc79cd7a3740f24dcc00", size = 6468847, upload-time = "2026-11-24T21:08:13.427Z" },
-    { url = "https://files.pythonhosted.org/packages/9c/fe/80fe80af703ec46a72668ca61e94e1067bcaac8eedc199567594342a989d/tracecov_community-0.26.2-py3-none-any.whl", hash = "sha256:712c8a237e3e6b4f612d8cf74d2da54552471bc442492652437358f6bb15fbfd", size = 4587, upload-time = "2026-11-24T21:08:14.517Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/98/4de90ed06be340cc8cf5bb05e559dba39dc042a494e349239a52ee755ce9/tracecov_community-0.27.0-cp310-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:7c390a9017215a6e524693b81a82d017e64e1b2b18befa712aa22d9b90a0fb97", size = 12331673, upload-time = "2026-12-13T22:05:24.644Z" },
+    { url = "https://files.pythonhosted.org/packages/68/32/a7aef3a86768a62aa0c63359e2c5e17a2eb3339d913fbd5cc3b7b5525106/tracecov_community-0.27.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:663b18886c7fdf645642ac3740e183bdad9e73fa8eff75dd7c67461469cebb71", size = 6656132, upload-time = "2026-12-13T22:05:26.708Z" },
+    { url = "https://files.pythonhosted.org/packages/58/fe/ba38998b6125b8a20a783a95552861a6c06eaf1bcb65e2aacbbf8dca1011/tracecov_community-0.27.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:85756deb5bd5118f64005aa56088cd6b8713e2f44c7c7a56b1203dbfbbfed851", size = 6149870, upload-time = "2026-12-13T22:05:27.993Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/42/ba285ac6ff8dabcc0d3540d11da68a50393f8f7c83cdf2f0299a52eacf4f/tracecov_community-0.27.0-cp310-abi3-win_amd64.whl", hash = "sha256:babe965704a0fdeedd729f4da4abd9958b4a8bc77b420379c8775ff256d78875", size = 6914465, upload-time = "2026-12-13T22:05:29.471Z" },
+    { url = "https://files.pythonhosted.org/packages/05/c8/f6f8da34ed6498eb72392ebf8895a841390d1150736058684b32390bc94a/tracecov_community-0.27.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:b109c14144f20484ba39c7b1155664d5751320574f24f5846ae9371a2b99abe8", size = 5942541, upload-time = "2026-12-13T22:05:30.918Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/3d/dbb48e5f1d6bafd87a98b6ff980bb8cecc5ee5f556eda71b354aa633ca17/tracecov_community-0.27.0-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:24e2b8c933cfd0e782e5259dc34f95f2bf7f898de0bd195cbc28d2e4e673f04a", size = 6650912, upload-time = "2026-12-13T22:05:32.572Z" },
+    { url = "https://files.pythonhosted.org/packages/68/fe/6e3edadc52902e04a9a930b4f4e007988e895801b385538f75a7ab828667/tracecov_community-0.27.0-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:cbb86107db8782644c3eef1db92dc426d1e14659758aad8eb24bca05698e6966", size = 6145157, upload-time = "2026-12-13T22:05:33.881Z" },
+    { url = "https://files.pythonhosted.org/packages/09/6b/2b7b6603ff3a7cc5fd8cc42e7b29c09846c81171628265ba440fa37d8d84/tracecov_community-0.27.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:3bf01d6cd97f699835ecb8790246f03335ca101d9424f7c82dd3b1190bd8b179", size = 6341506, upload-time = "2026-12-13T22:05:35.22Z" },
+    { url = "https://files.pythonhosted.org/packages/23/f9/25ad94c875b4032ae8ee1d6d960a5d623a11c423860ef342170a2700d4ed/tracecov_community-0.27.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:72414c426812c2505a47f549391d8c99f4a8c45cd547d30ebd1938ebd8a442ab", size = 6858851, upload-time = "2026-12-13T22:05:37.082Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/03/4b7984b01c51c94cfe4b2cd8fedcbd041ab7243e9087c3f96c16e8f3e7d6/tracecov_community-0.27.0-cp314-cp314t-win_amd64.whl", hash = "sha256:e56b33c198157e1f07e32b33b7fbe215291a4c7f298976b01148425c694fe58f", size = 6896575, upload-time = "2026-12-13T22:05:38.575Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/6f/b209a7a04142266d4b3c40a900c107555aa660a3d06fa9623811ef35263e/tracecov_community-0.27.0-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:82ef6683708b4b5b2bc69a61f5c450be91eff3c99e9113a7a864e85232a2d3b7", size = 5942238, upload-time = "2026-12-13T22:05:40.203Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/9a/7d6054b13b965eafde1bef35116bfdcc76a0b68f85c215e429d5cfae8d4c/tracecov_community-0.27.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:05903f5ad3faca3ffdb870f64f2a04aac9bc04124a3bb2a015e9ba3b920c9f65", size = 6651007, upload-time = "2026-12-13T22:05:41.88Z" },
+    { url = "https://files.pythonhosted.org/packages/1b/53/5aa848a025e6aa9eda271cb26f3b155c82b3e663d1f1201c50d10c4c41a0/tracecov_community-0.27.0-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:12adb5a38358ab97bfe6b24c83002a2f4162df5a3659f0c201f6609d11a67fb0", size = 6144969, upload-time = "2026-12-13T22:05:43.097Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/41/ed5be577cf6ce1e21184e89ef242d104a46d51958825e6dda0ad026096b8/tracecov_community-0.27.0-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:fec3546b16a305db84f9446aeb9b6628ed7ec3265f2bd844ae4115b278718e7e", size = 6341214, upload-time = "2026-12-13T22:05:44.351Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/08/7b9855bc608d7135d1539fb218522b51029ec8fcd4c2ab2798943ef88163/tracecov_community-0.27.0-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:3d4a27522fc0d6f575bd591ad85ce489a148502368d0c9d322e312de2a14b458", size = 6858863, upload-time = "2026-12-13T22:05:45.867Z" },
+    { url = "https://files.pythonhosted.org/packages/04/ab/dbfa43c20adde538b798435202c8901ec86283e5e4eae1aac04dddeb3506/tracecov_community-0.27.0-cp315-cp315t-win_amd64.whl", hash = "sha256:28e8af1b6f996a94b90302a161c0f5c10eb81997f0cdcb8b23f1df691923c8b7", size = 6896769, upload-time = "2026-12-13T22:05:47.136Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/6c/a61adf2c34ec6be5d0f023af6860ed67ba435a069d6c06d1c5b3bae04066/tracecov_community-0.27.0-py3-none-any.whl", hash = "sha256:4ae173288ea5432e252c850cd9de86ed0a524d328706a7c1eca446407c2680a6", size = 4588, upload-time = "2026-12-13T22:05:48.287Z" },
 ]
 
 [[package]]
