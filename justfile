@@ -92,12 +92,13 @@ unit *args='':
 # extras are optional, e.g. `just smoke jwt msgspec`
 [group('testing')]
 smoke *extras='':
-    uv run python -c 'from dmr import Controller'
-    # Checks that renderers and parsers can be imported
-    # from settings without `.setup()` call:
+    # Check that we can import multiple modules without `django.setup()` call:
+    uv run python -c 'from dmr import *'
     uv run python -c 'from dmr.renderers import *'
     uv run python -c 'from dmr.parsers import *'
-    # Checks that auth can be imported from settings without `.setup()` call:
+    uv run python -c 'from dmr.endpoint import *'
+    uv run python -c 'from dmr.serializer import *'
+    uv run python -c 'from dmr.settings import *'
     uv run python -c 'from dmr.security import *'
     uv run python -c 'from dmr.security.django_session import *'
     uv run python -c 'from dmr.security.token import *'
@@ -109,8 +110,7 @@ smoke *extras='':
     uv run python -c 'from dmr.throttling.cache_keys import *'
     uv run python -c 'from dmr.openapi.config import *'
     uv run python -c 'from dmr.openapi.objects import *'
-    # Settings itself can be imported with `.setup()`:
-    uv run python -c 'from dmr import settings'
+    uv run python -c 'from dmr.openapi.mappers.example import *'
     # Requires extras:
     for extra in {{ extras }}; do \
       case "$extra" in \
@@ -118,6 +118,7 @@ smoke *extras='':
         allauth) uv run python -c 'from dmr.security.allauth import *' ;; \
         msgspec) uv run python -c 'from dmr.plugins.msgspec import *' ;; \
         pydantic) uv run python -c 'from dmr.plugins.pydantic import *' ;; \
+        openapi) uv run python -c 'from dmr.plugins.pydantic.example import *' ;; \
       esac; \
     done
 
