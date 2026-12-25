@@ -84,6 +84,8 @@ a deprecation warning for at least one version.
 
 ### Bugfixes
 
+- Fixed `PrefixRoutePattern` / `dmr.routing.path` handling of lazy translated
+  routes (`Promise`), #1699
 - Fixed preserving existing examples in schemas with `polyfactory`, #1816
 - Fixed seeded OpenAPI examples of pydantic date types and constrained
   dates changing with the current time, #1638
