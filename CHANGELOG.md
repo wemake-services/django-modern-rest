@@ -26,7 +26,12 @@ Prompts of the three latest breaking releases also live in the
 ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 
-## 0.18.0 WIP
+## 0.18.0
+
+Since this release `django-modern-rest` is officially in beta!
+
+We now promise not to break anything without
+a deprecation warning for at least one version.
 
 ### Breaking changes
 
@@ -56,12 +61,12 @@ ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 ### Features
 
-- Added `django-allauth>=65.22` support, #1834
-- Added `msgspec@0.23.0` official support, #1882
+- Added `msgspec@0.23` official support, #1882
 - Added `ty@1.0` official support, #1882
 - Added `mypy@2.5` official support, #1940
 - Added `django-stubs>=6.1.3` support, it is now required
   for proper typing of `BlocklistedJWToken` and `Token` models, #1899
+- Added `django-allauth>=65.22` support, #1834
 - Added a way to customize all default status codes and exception messages
   with overriding default exception context, #1130
 - Added a way to customize default response descriptions
