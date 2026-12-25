@@ -118,7 +118,7 @@ smoke *extras='':
         allauth) uv run python -c 'from dmr.security.allauth import *' ;; \
         msgspec) uv run python -c 'from dmr.plugins.msgspec import *' ;; \
         pydantic) uv run python -c 'from dmr.plugins.pydantic import *' ;; \
-        polyfactory) uv run python -c 'from dmr.plugins.pydantic.example import *' ;; \
+        openapi) uv run python -c 'from dmr.plugins.pydantic.example import *' ;; \
       esac; \
     done
 
