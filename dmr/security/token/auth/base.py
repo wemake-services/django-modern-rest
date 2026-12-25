@@ -153,7 +153,7 @@ class BaseTokenSyncAuth(_BaseTokenAuth[TokenLikeSync[Any]], SyncAuth):
         self._token_model = token_module
         # for mypy: it can't be none at this point
         assert self._token_model  # noqa: S101
-        return self._token_model
+        return self._token_model  # type: ignore[no-any-return]
 
     @sensitive_variables()
     def get_token(self, raw_token: str) -> TokenLikeSync:
@@ -234,7 +234,7 @@ class BaseTokenAsyncAuth(_BaseTokenAuth[TokenLikeAsync[Any]], AsyncAuth):
         self._token_model = token_module
         # for mypy: it can't be none at this point
         assert self._token_model  # noqa: S101
-        return self._token_model
+        return self._token_model  # type: ignore[no-any-return]
 
     @sensitive_variables()
     async def get_token(self, raw_token: str) -> TokenLikeAsync:
