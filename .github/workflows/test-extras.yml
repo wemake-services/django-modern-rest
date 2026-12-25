@@ -87,7 +87,7 @@ jobs:
 
     - name: Run checks
       run: |
-        just smoke jwt msgspec pydantic
+        just smoke jwt msgspec pydantic polyfactory
         just unit --cov-fail-under=98
 
 
@@ -119,7 +119,7 @@ jobs:
 
     - name: Run checks
       run: |
-        just smoke jwt pydantic
+        just smoke jwt pydantic polyfactory
         just example
         uv run python -m pytest -n auto --max-worker-restart=1 --cov-fail-under=90 --snapshot-warn-unused
 

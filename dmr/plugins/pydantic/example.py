@@ -1,3 +1,6 @@
+# This file can only be imported when `[openapi]` extra is installed.
+# It is not used in the if we don't check for its requirements.
+
 from __future__ import annotations
 
 import datetime as dt
@@ -16,9 +19,9 @@ if TYPE_CHECKING:
 
     from dmr.serializer import ExampleFactory, ExampleProviders
 
-#: How far a missing bound of a constrained date is derived from
-#: the given one. polyfactory uses today ± 100 days instead,
-#: which makes seeded examples change with the clock.
+# How far a missing bound of a constrained date is derived from
+# the given one. polyfactory uses today ± 100 days instead,
+# which makes seeded examples change with the clock.
 _CONSTRAINED_DATE_RANGE: Final = dt.timedelta(days=100)
 
 
