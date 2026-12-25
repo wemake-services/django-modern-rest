@@ -1068,7 +1068,7 @@ class EndpointMetadataBuilder:  # noqa: WPS214
                 'Cannot pass async `error_handler` '
                 f'to sync {self.endpoint_name!r}',
             )
-        return error_handler
+        return error_handler  # pyright: ignore[reportReturnType]
 
     def _build_no_validate_http_spec(self) -> frozenset[HttpSpec]:
         settings_value: Set[HttpSpec] = resolve_setting(
