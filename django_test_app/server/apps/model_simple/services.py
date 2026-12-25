@@ -27,6 +27,4 @@ def user_create_service(user_schema: SimpleUserCreateSchema) -> User:
 
 def user_list_service() -> QuerySet[User]:
     """Return all users."""
-    # Only can exclude fields that we won't use by passing as a param
-    # `UserSchema.__struct_fields__` tuple and calling `.only(*fields)` here:
     return User.objects.all()

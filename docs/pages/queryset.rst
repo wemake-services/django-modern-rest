@@ -112,7 +112,8 @@ layer for our business logic:
   :language: python
   :linenos:
 
-There's nothing fancy about it. Just creating a model from the typed input data.
+There's nothing fancy about it.
+Just creating a model from the typed input data and getting all model entries.
 
 Views
 ~~~~~
@@ -124,8 +125,13 @@ Now, we can define views that will use everything defined above.
   .. tab:: Minimalistic
 
     Just convert models from attributes,
-    using the builtin  ``.model_validate()`` converter.
+    using the builtin :meth:`pydantic.BaseModel.model_validate` converter.
     For ``msgspec`` one can use :func:`msgspec.convert`.
+
+    .. literalinclude:: ../../django_test_app/server/apps/model_simple/views/minimalistic.py
+      :caption: views.py
+      :language: python
+      :linenos:
 
     - The main reason to use this approach is that it is short and easy
     - The main reason not to use this approach is that errors will only show up
@@ -143,16 +149,16 @@ Now, we can define views that will use everything defined above.
             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
         pydantic.ValidationError: Object missing required field `customer_service_uid`
 
-    .. literalinclude:: ../../django_test_app/server/apps/model_simple/views/minimalistic.py
-      :caption: views.py
-      :language: python
-      :linenos:
-
   .. tab:: Detailed
 
     Convert models to schemas manually. It might seem like a lot of code,
     but actually, it is pretty simple to do
     (especially with the help of an LLM).
+
+    .. literalinclude:: ../../django_test_app/server/apps/model_simple/views/detailed.py
+      :caption: views.py
+      :language: python
+      :linenos:
 
     - The main reason to use this approach is correctness.
       For example, removing the ``customer_service_uid`` model field
@@ -165,11 +171,6 @@ Now, we can define views that will use everything defined above.
         server/apps/model_simple/views/detailed.py:48: error: "User" has no attribute "customer_service_uid"  [attr-defined]
 
     - The main reason not to use this approach is its verbosity
-
-    .. literalinclude:: ../../django_test_app/server/apps/model_simple/views/detailed.py
-      :caption: views.py
-      :language: python
-      :linenos:
 
 Now you have your REST API that returns fully typed model responses
 and can work with :class:`~django.db.models.query.QuerySet`
@@ -342,29 +343,19 @@ Here's the final table to help you decide what to use:
 +------------------+----------------------+
 
 
-django-mantle
--------------
+GIS
+---
 
-If you want to automate the mapping part and automagically
-convert ``QuerySet`` into typed models, you can use
-`django-mantle <https://noumenal.es/mantle/>`_.
+``django-modern-rest`` does not require any specific support for GIS fields,
+because we don't bind model fields to serializers in any way.
 
-- Allows you to move your business logic into type-safe Python classes,
-  decoupled from the Django ORM.
-- Provides automatic generation (with declarative overrides)
-  of efficient ORM queries, including limited field fetches
-  with ``only()`` and ``defer()`` and prefetching related objects,
-  avoiding N+1 query problems.
-- Uses a modern and performant approach to serialisation and validation.
-- Provides a progressive API, with a minimal surface
-  area by default, and depth when needed.
+So, projects like ``django-rest-framework-gis`` are not simply needed for DMR.
+However, there are useful per-serializer projects
+that help with GeoJSON serialization and deserialization.
 
-It’s your type-safe layer around Django’s liquid core.
-
-.. literalinclude:: /examples/queryset/django_mantle.py
-  :caption: views.py
-  :language: python
-  :linenos:
+For example, one can optionally use
+`geojson-pydantic <https://github.com/developmentseed/geojson-pydantic>`_
+or similar projects if you are using ``pydantic`` for serialization.
 
 
 django-modern-schemas
@@ -413,3 +404,28 @@ The very same schema serves a collection and a single object.
   and partial updates, can be found here:
 
   https://github.com/open-byte/dmr-with-django-modern-schemas
+
+
+django-mantle
+-------------
+
+If you want to automate the mapping part and automagically
+convert ``QuerySet`` into typed models, you can use
+`django-mantle <https://noumenal.es/mantle/>`_.
+
+- Allows you to move your business logic into type-safe Python classes,
+  decoupled from the Django ORM.
+- Provides automatic generation (with declarative overrides)
+  of efficient ORM queries, including limited field fetches
+  with ``only()`` and ``defer()`` and prefetching related objects,
+  avoiding N+1 query problems.
+- Uses a modern and performant approach to serialisation and validation.
+- Provides a progressive API, with a minimal surface
+  area by default, and depth when needed.
+
+It’s your type-safe layer around Django’s liquid core.
+
+.. literalinclude:: /examples/queryset/django_mantle.py
+  :caption: views.py
+  :language: python
+  :linenos:
