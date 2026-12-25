@@ -137,18 +137,6 @@ Parts:
 
 .. autodata:: dmr.openapi.objects.XMLNodeType
 
-Breaking changes
-----------------
-
-.. autofunction:: dmr.openapi.breaking.find_breaking_changes
-
-.. autoclass:: dmr.openapi.breaking.Change
-
-.. autoclass:: dmr.openapi.breaking.Level
-   :members:
-
-.. autodata:: dmr.openapi.breaking.Direction
-
 
 OpenAPI Core
 ------------
