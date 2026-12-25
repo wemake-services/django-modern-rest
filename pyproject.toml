@@ -5,7 +5,7 @@ requires = [ "hatch-fancy-pypi-readme", "hatchling" ]
 
 [project]
 name = "django-modern-rest"
-version = "0.17.0"
+version = "0.18.0"
 description = "Modern REST framework for Django with types and async support"
 keywords = [
   "API",
@@ -19,7 +19,7 @@ keywords = [
 license = "MIT"
 requires-python = ">=3.11"
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Environment :: Web Environment",
   "Framework :: AsyncIO",
   "Framework :: Django",
