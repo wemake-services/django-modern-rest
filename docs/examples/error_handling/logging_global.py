@@ -1,4 +1,5 @@
 import logging
+from http import HTTPStatus
 
 from django.http import HttpResponse
 
@@ -19,9 +20,9 @@ def logging_error_handler(
     # Then Django will log it with a traceback, so we don't log it twice.
     response = global_error_handler(endpoint, controller, exc)
     # Same levels as Django uses: `5xx` is an error, `4xx` is a warning.
-    if response.status_code >= 500:
+    if response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         log = logger.error
-    elif response.status_code >= 400:
+    elif response.status_code >= HTTPStatus.BAD_REQUEST:
         log = logger.warning
     else:
         return response
