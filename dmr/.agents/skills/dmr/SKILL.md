@@ -160,7 +160,7 @@ Flag these when reviewing `dmr` code:
 - `validate_responses = False` outside production settings,
   `semantic_responses` disabled, or empty parsers / renderers.
 - `exclude_validate_responses` or `validate_responses` are used instead
-  of specifing the correct response specs.
+  of specifying the correct response specs.
 - A sync `handle_error` on an async controller, or the other way around.
 - `RemoteAddr(runs_before_auth=False)` on a login endpoint.
 - `csrf_protect` wrapped around a controller
