@@ -498,3 +498,30 @@ def redirect_to_next(request: HttpRequest, next_url: str) -> Never:
 untrusted redirect targets; hard-coded local URLs do not need this check.
 
 Docs: https://django-modern-rest.readthedocs.io/en/latest/pages/using-controller/redirects.html
+
+### Always prefer `SecureRedirectTo` when redirecting to HTTPS only target
+
+When the redirect URL is always HTTPS, always use `SecureRedirectTo`.
+
+Wrong:
+
+```python
+raise RedirectTo('https://example.com/api')
+```
+
+Correct:
+
+```python
+raise SecureRedirectTo('https://example.com/api')
+```
+
+Docs: https://django-modern-rest.readthedocs.io/en/latest/pages/api-reference/returning-redirects.html#dmr.response.SecureRedirectTo
+
+
+## Serializer models
+
+### Define serializer models in `<APP_NAME>/dtos.py`
+
+Prefer defining serializer models in a separate file `<APP_NAME>/dtos.py`
+near the `views.py` itself.
+Especially when there are multiple models or controllers.
