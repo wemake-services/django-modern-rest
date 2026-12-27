@@ -108,6 +108,85 @@ If we fail to send a request and raise a specific HTTP client error,
 we return an error with ``424`` error code.
 
 
+.. _error-logging:
+
+Logging errors
+--------------
+
+``django-modern-rest`` does not log anything by itself.
+It is up to you to decide what should be logged and where.
+We recommend using the regular Django logging
+via the :mod:`logging` module and the ``LOGGING`` setting.
+See `Django's logging docs <https://docs.djangoproject.com/en/stable/topics/logging/>`_.
+
+First, let's see what Django already logs for you:
+
+- Every response with a ``4xx`` or ``5xx`` status code is logged
+  by Django to the ``django.request`` logger
+  as a single line, like ``Service Unavailable: /reports/``.
+  This includes responses that are returned by our error handlers
+- When an exception is not handled by any of our handlers,
+  it is reraised and Django logs it to ``django.request``
+  as an error, with the full traceback
+
+What is missing: when one of our handlers turns an exception
+into a response, the original exception and its traceback are not logged.
+This is the place where you might want to add logging.
+Do not log errors that you reraise, or they will be logged twice.
+
+Logging in a controller
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Log the error in
+:meth:`~dmr.controller.Controller.handle_error`
+or :meth:`~dmr.controller.Controller.handle_async_error`
+right before returning the response:
+
+.. literalinclude:: /examples/error_handling/logging_controller.py
+  :caption: views.py
+  :language: python
+  :linenos:
+
+Pass the exception as ``exc_info`` to keep its traceback.
+The same works for endpoint-level handlers.
+
+Logging in the global handler
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To log all errors that are turned into responses in one place,
+wrap :func:`~dmr.errors.global_error_handler`:
+
+.. literalinclude:: /examples/error_handling/logging_global.py
+  :caption: errors.py
+  :language: python
+  :linenos:
+
+And then set it as your global handler:
+
+.. code-block:: python
+  :caption: settings.py
+
+  >>> from dmr.settings import Settings
+
+  >>> DMR_SETTINGS = {
+  ...     Settings.global_error_handler: 'myapp.errors.logging_error_handler',
+  ... }
+
+This handler uses the same levels as Django:
+``5xx`` responses are logged as errors and ``4xx`` as warnings.
+Errors that cannot be handled are reraised, so Django logs them as usual.
+
+Both examples use a regular module logger, ``logging.getLogger(__name__)``.
+Add it to the ``LOGGING`` setting to choose handlers and levels.
+If you want to see these messages together with Django's own request logs,
+use the ``'django.request'`` logger name instead.
+
+.. warning::
+
+  Never log request bodies, headers, or full exception messages
+  that can contain passwords, tokens or other sensitive user data.
+
+
 Going further
 -------------
 
