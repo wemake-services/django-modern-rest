@@ -101,6 +101,7 @@ from dmr.plugins.msgspec import MsgspecSerializer
 
 _NOT_FOUND_SPEC = ResponseSpec(None, status_code=HTTPStatus.NOT_FOUND)
 
+
 class DetailController(Controller[MsgspecSerializer]):
     exclude_validate_responses = {HTTPStatus.NOT_FOUND}
 
@@ -125,6 +126,7 @@ from dmr.errors import ErrorType, ErrorModel
 from dmr.plugins.msgspec import MsgspecSerializer
 
 _NOT_FOUND_SPEC = ResponseSpec(ErrorModel, status_code=HTTPStatus.NOT_FOUND)
+
 
 class DetailController(Controller[MsgspecSerializer]):
     def get(self) -> TodoItemResponse:

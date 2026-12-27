@@ -305,6 +305,7 @@ Wrong:
 ```python
 from typing import TypedDict
 
+
 class TokenObtainRequest(TypedDict):
     """Validates token obtain input."""
 
