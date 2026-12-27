@@ -124,20 +124,31 @@ from django.core.exceptions import ObjectDoesNotExist
 from dmr import APIError, Controller, ResponseSpec
 from dmr.errors import ErrorType, ErrorModel
 from dmr.plugins.msgspec import MsgspecSerializer
+from dmr.endpoint import Endpoint
 
 _NOT_FOUND_SPEC = ResponseSpec(ErrorModel, status_code=HTTPStatus.NOT_FOUND)
 
 
 class DetailController(Controller[MsgspecSerializer]):
     def get(self) -> TodoItemResponse:
-        try:
-            return some_logic()
-        except ObjectDoesNotExist as err:
+        return some_logic()
+
+    def handle_error(
+        self,
+        endpoint: Endpoint,
+        controller: Controller[MsgspecSerializer],
+        exc: Exception,
+    ) -> HttpResponse:
+        if isinstance(exc, ObjectDoesNotExist):
             raise APIError(
                 self.format_error('Not found', error_type=ErrorType.user_msg),
                 status_code=HTTPStatus.NOT_FOUND,
-            ) from err
+            )
+        return super().handle_error(endpoint, controller, exc)
 ```
+
+Make sure that error handling is always
+in the correct place as well (`handle_error`).
 
 ### Don't override `HttpSpec` validation unless implementing legacy APIs
 
