@@ -84,6 +84,72 @@ class MyController(Controller[MsgspecSerializer]):
         return 'saved'
 ```
 
+### Do not use `exclude_validate_responses`, use correct response specs instead
+
+Do not disable response validation for specific status codes, instead prefer
+to specify the correct response spec.
+
+Wrong:
+
+```python
+from http import HTTPStatus
+
+from django.core.exceptions import ObjectDoesNotExist
+from dmr import APIError, Controller, ResponseSpec
+from dmr.errors import ErrorType
+from dmr.plugins.msgspec import MsgspecSerializer
+
+_NOT_FOUND_SPEC = ResponseSpec(None, status_code=HTTPStatus.NOT_FOUND)
+
+
+class DetailController(Controller[MsgspecSerializer]):
+    exclude_validate_responses = {HTTPStatus.NOT_FOUND}
+
+    def get(self) -> TodoItemResponse:
+        try:
+            return some_logic()
+        except ObjectDoesNotExist as err:
+            raise APIError(
+                self.format_error('Not found', error_type=ErrorType.user_msg),
+                status_code=HTTPStatus.NOT_FOUND,
+            ) from err
+```
+
+Correct:
+
+```python
+from http import HTTPStatus
+
+from django.core.exceptions import ObjectDoesNotExist
+from dmr import APIError, Controller, ResponseSpec
+from dmr.errors import ErrorType, ErrorModel
+from dmr.plugins.msgspec import MsgspecSerializer
+from dmr.endpoint import Endpoint
+
+_NOT_FOUND_SPEC = ResponseSpec(ErrorModel, status_code=HTTPStatus.NOT_FOUND)
+
+
+class DetailController(Controller[MsgspecSerializer]):
+    def get(self) -> TodoItemResponse:
+        return some_logic()
+
+    def handle_error(
+        self,
+        endpoint: Endpoint,
+        controller: Controller[MsgspecSerializer],
+        exc: Exception,
+    ) -> HttpResponse:
+        if isinstance(exc, ObjectDoesNotExist):
+            raise APIError(
+                self.format_error('Not found', error_type=ErrorType.user_msg),
+                status_code=HTTPStatus.NOT_FOUND,
+            )
+        return super().handle_error(endpoint, controller, exc)
+```
+
+Make sure that error handling is always
+in the correct place as well (`handle_error`).
+
 ### Don't override `HttpSpec` validation unless implementing legacy APIs
 
 `HttpSpec` validation is already disabled by default for problematic cases — overriding it should only be done for very specific legacy API compatibility reasons.

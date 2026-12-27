@@ -30,7 +30,7 @@ For scaffolding from an OpenAPI document use `dmr-openapi-skeleton`.
 ## Workflow
 
 1. **Check the installed version and extras**:
-   `uv pip show django-modern-rest` (or the lock file).
+   with `pip`, `uv pip`, or the lock file.
    The API changes between minor releases, so read the docs
    for the installed version, not the latest one.
 2. **Load the docs you need**, they are versioned and LLM friendly:
@@ -159,6 +159,8 @@ Flag these when reviewing `dmr` code:
 - `isinstance(exc, APIError)` inside an error handler.
 - `validate_responses = False` outside production settings,
   `semantic_responses` disabled, or empty parsers / renderers.
+- `exclude_validate_responses` or `validate_responses` are used instead
+  of specifying the correct response specs.
 - A sync `handle_error` on an async controller, or the other way around.
 - `RemoteAddr(runs_before_auth=False)` on a login endpoint.
 - `csrf_protect` wrapped around a controller

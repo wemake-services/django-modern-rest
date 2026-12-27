@@ -39,3 +39,18 @@ Use this mapping when replacing transport-layer code.
 
 - Run repository-native linters and tests after each migration slice.
 - Prefer existing integration tests as the contract source of truth.
+
+## Status codes
+
+- When migrating `from rest_framework import status` it needs
+  to use `from http import HTTPStatus` instead.
+  While keeping on status codes exactly the same
+
+## OpenAPI schema
+
+- When replacing OpenAPI related views,
+  make sure that new views do exactly the same thing: show same UIs
+  and provide the same data. If replacing `swagger-ui` view
+  from `drf-spectacular`, we would need to use dmr's `SwaggerView` there
+- Make sure that views keeps the same security rules:
+  they must still require auth and the same permissions as they were before

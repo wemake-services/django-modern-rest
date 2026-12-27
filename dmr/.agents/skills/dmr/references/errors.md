@@ -284,4 +284,19 @@ class MyController(Controller[MsgspecSerializer]):
         raise exc from None
 ```
 
+This is an **important** code separation rule! Prefer it whenever possible!
+
+Unless this error must only be handled in a single HTTP method:
+for example, only in `get`, but not in `post`.
+In this case per-endpoint error handling can be used.
+
 If error is handled in most controllers, you can move it to a global handler.
+
+### Do not duplicate error handling in several HTTP methods
+
+Do not duplicate error handling in multiple HTTP methods.
+This is the ultimate sign
+that `handle_error` or `handle_async_error` must be used instead.
+
+If some HTTP methods do not handle these error, create
+per-endpoint error handlers with `@modify` or `@validate`.

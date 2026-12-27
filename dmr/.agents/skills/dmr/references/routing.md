@@ -5,6 +5,11 @@ Reference for the `dmr` skill. Loaded on demand, see [SKILL.md](../SKILL.md).
 
 ## Routing
 
+### Use per-project and per-app `urls.py` files
+
+- Per-project `urls.py` must only include all routers from all apps
+- Per-app `urls.py` file must define all routes for the app to be easily included
+
 ### Use `dmr.routing.path` instead of `django.urls.path`
 
 `dmr.routing.path` is a drop-in replacement that uses prefix-based pattern matching for 9-31% faster URL routing.

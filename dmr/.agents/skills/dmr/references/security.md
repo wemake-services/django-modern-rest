@@ -296,6 +296,29 @@ class APIController(Controller[MsgspecSerializer]):
 
 Docs: https://django-modern-rest.readthedocs.io/en/latest/pages/auth/django-session.html
 
+### Do create identical serializer models for auth views
+
+Do not create your own identical serializer models.
+
+Wrong:
+
+```python
+from typing import TypedDict
+
+
+class TokenObtainRequest(TypedDict):
+    """Validates token obtain input."""
+
+    username: str
+    password: str
+```
+
+Correct:
+
+```python
+from dmr.security.jwt.views import ObtainTokensPayload
+```
+
 
 ## Throttling
 
