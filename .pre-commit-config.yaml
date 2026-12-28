@@ -14,8 +14,7 @@ repos:
     rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
     hooks:
       - id: actionlint
-        additional_dependencies:
-          - "github.com/wasilibs/go-shellcheck/cmd/shellcheck@latest"
+        additional_dependencies: ["shellcheck-py==0.11.0.1"]
 
   - repo: https://github.com/woodruffw/zizmor-pre-commit
     rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
