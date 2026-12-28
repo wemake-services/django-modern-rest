@@ -26,6 +26,17 @@ Prompts of the three latest breaking releases also live in the
 ask your coding agent to use `$dmr-upgrade` to upgrade a project.
 
 
+## 0.18.2
+
+### Bugfixes
+
+- Fixed minimal `polyfactory` required version, #1950
+
+### Misc
+
+- Improved `$dmr` and `$dmr-from-drf` skills, #1947
+
+
 ## 0.18.1
 
 ### Bugfixes
