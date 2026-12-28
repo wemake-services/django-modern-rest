@@ -161,16 +161,8 @@ wrap :func:`~dmr.errors.global_error_handler`:
   :language: python
   :linenos:
 
-And then set it as your global handler:
-
-.. code-block:: python
-  :caption: settings.py
-
-  >>> from dmr.settings import Settings
-
-  >>> DMR_SETTINGS = {
-  ...     Settings.global_error_handler: 'myapp.errors.logging_error_handler',
-  ... }
+And then set it as your global handler
+with :data:`~dmr.settings.Settings.global_error_handler`.
 
 This handler uses the same levels as Django:
 ``5xx`` responses are logged as errors and ``4xx`` as warnings.
