@@ -1,0 +1,153 @@
+# django-modern-rest.
+# Copyright (C) 2026, wemake.services
+# This file is distributed under the same license as the django-modern-rest package.
+msgid ""
+msgstr ""
+"Project-Id-Version: django-modern-rest 0.18.2\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-31 17:52+0530\n"
+"PO-Revision-Date: 2026-12-31 17:53+0530\n"
+"Last-Translator: \n"
+"Language-Team: Marathi <mr@li.org>\n"
+"Language: mr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#, python-brace-format
+msgid ""
+"Path {cls} with field_model={field_model} does not allow unnamed path "
+"parameters args={args}"
+msgstr ""
+"field_model={field_model} असलेल्या Path {cls} मध्ये नाव नसलेल्या पाथ "
+"पॅरामीटर्सना args={args} परवानगी नाही"
+
+#, python-brace-format
+msgid ""
+"Trying to parse files with {parser_name} that does not support "
+"SupportsFileParsing protocol"
+msgstr ""
+"SupportsFileParsing प्रोटोकॉलला समर्थन नसलेल्या {parser_name} द्वारे फाइल्स "
+"पार्स करण्याचा प्रयत्न होत आहे"
+
+#, python-brace-format
+msgid "Method {method} is not allowed, allowed: {allowed}"
+msgstr "{method} मेथडला परवानगी नाही, अनुमत मेथड्स: {allowed}"
+
+msgid "Raised when internal error happens"
+msgstr "अंतर्गत त्रुटी आल्यास उद्भवते"
+
+msgid "Internal server error"
+msgstr "अंतर्गत सर्व्हर त्रुटी"
+
+msgid "Raised when path does not exist"
+msgstr "पाथ अस्तित्वात नसल्यास उद्भवते"
+
+msgid "Page not found"
+msgstr "पृष्ठ सापडले नाही"
+
+msgid "Raised when provided `Accept` header cannot be satisfied"
+msgstr "दिलेल्या `Accept` हेडरची अट पूर्ण करता न आल्यास उद्भवते"
+
+msgid "Not acceptable"
+msgstr "स्वीकारार्ह नाही"
+
+msgid "Raised when auth was not successful"
+msgstr "प्रमाणीकरण यशस्वी न झाल्यास उद्भवते"
+
+msgid "Not authenticated"
+msgstr "प्रमाणित केलेले नाही"
+
+msgid "Raised when throttling rate was hit"
+msgstr "विनंत्यांच्या दराची मर्यादा गाठल्यास उद्भवते"
+
+msgid "Too many requests"
+msgstr "खूप जास्त विनंत्या"
+
+msgid "Raised when CSRF check fails"
+msgstr "CSRF तपासणी अयशस्वी झाल्यास उद्भवते"
+
+msgid "CSRF Failed."
+msgstr "CSRF तपासणी अयशस्वी झाली."
+
+msgid "Raised when request components cannot be parsed"
+msgstr "विनंतीचे घटक पार्स करता न आल्यास उद्भवते"
+
+msgid "Raised when returned response does not match the response schema"
+msgstr "परत केलेला प्रतिसाद प्रतिसादाच्या स्कीमाशी जुळत नसल्यास उद्भवते"
+
+msgid ""
+"HTTP requests with the 'application/x-www-form-urlencoded' content type must"
+" be UTF-8 encoded."
+msgstr ""
+"'application/x-www-form-urlencoded' कंटेंट टाइप असलेल्या HTTP विनंत्या UTF-8"
+" मध्ये एन्कोड केलेल्या असाव्यात."
+
+#, python-brace-format
+msgid ""
+"Negotiated renderer {renderer_type} does not match returned content-type "
+"{content_type}"
+msgstr ""
+"निवडलेला रेंडरर {renderer_type} परत केलेल्या कंटेंट टाइप {content_type} शी "
+"जुळत नाही"
+
+#, python-brace-format
+msgid ""
+"Cannot serialize response body with accepted types {accepted_types}, "
+"supported={supported}"
+msgstr ""
+"स्वीकारलेल्या प्रकारां {accepted_types} सह प्रतिसादाचा मुख्य भाग सीरियलाइझ "
+"करता येत नाही, समर्थित={supported}"
+
+#, python-brace-format
+msgid ""
+"Cannot parse request body with content type {content_type}, "
+"expected={expected}"
+msgstr ""
+"कंटेंट टाइप {content_type} असलेल्या विनंतीचा मुख्य भाग पार्स करता येत नाही, "
+"अपेक्षित={expected}"
+
+msgid "Invalid cursor"
+msgstr "अवैध कर्सर"
+
+#, python-brace-format
+msgid "CSRF Failed: {reason}"
+msgstr "CSRF तपासणी अयशस्वी झाली: {reason}"
+
+msgid "BlocklistedJWToken"
+msgstr "अवरोधित JWT टोकन"
+
+msgid "BlocklistedJWTokens"
+msgstr "अवरोधित JWT टोकन्स"
+
+msgid "Name"
+msgstr "नाव"
+
+msgid "Token hash"
+msgstr "टोकनचा हॅश"
+
+msgid "Expires at"
+msgstr "मुदत संपण्याची वेळ"
+
+msgid "Revoked at"
+msgstr "रद्द केल्याची वेळ"
+
+msgid "Last used at"
+msgstr "शेवटच्या वापराची वेळ"
+
+msgid "Created at"
+msgstr "तयार केल्याची वेळ"
+
+msgid "Updated at"
+msgstr "अद्ययावत केल्याची वेळ"
+
+msgid "Token"
+msgstr "टोकन"
+
+msgid "Tokens"
+msgstr "टोकन्स"
+
+#, python-brace-format
+msgid "Value {value} of type {type} is not supported for {target_type}"
+msgstr "{type} प्रकारच्या {value} या मूल्याला {target_type} साठी समर्थन नाही"
